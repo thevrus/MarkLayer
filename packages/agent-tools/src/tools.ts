@@ -9,6 +9,7 @@ import {
   STATUS_FILTERS,
   selectionRectSchema,
 } from '@marklayer/types/ops';
+import { MAX_HTML_BYTES } from '@marklayer/types/uploads';
 import { z } from 'zod/mini';
 
 /**
@@ -219,41 +220,57 @@ function isPreviewUrl(value: string): boolean {
   return parsed.ok || parsed.reason === 'blocked';
 }
 
-export const SharePreviewInput = z.object({
-  url: z
-    .string()
-    .check(
-      z.refine(isPreviewUrl, 'url must be an absolute http(s) URL'),
-      z.describe('Absolute http(s) URL of the page to review.'),
+export const SharePreviewInput = z
+  .object({
+    url: z.optional(
+      z
+        .string()
+        .check(
+          z.refine(isPreviewUrl, 'url must be an absolute http(s) URL'),
+          z.describe('Absolute http(s) URL of the page to review. Pass this or `html`, not both.'),
+        ),
     ),
-  title: shortText(MAX_PREVIEW_TEXT).check(z.describe('What this is, in a few words — shown to reviewers.')),
-  repo: z.optional(
-    shortText(MAX_PREVIEW_TEXT).check(z.describe('Repository, e.g. "acme/web". With `branch`, chains versions.')),
-  ),
-  branch: z.optional(shortText(MAX_PREVIEW_TEXT).check(z.describe('Branch the preview was built from.'))),
-  sha: z.optional(
-    shortText(MAX_PREVIEW_TEXT).check(z.describe('Commit the preview was built from; shown beside the version.')),
-  ),
-  note: z.optional(
-    shortText(MAX_PREVIEW_NOTE).check(z.describe('What changed and what to look at, for the reviewers.')),
-  ),
-  questions: z.optional(
-    z
-      .array(QuestionInput)
-      .check(
-        z.maxLength(MAX_PREVIEW_QUESTIONS),
-        z.describe('Polls to open the room with — a decision you want the reviewers to make.'),
-      ),
-  ),
-  previous: z.optional(
-    shortText(MAX_PREVIEW_TEXT).check(
-      z.describe(
-        'The room this is a new version of, as a link or id. Defaults to the room you are connected to. ' +
-          'Linked only when that room has the same repo and branch.',
+    html: z.optional(
+      z
+        .string()
+        .check(
+          z.minLength(1),
+          z.maxLength(MAX_HTML_BYTES),
+          z.describe(
+            'The full source of a self-contained HTML page — a Claude artifact, a design export — when there is no ' +
+              'URL to frame. MarkLayer hosts it for the review. Pass this or `url`, not both.',
+          ),
+        ),
+    ),
+    title: shortText(MAX_PREVIEW_TEXT).check(z.describe('What this is, in a few words — shown to reviewers.')),
+    repo: z.optional(
+      shortText(MAX_PREVIEW_TEXT).check(z.describe('Repository, e.g. "acme/web". With `branch`, chains versions.')),
+    ),
+    branch: z.optional(shortText(MAX_PREVIEW_TEXT).check(z.describe('Branch the preview was built from.'))),
+    sha: z.optional(
+      shortText(MAX_PREVIEW_TEXT).check(z.describe('Commit the preview was built from; shown beside the version.')),
+    ),
+    note: z.optional(
+      shortText(MAX_PREVIEW_NOTE).check(z.describe('What changed and what to look at, for the reviewers.')),
+    ),
+    questions: z.optional(
+      z
+        .array(QuestionInput)
+        .check(
+          z.maxLength(MAX_PREVIEW_QUESTIONS),
+          z.describe('Polls to open the room with — a decision you want the reviewers to make.'),
+        ),
+    ),
+    previous: z.optional(
+      shortText(MAX_PREVIEW_TEXT).check(
+        z.describe(
+          'The room this is a new version of, as a link or id. Defaults to the room you are connected to. ' +
+            'Linked only when that room has the same repo and branch.',
+        ),
       ),
     ),
-  ),
-});
+  })
+  .check(z.refine((v) => (v.url === undefined) !== (v.html === undefined), 'pass exactly one of url or html'));
 export type PreviewRequest = z.infer<typeof SharePreviewInput>;
 
 export const SetStepsInput = z.object({
@@ -415,7 +432,8 @@ const TOOL_DEFS = {
     writes: 'elsewhere',
     transports: EVERY_TRANSPORT,
     description:
-      'Open a new review room on a page you built — a preview deploy, a staging URL — and get back the link to hand ' +
+      'Open a new review room on a page you built — a preview deploy, a staging URL, or the HTML of a page with no ' +
+      'URL, such as a Claude artifact — and get back the link to hand ' +
       'to a human. Call this when you have something for someone to look at, rather than asking them to open a URL ' +
       'and describe what they see. The page is framed live and reviewers annotate it directly; their feedback then ' +
       'reaches you through the other tools. Pass `repo` + `branch` (and `sha`) when the page comes from a branch: ' +

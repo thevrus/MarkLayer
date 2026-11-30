@@ -112,7 +112,7 @@ export async function loadAnnotations(id: string): Promise<DrawOp[] | null> {
 /** Uploads a screenshot (or other supported file). Returns its upload id, or null on failure; `onRefused` hears the server's no. */
 export async function uploadFile(
   file: File | Blob,
-  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' } = {},
+  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' | 'html' } = {},
 ): Promise<string | null> {
   const path = kind ? `/f?kind=${kind}` : '/f';
   const res = await postBody(`${host.origin}${path}`, file, file.type || 'application/octet-stream');

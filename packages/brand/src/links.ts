@@ -40,6 +40,18 @@ export const uploadPath = (id: string): string => `${UPLOAD_ROOT}${id}`;
 export const isUploadPath = (url: string): boolean =>
   url.startsWith(UPLOAD_ROOT) && isUploadId(url.slice(UPLOAD_ROOT.length));
 
+/** An uploaded HTML page, rendered through the proxy's rewriter rather than served as a file. Same id rules as `/f/`. */
+const HOSTED_ROOT = '/h/';
+export const hostedPagePath = (id: string): string => `${HOSTED_ROOT}${id}`;
+/** The id of a hosted page path, or null for anything else. */
+export const hostedPageId = (url: string): string | null => {
+  const id = url.startsWith(HOSTED_ROOT) ? url.slice(HOSTED_ROOT.length) : '';
+  return isUploadId(id) ? id : null;
+};
+export const isHostedPagePath = (url: string): boolean => hostedPageId(url) !== null;
+/** A document we store (file or hosted page) rather than proxy, so it has no live origin to open or compare. */
+export const isStoredUpload = (url: string): boolean => isUploadPath(url) || isHostedPagePath(url);
+
 export const sharePath = (id: string): string => `/s/${id}`;
 
 /**

@@ -1,7 +1,11 @@
 import { agentQuestionOp, type PreviewCreated, type PreviewRequest, parseRoomRef } from '@marklayer/agent-tools';
+import { hostedPagePath } from '@marklayer/brand/links';
 import { nanoid } from 'nanoid';
+import type { Env } from './env';
+import { storeUpload } from './hosted-page';
 import { roomAccess } from './lock/gate';
 import { annotationStore } from './store';
+import { classifyHtml } from './uploads';
 
 /**
  * Open a review room for a preview build. One path for the share API and the
@@ -13,7 +17,7 @@ import { annotationStore } from './store';
  * having to name it.
  */
 export async function createPreviewRoom({
-  db,
+  env,
   request,
   agentId,
   origin,
@@ -21,7 +25,7 @@ export async function createPreviewRoom({
   id = nanoid(),
   fallbackPrevious = null,
 }: {
-  db: D1Database;
+  env: Pick<Env['Bindings'], 'DB' | 'FILE_BUCKET'>;
   request: PreviewRequest;
   agentId: string;
   origin: string;
@@ -38,17 +42,21 @@ export async function createPreviewRoom({
       return { error: e instanceof Error ? e.message : 'invalid previous room' };
     }
     // Naming a room is the proof of holding it, and a protected room's id alone proves nothing.
-    if (previousId !== fallbackPrevious && !(await roomAccess({ db, id: previousId, headers })).open) {
+    if (previousId !== fallbackPrevious && !(await roomAccess({ db: env.DB, id: previousId, headers })).open) {
       return { error: 'the previous room is password-protected; unlock it or send its password' };
     }
   }
+  const page = request.html === undefined ? null : htmlUpload(request.html);
+  if (page && 'error' in page) return page;
+  const url = request.url ?? (page ? hostedPagePath(page.id) : null);
+  if (url === null) return { error: 'pass exactly one of url or html' };
   const ops = (request.questions ?? []).map((question) => agentQuestionOp({ id: nanoid(), question, agentId }));
-  const result = await annotationStore(db).createPreview({
+  const result = await annotationStore(env.DB).createPreview({
     id,
     ops,
     previousId,
     preview: {
-      url: request.url,
+      url,
       title: request.title,
       note: request.note ?? null,
       repo: request.repo ?? null,
@@ -56,10 +64,20 @@ export async function createPreviewRoom({
       sha: request.sha ?? null,
     },
   });
+  // Stored only once the room exists, so a refused id leaves no orphaned page.
+  if (result.created && page) await storeUpload({ env, ...page });
   if (!result.created) {
     return result.reason === 'taken'
       ? { error: 'that share id is already a room', taken: true }
       : { error: 'share id too short to create a room at' };
   }
   return { id, url: `${origin}/s/${id}`, version: result.version, previous: result.previousId };
+}
+
+/** An `html` input as an upload to store, or why it was refused; held to the same check as an HTML file. */
+function htmlUpload(html: string): { id: string; body: Uint8Array; contentType: string } | { error: string } {
+  const body = new TextEncoder().encode(html);
+  const verdict = classifyHtml(body);
+  if ('status' in verdict) return { error: verdict.message };
+  return { id: nanoid(), body, contentType: verdict.contentType };
 }

@@ -31,11 +31,43 @@ class FakeFetcher implements Fetcher {
   connect = unsupported;
 }
 
-/** `head` is the one R2 call a test scripts; the rest throw. */
+/** A stored object as R2 hands it back: its bytes and the type it was written with. */
+export class FakeObject implements R2ObjectBody {
+  readonly key = 'object';
+  readonly version = '1';
+  readonly etag = 'etag';
+  readonly httpEtag = '"etag"';
+  readonly checksums: R2Checksums = { toJSON: () => ({}) };
+  readonly uploaded = new Date(0);
+  readonly storageClass = 'Standard';
+  readonly size: number;
+  readonly httpMetadata: R2HTTPMetadata;
+  bodyUsed = false;
+
+  private readonly data: Uint8Array<ArrayBuffer>;
+
+  constructor({ data, contentType }: { data: Uint8Array<ArrayBuffer>; contentType: string }) {
+    this.data = data;
+    this.size = data.byteLength;
+    this.httpMetadata = { contentType };
+  }
+
+  get body(): ReadableStream {
+    return new Blob([this.data]).stream();
+  }
+  writeHttpMetadata(): void {}
+  arrayBuffer = async () => new Blob([this.data]).arrayBuffer();
+  bytes = async () => this.data;
+  text = async () => new TextDecoder().decode(this.data);
+  json = async <T>(): Promise<T> => JSON.parse(await this.text());
+  blob = async () => new Blob([this.data]);
+}
+
+/** The R2 calls a test scripts; the rest throw. */
 export class FakeBucket implements R2Bucket {
   constructor(
     script: {
-      get?: () => Promise<null>;
+      get?: (key: string) => Promise<R2ObjectBody | null>;
       head?: R2Bucket['head'];
       list?: R2Bucket['list'];
       delete?: R2Bucket['delete'];

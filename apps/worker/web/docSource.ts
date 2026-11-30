@@ -1,4 +1,4 @@
-import { antHash, isUploadPath } from '@marklayer/brand/links';
+import { antHash, isHostedPagePath, isUploadPath } from '@marklayer/brand/links';
 
 /**
  * What the viewer's iframe points at. An upload is already a file on this
@@ -7,6 +7,8 @@ import { antHash, isUploadPath } from '@marklayer/brand/links';
  * which redirects to the same viewer if what comes back is a PDF or an image.
  */
 export function frameSrc({ url }: { url: string }): string {
+  // An uploaded page is already rendered for the frame on this origin.
+  if (isHostedPagePath(url)) return url;
   const route = isUploadPath(url) ? '/doc' : '/proxy';
   return `${route}?url=${encodeURIComponent(url)}`;
 }

@@ -1,10 +1,16 @@
-import { isUploadId, uploadPath } from '@marklayer/brand/links';
-import { isVideoType, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, MAX_VOICE_BYTES } from '@marklayer/types/uploads';
+import { hostedPagePath, isUploadId, uploadPath } from '@marklayer/brand/links';
+import {
+  HTML_CONTENT_TYPE,
+  isVideoType,
+  MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
+  MAX_VOICE_BYTES,
+} from '@marklayer/types/uploads';
 import { cors } from 'hono/cors';
 import { Hono } from 'hono/tiny';
-import { nanoid } from 'nanoid';
 import { toBase64 } from './encoding';
 import type { Env } from './env';
+import { storeUpload } from './hosted-page';
 import { overRateLimit } from './rate-limit';
 import { uploadStore } from './store';
 import {
@@ -32,7 +38,6 @@ app.post('/f', async (c) => {
   const kind = c.req.query('kind');
   const body = await readCapped({ stream: c.req.raw.body, cap: kind === 'video' ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES });
   if (!body) return c.text('File too large', 413);
-  const size = body.byteLength;
 
   // Sniff the real bytes, never the client's declared Content-Type: this type is
   // what `/f/{id}` will later hand a browser on our own origin.
@@ -40,13 +45,8 @@ app.post('/f', async (c) => {
   if ('status' in verdict) return c.text(verdict.message, verdict.status);
   const { contentType } = verdict;
 
-  const id = nanoid();
-  // Row first: the cleanup cron sweeps R2 by what it finds in D1, so an object
-  // written without one would never be collected. The reverse order only risks a
-  // row pointing at nothing, which reads as a 404 and expires on its own.
-  await uploadStore(c.env.DB).put({ id, size });
-  await c.env.FILE_BUCKET.put(id, body, { httpMetadata: { contentType } });
-  return c.json({ id, url: uploadPath(id) });
+  const id = await storeUpload({ env: c.env, body, contentType });
+  return c.json({ id, url: contentType === HTML_CONTENT_TYPE ? hostedPagePath(id) : uploadPath(id) });
 });
 
 app.get('/f/:id', async (c) => {

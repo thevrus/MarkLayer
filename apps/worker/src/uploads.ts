@@ -9,8 +9,10 @@
  */
 
 import {
+  HTML_CONTENT_TYPE,
   isAudioType,
   isVideoType,
+  MAX_HTML_BYTES,
   MAX_VIDEO_BYTES,
   MAX_VOICE_BYTES,
   UPLOAD_FORMATS,
@@ -30,8 +32,25 @@ const VIDEO_FORMATS = UPLOAD_FORMATS.filter((format) => isVideoType(format.conte
 /** `POST /f`'s verdict on a body: the type to store it as, or the status to refuse it with. */
 export type UploadVerdict = { contentType: string } | { status: 413 | 415; message: string };
 
+/**
+ * A page's bytes, or why they are not one: UTF-8 text that opens with markup. Loose on purpose,
+ * since an artifact may be a bare fragment; what it must not be is a binary renamed `.html`.
+ */
+export function classifyHtml(bytes: Uint8Array): UploadVerdict {
+  if (bytes.byteLength > MAX_HTML_BYTES) return { status: 413, message: 'Page too large' };
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return { status: 415, message: 'Not a UTF-8 HTML file' };
+  }
+  if (text.includes('\0') || !text.trimStart().startsWith('<')) return { status: 415, message: 'Not an HTML file' };
+  return { contentType: HTML_CONTENT_TYPE };
+}
+
 /** `kind=video` is the caller's word that a WebM/MP4 is a camera or screen clip rather than a voice note. */
 export function classifyUpload({ bytes, kind }: { bytes: Uint8Array; kind?: string }): UploadVerdict {
+  if (kind === 'html') return classifyHtml(bytes);
   if (kind === 'video') {
     const contentType = sniffAmong(VIDEO_FORMATS, bytes);
     if (!contentType) return { status: 415, message: 'Not a video recording' };

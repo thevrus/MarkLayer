@@ -6,7 +6,7 @@ import { connected, createdAt, expiresAt, isOwned } from '@ext/lib/realtime';
 import { HOW_IT_WORKS_URL, npxMcpCommand } from '@ext/lib/share';
 import { copyText } from '@ext/lib/toasts';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
-import { mcpAddCommand as claudeMcpCommand, displayHost, isUploadPath, mcpEndpoint } from '@marklayer/brand/links';
+import { mcpAddCommand as claudeMcpCommand, displayHost, isStoredUpload, mcpEndpoint } from '@marklayer/brand/links';
 import type { DrawOp } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { ArrowUpRight, BookOpen, Bot, Check, Columns2, Copy, Heart, X } from 'lucide-preact';
@@ -304,7 +304,7 @@ function InfoPanelBody() {
           </>
         )}
         <div class={cn(geist.divider, 'my-2 -mx-4')} />
-        {url && !isUploadPath(url) && (
+        {url && !isStoredUpload(url) && (
           <a href={compareHref({ a: url })} target="_blank" rel="noopener" class={panelLinkRow}>
             <Columns2 size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
             <span class="flex-1">Compare with another version</span>

@@ -12,7 +12,7 @@ import { connected } from '@ext/lib/realtime';
 import { copyText } from '@ext/lib/toasts';
 import { elementToolsUnavailable } from '@ext/lib/tool-state';
 import type { DeviceMode } from '@ext/lib/types';
-import { isUploadPath } from '@marklayer/brand/links';
+import { isStoredUpload } from '@marklayer/brand/links';
 import { agentLabel, isAgentPeer } from '@marklayer/types/agents';
 import { DEVICE_MODES } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
@@ -103,7 +103,7 @@ function BrandLink() {
  *  shareable one comes from the share button). So the field keeps only its
  *  second job there: somewhere to type the next page. */
 function UrlField() {
-  const uploaded = isUploadPath(pageUrl.value);
+  const uploaded = isStoredUpload(pageUrl.value);
   return (
     <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-2 px-2.5')}>
       {!uploaded && (

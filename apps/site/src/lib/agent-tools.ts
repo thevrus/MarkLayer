@@ -46,7 +46,10 @@ export const AGENT_TOOL_GROUPS: { group: string; tools: AgentTool[] }[] = [
   {
     group: 'Hand off',
     tools: [
-      { name: 'share_preview', does: 'Open a review room on a preview URL and return the link to send a human.' },
+      {
+        name: 'share_preview',
+        does: 'Open a review room on a preview URL, or on a page sent as HTML, and return the link to send a human.',
+      },
       { name: 'set_next_steps', does: 'Publish a checklist of planned changes, each tied to the comments it answers.' },
       { name: 'complete_next_step', does: 'Tick a step off while the reviewers watch.' },
       { name: 'ask', does: 'Put a multiple-choice question to the room and read the votes back.' },

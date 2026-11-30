@@ -8,7 +8,7 @@ import { activeTool, panScrollBy } from '@ext/lib/tool-state';
 import { toolPaintsCanvas } from '@ext/lib/tools';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
 import { CHROME_STORE_URL } from '@marklayer/brand';
-import { displayHost, isUploadPath } from '@marklayer/brand/links';
+import { displayHost, isHostedPagePath, isUploadPath } from '@marklayer/brand/links';
 import { cn } from '@marklayer/ui/cn';
 import { Loader2 } from 'lucide-preact';
 import { FRAME_SANDBOX } from '../shared/frame-protocol';
@@ -160,6 +160,7 @@ function PageFailure() {
   const { state } = useViewerFrame();
   const copy = state.failureCopy.value;
   const upload = isUploadPath(pageUrl.value);
+  const hosted = isHostedPagePath(pageUrl.value);
   const ip = state.blockedEgressIp.value;
   const openHref = upload
     ? pageUrl.value
@@ -174,15 +175,18 @@ function PageFailure() {
         {/* One primary action; the escape route is a text link rather than a
             second outlined button, so the recovery path has a clear rank. */}
         <div class="flex flex-col items-center gap-3">
-          <a
-            href={openHref}
-            target="_blank"
-            rel="noreferrer"
-            class="px-4 py-2 rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium no-underline hover:bg-ml-btn-hover transition-colors"
-          >
-            {upload ? 'Open the file' : 'Open on the live site'}
-          </a>
-          {!upload && (
+          {/* An uploaded page renders only inside this frame, so there is nothing to open. */}
+          {!hosted && (
+            <a
+              href={openHref}
+              target="_blank"
+              rel="noreferrer"
+              class="px-4 py-2 rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium no-underline hover:bg-ml-btn-hover transition-colors"
+            >
+              {upload ? 'Open the file' : 'Open on the live site'}
+            </a>
+          )}
+          {!upload && !hosted && (
             <p class="text-meta text-ml-fg/60 max-w-xs leading-snug m-0">
               Then click the MarkLayer extension's icon to load these annotations there.{' '}
               <a

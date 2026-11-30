@@ -15,6 +15,16 @@ export const MAX_VIDEO_SECONDS = 120;
 /** Cap on a video-note upload: 120 s at the recorder's ~1 Mbit/s is ~15 MB. Stays under MAX_UPLOAD_BYTES. */
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 
+/**
+ * A self-contained HTML page (a Claude artifact, a design export). Not in `UPLOAD_FORMATS`: HTML has
+ * no magic number and must never come back out of `/f/{id}` as a document, so it is stored on its own
+ * path and only rendered at `/h/{id}`, framed by the viewer.
+ */
+export const HTML_CONTENT_TYPE = 'text/html';
+export const MAX_HTML_BYTES = 5 * 1024 * 1024;
+/** A picker's `accept`: some systems give `.html` no MIME type, so the extensions are listed too. */
+export const HTML_ACCEPT = 'text/html,.html,.htm';
+
 /** A format the product accepts as an upload: what it is, and how to recognise it. */
 export const uploadFormatSchema = z.object({
   contentType: z.string(),

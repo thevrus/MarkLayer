@@ -1,8 +1,14 @@
 import { Tabs } from '@base-ui/react/tabs';
-import { MAX_UPLOAD_BYTES, UPLOAD_FORMATS, UPLOAD_IMAGE_ACCEPT } from '@marklayer/types/uploads';
+import {
+  HTML_ACCEPT,
+  MAX_HTML_BYTES,
+  MAX_UPLOAD_BYTES,
+  UPLOAD_FORMATS,
+  UPLOAD_IMAGE_ACCEPT,
+} from '@marklayer/types/uploads';
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
-import { ArrowRight, FileText, Globe, Image, type LucideIcon } from 'lucide-preact';
+import { ArrowRight, FileCode, FileText, Globe, Image, type LucideIcon } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 import { capture } from '../analytics';
 import type { UploadKind } from '../projects';
@@ -17,6 +23,7 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'website', label: 'Website' },
   { id: 'pdf', label: 'PDF' },
   { id: 'image', label: 'Image' },
+  { id: 'html', label: 'HTML' },
 ];
 
 const isSource = (v: unknown): v is Source => SOURCES.some((s) => s.id === v);
@@ -48,16 +55,23 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
     accept: UPLOAD_IMAGE_ACCEPT,
     hint: `${IMAGE_NAMES}, ${LIMIT}`,
   },
+  html: {
+    icon: FileCode,
+    prompt: 'Drop an HTML file',
+    action: 'Choose file',
+    accept: HTML_ACCEPT,
+    hint: `One self-contained page, like a Claude artifact, up to ${MAX_HTML_BYTES / 1024 / 1024}MB`,
+  },
 };
 
-/* The three fields share one shell, so switching never moves the hero or the pin measured off it. */
+/* The fields share one shell, so switching never moves the hero or the pin measured off it. */
 const FIELD_CLS = 'lp-panel lp-field flex w-full items-center gap-3 rounded-full py-2 pl-5 pr-2 font-ui';
 const HINT_CLS = 'lp-fade-up mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-ui-lg text-ml-fg/60';
 const SUGGESTION_CLS =
   '-my-3 inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-3 text-ui-lg text-ml-fg/70 underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
 
 /**
- * Website, PDF or image, picked from a segmented control over one field. A file or link dropped
+ * Website, PDF, image or HTML page, picked from a segmented control over one field. A file or link dropped
  * anywhere on the page is taken under any segment: the control follows what is being dragged, and
  * a file's kind while it uploads.
  */
@@ -150,7 +164,7 @@ export function HeroSource() {
           </form>
         </Tabs.Panel>
 
-        {(['pdf', 'image'] as const).map((kind) => {
+        {(['pdf', 'image', 'html'] as const).map((kind) => {
           const { icon: Icon, prompt, action } = FILES[kind];
           const busy = uploading.value === kind;
           return (
@@ -213,7 +227,7 @@ export function HeroSource() {
       <input
         ref={fileInputRef}
         type="file"
-        accept={FILES[tab === 'image' ? 'image' : 'pdf'].accept}
+        accept={FILES[tab === 'website' ? 'pdf' : tab].accept}
         hidden
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];

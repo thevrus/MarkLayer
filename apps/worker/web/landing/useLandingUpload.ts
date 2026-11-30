@@ -1,7 +1,7 @@
 import { uploadFile as storeFile } from '@ext/lib/share';
 import { toast } from '@ext/lib/toasts';
-import { uploadPath } from '@marklayer/brand/links';
-import { MAX_UPLOAD_BYTES, PICKABLE_TYPES } from '@marklayer/types/uploads';
+import { hostedPagePath, uploadPath } from '@marklayer/brand/links';
+import { HTML_CONTENT_TYPE, MAX_HTML_BYTES, MAX_UPLOAD_BYTES, PICKABLE_TYPES } from '@marklayer/types/uploads';
 import { type Signal, useSignal } from '@preact/signals';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import type { UploadKind } from '../projects';
@@ -13,9 +13,17 @@ export type DragKind = UploadKind | 'link';
 const ACCEPTED = new Set(PICKABLE_TYPES);
 
 /** The refusals a person can act on: too big, or not a kind we render. */
-const REFUSALS: Record<number, string> = {
+const FILE_REFUSALS = {
   413: `That file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024}MB`,
   415: 'That has to be a PDF or an image',
+};
+const REFUSALS: Record<UploadKind, Record<number, string>> = {
+  pdf: FILE_REFUSALS,
+  image: FILE_REFUSALS,
+  html: {
+    413: `That page is larger than ${MAX_HTML_BYTES / 1024 / 1024}MB`,
+    415: "That file isn't a readable HTML page",
+  },
 };
 
 /** dragover repeats every ~350ms in Firefox, the slowest; a longer silence means the drag went elsewhere. */
@@ -26,8 +34,10 @@ export const ADDRESS_START = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i;
 const ADDRESS = new RegExp(`${ADDRESS_START.source}\\S*$`, 'i');
 
 /** A file with no type (some drags report none) is judged by its name; the server sniffs either way. */
-const kindOf = (file: File): UploadKind =>
-  file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)) ? 'pdf' : 'image';
+function kindOf(file: File): UploadKind {
+  if (file.type === HTML_CONTENT_TYPE || /\.html?$/i.test(file.name)) return 'html';
+  return file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)) ? 'pdf' : 'image';
+}
 
 const carriesSource = (dt: DataTransfer) => dt.types.includes('Files') || dt.types.includes('text/uri-list');
 
@@ -36,6 +46,7 @@ function draggedKind(dt: DataTransfer): DragKind | null {
   for (const item of Array.from(dt.items)) {
     if (item.kind !== 'file') continue;
     if (item.type === 'application/pdf') return 'pdf';
+    if (item.type === HTML_CONTENT_TYPE) return 'html';
     if (item.type.startsWith('image/')) return 'image';
   }
   return dt.types.includes('text/uri-list') ? 'link' : null;
@@ -83,12 +94,14 @@ export function useLandingUpload(): {
     try {
       let refused = 0;
       const id = await storeFile(file, {
+        kind: kind === 'html' ? 'html' : undefined,
         onRefused: (status) => {
           refused = status;
         },
       });
-      if (id) navigateTo({ url: uploadPath(id), source: 'hero_upload', kind });
-      else toast(REFUSALS[refused] ?? 'Could not upload that file', { type: 'error' });
+      const url = id && (kind === 'html' ? hostedPagePath(id) : uploadPath(id));
+      if (url) navigateTo({ url, source: 'hero_upload', kind });
+      else toast(REFUSALS[kind][refused] ?? 'Could not upload that file', { type: 'error' });
     } catch {
       toast('Could not upload that file', { type: 'error' });
     } finally {

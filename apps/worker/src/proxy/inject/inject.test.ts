@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { type FrameMessage, frameMessageSchema, hasFrameMarker } from '../../../shared/frame-protocol';
+import { FRAME_MESSAGE, type FrameMessage, frameMessageSchema, hasFrameMarker } from '../../../shared/frame-protocol';
 import { fakeEnv } from '../../test-env';
 import type { FetchedPage } from '../fetch';
 import { injectedHead } from '.';
+import { linksScript } from './links';
 
 const SELF = 'https://marklayer.test';
 
@@ -129,5 +130,51 @@ describe('the injected block', () => {
     const { fakeWindow, fetched } = run();
     fakeWindow.fetch('/px/example.com/a.css');
     expect(fetched).toEqual(['/px/example.com/a.css']);
+  });
+});
+
+describe('linksScript', () => {
+  /** Installs the script, then clicks one link with a given `href` attribute and resolved `.href`. */
+  function click({ raw, resolved }: { raw: string; resolved: string }) {
+    let onClick: (e: object) => void = () => {};
+    const posted: unknown[] = [];
+    const scrolled: string[] = [];
+    const target = { id: 'pricing', scrollIntoView: () => scrolled.push('pricing') };
+    const fakeDocument = {
+      addEventListener: (_type: string, listener: (e: object) => void) => {
+        onClick = listener;
+      },
+      getElementById: (id: string) => (id === target.id ? target : null),
+      getElementsByName: () => [],
+      body: target,
+    };
+    const fakeWindow = { parent: { postMessage: (message: unknown) => posted.push(message) } };
+    new Function('window', 'document', linksScript({ selfOrigin: SELF }).replace(/<\/?script>/g, ''))(
+      fakeWindow,
+      fakeDocument,
+    );
+    let prevented = false;
+    const anchor = { href: resolved, getAttribute: () => raw };
+    onClick({
+      target: { closest: () => anchor },
+      preventDefault: () => {
+        prevented = true;
+      },
+      stopPropagation: () => {},
+    });
+    return { posted, scrolled, prevented };
+  }
+
+  // `<base>` points at the target's root, so `#pricing` resolves to another document; following it leaves the page.
+  test('scrolls to a same-page anchor instead of navigating the room away', () => {
+    const { posted, scrolled, prevented } = click({ raw: '#pricing', resolved: 'https://example.com/#pricing' });
+    expect(posted).toEqual([]);
+    expect(scrolled).toEqual(['pricing']);
+    expect(prevented).toBe(true);
+  });
+
+  test('hands any other link to the viewer', () => {
+    const { posted } = click({ raw: '/about', resolved: 'https://example.com/about' });
+    expect(posted).toEqual([{ type: FRAME_MESSAGE.navigate, url: 'https://example.com/about' }]);
   });
 });

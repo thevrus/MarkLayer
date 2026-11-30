@@ -363,6 +363,19 @@ describe('marklayer_share_preview', () => {
     expect(asked).toEqual([]);
   });
 
+  // Neither leaves the room with nothing to show; both leaves it ambiguous which one reviewers see.
+  test('takes a page as html instead of a url, but never both or neither', async () => {
+    const page = '<!doctype html><h1>Artifact</h1>';
+    const html = create({ html: page, title: 'x' });
+    expect((await html.result)?.isError).toBeFalsy();
+    expect(html.asked).toEqual([{ html: page, title: 'x' }]);
+    for (const args of [{ title: 'x' }, { url: 'https://preview.example.com', html: page, title: 'x' }]) {
+      const { result, asked } = create(args);
+      expect((await result)?.isError).toBe(true);
+      expect(asked).toEqual([]);
+    }
+  });
+
   test('refuses a poll with a single option', async () => {
     const { result, asked } = create({
       url: 'https://preview.example.com',
