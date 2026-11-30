@@ -35,6 +35,7 @@ Full list with keyboard shortcuts: https://marklayer.app/features
 - Ruler guides: drag out horizontal and vertical guides to check alignment. They are shared with everyone on the link, not a private overlay
 - Quick grab: Hold Alt to arm element capture without switching tools
 - PDFs and images: annotate a PDF, a screenshot, a mockup or a photo the same way as a page, either by pasting a link to one or uploading a file from your computer (25MB limit). Text inside a PDF stays selectable, so a highlight attaches to the words rather than to coordinates
+- HTML files, zips and Claude artifacts: upload a single HTML page (5MB limit) or a zip of a page with its CSS, scripts, images, fonts and other pages (10MB zipped, 20MB and 200 files unpacked). It runs live with every tool, inspector and measure included, and links between the zip's pages stay in the review. A claude.ai link cannot be opened (it needs a Claude sign-in), so export the artifact as HTML or a zip and upload that
 - Real-time collaboration: Live cursors with unlimited collaborators per session
 - Voice and video: peer-to-peer WebRTC in the room, with microphone, camera and output device selection, a speaking indicator, connection quality, and TURN fallback. No install to join
 - Shareable links: Recipients don't need the extension or an account to view
@@ -245,6 +246,7 @@ visual feedback layer, not a project management system.
 - How to annotate a website, four methods (built-in markup, extension, share link, dev tools) and what each one breaks on: https://marklayer.app/guides/how-to-annotate-a-website
 - How to annotate a PDF for free, the built-in readers (Preview, Edge, Acrobat Reader) versus a share link a second person can reply on: https://marklayer.app/guides/how-to-annotate-a-pdf
 - How to annotate an image or screenshot, the free built-in markup tools and how to get comments back on the image itself: https://marklayer.app/guides/how-to-annotate-an-image
+- How to annotate an HTML file, a zipped prototype or an exported Claude artifact, with the upload limits and what works on it: https://marklayer.app/guides/how-to-annotate-an-html-file
 - Bug report MCP servers compared: https://marklayer.app/guides/bug-report-mcp-servers
 - Free website annotation tools, audited: https://marklayer.app/guides/free-website-annotation-tools
 - Website feedback without logins: https://marklayer.app/guides/website-feedback-without-login
@@ -302,6 +304,9 @@ A: Indefinitely, as long as the link is in use. There is no fixed expiry. A shar
 
 Q: Can I annotate a PDF or an image?
 A: Yes, both. Paste a link to a PDF, a PNG, a JPEG, a GIF, a WebP or an AVIF, or upload one from your computer up to 25MB. The drawing, comment, area and highlight tools all work on it. Each mark is tied to a page number and a position on that page — an image being a document of one page — so it stays where you put it when the view changes size. The annotations live in the share link, not inside the file. For an uploaded file you can download an annotated copy from the panel: an image as a PNG at its own resolution, a PDF as a PDF with the marks drawn onto each page. An uploaded file is deleted on the same clock as the link: 90 days after it was last opened.
+
+Q: Can I annotate an HTML file, a zip or a Claude artifact?
+A: Yes. Upload a single HTML page up to 5MB, or a zip of a page with its assets and other pages up to 10MB (20MB and 200 files once unpacked). MarkLayer opens index.html at the top of the zip first, serves every file at its own path so relative links resolve, and runs the page's scripts. Every tool works on it, the element inspector and measure included. A claude.ai link cannot be opened, because Claude's pages need a sign-in, so export the artifact as standalone HTML or a zip and upload the file. Anyone with the share link can comment without an account; the uploaded page is not indexed by search engines and is deleted 90 days after the link was last opened.
 
 Q: Can multiple people annotate at the same time?
 A: Yes. Real-time live cursors let unlimited collaborators work together.

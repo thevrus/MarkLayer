@@ -36,6 +36,10 @@
     "a": "Yes. Paste the URL of an image, or upload a PNG, JPEG, GIF, WebP or AVIF up to 25MB. Drawing, arrows, shapes, area captures and pinned comments all work on it, and whoever opens the share link can reply without an account. Text highlighting is the one tool that does not, because an image has no text layer to attach a highlight to. See <a href=\"/guides/how-to-annotate-an-image\">how to annotate an image</a>."
   },
   {
+    "q": "Can I annotate an HTML file, a zip or a Claude artifact?",
+    "a": "Yes. Upload a single HTML page up to 5MB, or a zip of a page with its CSS, scripts, images, fonts and other pages up to 10MB, and it opens as a live, clickable page with every annotation tool over it, the element inspector included. Links between the zip's pages keep working. For a Claude artifact, export it as HTML or as a zip and upload that, because a claude.ai link only opens inside Claude. Whoever opens the share link can comment without an account. See <a href=\"/guides/how-to-annotate-an-html-file\">how to annotate an HTML file or a Claude artifact</a>."
+  },
+  {
     "q": "Does it work on localhost?",
     "a": "Yes, with the Chrome extension. It draws in your browser, so your dev server never has to be reachable from the internet and there is no proxy or tunnel involved. Share links do need a public URL, so point collaborators at staging or a tunnel when someone else has to open the page. See <a href=\"/for/localhost-ai-agents\">annotating localhost for AI agents</a>."
   },

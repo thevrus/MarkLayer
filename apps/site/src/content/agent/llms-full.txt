@@ -79,6 +79,17 @@ uploaded file, the panel's menu offers an annotated copy: an image as a PNG at i
 PDF as a PDF whose pages carry the marks, flattened as images, so its text is no longer selectable. An uploaded file is deleted on the same clock as the annotation: 90 days
 after the link was last opened.
 
+### HTML files, zips and Claude artifacts
+A page that is not deployed anywhere can be uploaded and reviewed live. A single HTML file goes up as it is, up
+to 5MB. A page that loads its own CSS, scripts, images, fonts or other pages goes up as a zip, up to 10MB, and
+is unpacked into at most 200 files and 20MB. Every file is served at its own path, so relative URLs resolve as
+they did on disk, and a link from one of the zip's pages to another opens it in the same review. The entry page
+is index.html at the top of the zip, then the only page at the top, then the shallowest index.html, then the
+only page anywhere. Scripts run, and every tool works, the inspector and measure included, because an HTML
+upload has real elements. There is no annotated-file download for it. A claude.ai artifact link cannot be
+opened, because Claude's pages need a sign-in; export the artifact as standalone HTML or a zip and upload that.
+Guide: https://marklayer.app/guides/how-to-annotate-an-html-file
+
 ### No Sign-up Required
 There is no registration, no email verification, and no onboarding flow. Users install the extension and start annotating immediately.
 
