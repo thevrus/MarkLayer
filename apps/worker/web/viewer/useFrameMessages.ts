@@ -2,6 +2,7 @@ import { ingestPageErrors } from '@ext/lib/page-errors';
 import { type Signal, useSignalEffect } from '@preact/signals';
 import { type FrameMessage, onFrameMessage } from '../../shared/frame-protocol';
 import type { Firewall } from '../../shared/proxy-errors';
+import { linkTarget } from '../docSource';
 import { navigateTo } from '../projects';
 import type { RenderFailure } from '../viewerFrame';
 import { forwardFrameKey } from './forwardFrameKey';
@@ -36,8 +37,12 @@ export function bindFrameMessages({
   frameRef,
   frameReady,
   host = window,
+  origin = globalThis.location?.origin ?? '',
   ...refusal
-}: Bridge & { host?: Pick<EventTarget, 'addEventListener' | 'removeEventListener' | 'dispatchEvent'> }) {
+}: Bridge & {
+  host?: Pick<EventTarget, 'addEventListener' | 'removeEventListener' | 'dispatchEvent'>;
+  origin?: string;
+}) {
   return onFrameMessage({
     frames: () => [frameRef.current],
     host,
@@ -47,7 +52,7 @@ export function bindFrameMessages({
           ingestPageErrors(message.errors);
           break;
         case 'ml-navigate':
-          navigateTo({ url: message.url, source: 'page_link' });
+          navigateTo({ url: linkTarget({ url: message.url, origin }), source: 'page_link' });
           break;
         case 'ml-blocked':
           recordRefusal({ message, ...refusal });

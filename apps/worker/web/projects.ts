@@ -16,6 +16,8 @@ import { findPageIndex, normalizePageUrl } from './pageMatch';
 import { iframeScrollY } from './viewer-state';
 
 export type UploadKind = 'pdf' | 'image' | 'html';
+/** What analytics calls an upload. A zip rides the HTML tab but is counted as its own kind. */
+export type OpenedKind = UploadKind | 'zip';
 
 export interface ProjectPage {
   id: string;
@@ -215,7 +217,7 @@ export async function navigateTo({
 }: {
   url: string;
   source?: string;
-  kind?: UploadKind;
+  kind?: OpenedKind;
 }) {
   if (isClaudeAppUrl(url)) {
     capture('page_open_refused', { reason: 'claude-app', source });

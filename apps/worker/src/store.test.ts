@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { annotationStore, isExpired, nowInSeconds, projectStore } from './store';
+import { annotationStore, isExpired, nowInSeconds, projectStore, uploadStore } from './store';
 import { insertRow, migratedSqlite, SqliteD1 } from './test-d1';
 
 const WEAK = 'abc';
@@ -202,5 +202,24 @@ describe('annotationStore.createPreview', () => {
       reason: 'taken',
     });
     expect(await annotations.getOps(STRONG)).toEqual([{ id: 'theirs' }]);
+  });
+});
+
+describe('uploadStore retention', () => {
+  const CUTOFF = 100;
+  const upload = (id: string) =>
+    insertRow({ sqlite, table: 'uploads', row: { id, size: 1, last_accessed_at: CUTOFF - 1 } });
+  const ids = (n: number) => String(n).repeat(21);
+
+  // An uploaded page's room stores `/h/<id>`, a zip's second page `/h/<id>/about.html`: neither
+  // matches the `/f/` rule, so without its own a kept link's page was swept from under it.
+  test('a claimed link keeps the page or zip it points at, and nothing else', async () => {
+    const [file, page, zip, loose] = [ids(1), ids(2), ids(3), ids(4)];
+    for (const id of [file, page, zip, loose]) upload(id);
+    room('r1', { owner_id: 'u1', url: `/f/${file}` });
+    room('r2', { owner_id: 'u1', url: `/h/${page}` });
+    room('r3', { owner_id: 'u1', url: `/h/${zip}/docs/about.html` });
+    room('r4', { url: `/h/${loose}` });
+    expect(await uploadStore(new SqliteD1(sqlite)).deleteExpired({ unusedSince: CUTOFF })).toEqual([loose]);
   });
 });

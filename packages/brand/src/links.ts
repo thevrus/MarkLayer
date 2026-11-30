@@ -41,14 +41,50 @@ export const isUploadPath = (url: string): boolean =>
   url.startsWith(UPLOAD_ROOT) && isUploadId(url.slice(UPLOAD_ROOT.length));
 
 /** An uploaded HTML page, rendered through the proxy's rewriter rather than served as a file. Same id rules as `/f/`. */
-const HOSTED_ROOT = '/h/';
+export const HOSTED_ROOT = '/h/';
 export const hostedPagePath = (id: string): string => `${HOSTED_ROOT}${id}`;
-/** The id of a hosted page path, or null for anything else. */
-export const hostedPageId = (url: string): string | null => {
-  const id = url.startsWith(HOSTED_ROOT) ? url.slice(HOSTED_ROOT.length) : '';
-  return isUploadId(id) ? id : null;
-};
-export const isHostedPagePath = (url: string): boolean => hostedPageId(url) !== null;
+
+/** Longest path of a file inside an uploaded zip, in characters: an R2 key holds 1024 bytes. */
+const MAX_HOSTED_FILE_PATH = 240;
+
+const isSafeSegment = (segment: string): boolean =>
+  segment !== '' && segment !== '.' && segment !== '..' && !/[/\\\p{Cc}]/u.test(segment);
+
+/** A decoded `folder/file.ext` that can only name something below the upload's own root. */
+export const isSafeFilePath = (path: string): boolean =>
+  path.length <= MAX_HOSTED_FILE_PATH && path.split('/').every(isSafeSegment);
+
+/** A file of an uploaded zip, at its own path so relative URLs between the files resolve. `path` '' is the upload's root. */
+export const hostedFilePath = ({ id, path }: { id: string; path: string }): string =>
+  path ? `${hostedPagePath(id)}/${path.split('/').map(encodeURIComponent).join('/')}` : hostedPagePath(id);
+
+/** Where a zip's page opens: its root `index.html` is the upload's root, so it is not a second page. */
+export const hostedEntryPath = ({ id, path }: { id: string; path: string }): string =>
+  hostedFilePath({ id, path: path === 'index.html' ? '' : path });
+
+/**
+ * `/h/<id>` or `/h/<id>/<path>` taken apart, or null. `path` comes back decoded, '' for the root and
+ * ending in `/` for a folder. Each segment is checked after decoding, so no spelling of `..`
+ * or of a slash lets a stored `url` walk out of its own upload.
+ */
+export function parseHostedPath(url: string): { id: string; path: string } | null {
+  if (!url.startsWith(HOSTED_ROOT)) return null;
+  const [id = '', ...rest] = url.slice(HOSTED_ROOT.length).split('/');
+  if (!isUploadId(id)) return null;
+  const folder = rest.at(-1) === '';
+  const raw = folder ? rest.slice(0, -1) : rest;
+  if (raw.some((segment) => /[?#]/.test(segment))) return null;
+  let segments: string[];
+  try {
+    segments = raw.map((segment) => decodeURIComponent(segment).normalize('NFC'));
+  } catch {
+    return null;
+  }
+  const path = segments.join('/');
+  if (!segments.every(isSafeSegment) || path.length > MAX_HOSTED_FILE_PATH) return null;
+  return { id, path: folder && path ? `${path}/` : path };
+}
+export const isHostedPagePath = (url: string): boolean => parseHostedPath(url) !== null;
 /** A document we store (file or hosted page) rather than proxy, so it has no live origin to open or compare. */
 export const isStoredUpload = (url: string): boolean => isUploadPath(url) || isHostedPagePath(url);
 

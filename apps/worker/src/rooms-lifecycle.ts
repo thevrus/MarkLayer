@@ -3,6 +3,7 @@ import { DAY_SECONDS } from '../shared/accounts';
 import { DEMO_ROOM } from '../shared/demo-room';
 import { slackStore } from './integrations/slack-store';
 import type { RoomNamespace, SaveMode } from './room-stub';
+import { SITE_PREFIX } from './site-bundle';
 import { annotationStore, projectStore, uploadStore } from './store';
 import { nowInSeconds } from './time';
 
@@ -110,14 +111,46 @@ export async function sweepExpired({ env }: { env: LifecycleEnv }): Promise<void
   await dropKeys({ bucket: env.OG_BUCKET, keys: projects.map(ogCardKey) });
   // After the annotation sweep, which is what orphans them.
   await slackStore(env.DB).sweepOrphans();
-  await dropKeys({
-    bucket: env.FILE_BUCKET,
-    keys: await uploadStore(env.DB).deleteExpired({ unusedSince: staleBefore }),
-  });
+  // Before the uploads, so a failure there cannot leave the cards unswept.
   await sweepPageCards({
     bucket: env.OG_BUCKET,
     olderThan: new Date(Date.now() - RETENTION_DAYS * DAY_SECONDS * 1000),
   });
+  const uploads = await uploadStore(env.DB).deleteExpired({ unusedSince: staleBefore });
+  await dropKeys({ bucket: env.FILE_BUCKET, keys: uploads });
+  await dropSites({ bucket: env.FILE_BUCKET, ids: new Set(uploads) });
+}
+
+/** The folders of unpacked zips among `ids`, found with one listing of `site/` rather than one per id. */
+async function dropSites({ bucket, ids }: { bucket: R2Bucket | undefined; ids: Set<string> }): Promise<void> {
+  if (!bucket || ids.size === 0) return;
+  for await (const page of listPages({ bucket, options: { prefix: SITE_PREFIX, delimiter: '/' } })) {
+    for (const folder of page.delimitedPrefixes) {
+      if (ids.has(folder.slice(SITE_PREFIX.length, -1))) await dropPrefix({ bucket, prefix: folder });
+    }
+  }
+}
+
+/** A listing, one page at a time. */
+async function* listPages({
+  bucket,
+  options,
+}: {
+  bucket: R2Bucket;
+  options: R2ListOptions;
+}): AsyncGenerator<R2Objects> {
+  let cursor: string | undefined;
+  do {
+    const listed = await bucket.list({ ...options, cursor });
+    yield listed;
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+}
+
+async function dropPrefix({ bucket, prefix }: { bucket: R2Bucket; prefix: string }): Promise<void> {
+  for await (const { objects } of listPages({ bucket, options: { prefix } })) {
+    await dropKeys({ bucket, keys: objects.map((o) => o.key) });
+  }
 }
 
 /** Marketing page cards older than the window. Nothing names them, so age is the only clock they have. */
@@ -129,13 +162,9 @@ export async function sweepPageCards({
   olderThan: Date;
 }): Promise<void> {
   if (!bucket) return;
-  let cursor: string | undefined;
-  do {
-    const listed = await bucket.list({ prefix: PAGE_CARD_PREFIX, cursor });
-    const stale = listed.objects.filter((o) => o.uploaded < olderThan).map((o) => o.key);
-    await dropKeys({ bucket, keys: stale });
-    cursor = listed.truncated ? listed.cursor : undefined;
-  } while (cursor);
+  for await (const { objects } of listPages({ bucket, options: { prefix: PAGE_CARD_PREFIX } })) {
+    await dropKeys({ bucket, keys: objects.filter((o) => o.uploaded < olderThan).map((o) => o.key) });
+  }
 }
 
 /** Seeds the landing page's shared board if it is missing. Idempotent. */

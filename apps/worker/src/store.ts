@@ -1,4 +1,4 @@
-import { isNewShareId } from '@marklayer/brand/links';
+import { HOSTED_ROOT, isNewShareId } from '@marklayer/brand/links';
 import { type LinkAccess, linkAccessSchema, type OwnedLink } from '../shared/accounts';
 import { nowInSeconds } from './time';
 
@@ -793,19 +793,21 @@ export function uploadStore(db: D1Database) {
     },
 
     /**
-     * Idle uploads, except those a claimed link still points at (its page `url`,
-     * or an attachment inside its ops). Nothing sets `uploads.expires_at`, so the
-     * idle window is the only clock.
+     * Idle uploads, except those a claimed link still points at (its page `url`, a file at
+     * `/f/<id>` or a page at or under `/h/<id>`, or an attachment inside its ops). Nothing
+     * sets `uploads.expires_at`, so the idle window is the only clock.
      */
     async deleteExpired({ unusedSince }: { unusedSince: number }): Promise<string[]> {
       const deleted = await db
         .prepare(
-          `DELETE FROM uploads WHERE last_accessed_at < ?
+          `DELETE FROM uploads WHERE last_accessed_at < ?1
            AND NOT EXISTS (SELECT 1 FROM annotations a WHERE a.owner_id IS NOT NULL
-             AND (a.url LIKE '%/f/' || uploads.id OR instr(a.ops, uploads.id) > 0))
+             AND (a.url LIKE '%/f/' || uploads.id
+               OR substr(a.url, 1, length(?2) + length(uploads.id)) = ?2 || uploads.id
+               OR instr(a.ops, uploads.id) > 0))
            RETURNING id`,
         )
-        .bind(unusedSince)
+        .bind(unusedSince, HOSTED_ROOT)
         .all<{ id: string }>();
       return deleted.results.map((r) => r.id);
     },

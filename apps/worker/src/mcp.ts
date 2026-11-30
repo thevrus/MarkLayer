@@ -11,7 +11,7 @@ import {
   type ToolSpec,
   toolsFor,
 } from '@marklayer/agent-tools';
-import { hostedPageId } from '@marklayer/brand/links';
+import { parseHostedPath } from '@marklayer/brand/links';
 import { agentBrand, agentPresence } from '@marklayer/types/agents';
 import { McpServer, WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/server';
 import { nanoid } from 'nanoid';
@@ -32,9 +32,9 @@ type PageSettings = RelaySettings & Pick<Env['Bindings'], 'FILE_BUCKET'>;
  * fixed-IP relay a WAF-blocked host needs: why this is not a fetch from wherever an agent runs.
  */
 async function readPage({ url, env }: { url: string; env: PageSettings }): Promise<PageReading | null> {
-  const hostedId = hostedPageId(url);
-  if (hostedId) {
-    const object = await readHostedPage({ env, id: hostedId });
+  const hosted = parseHostedPath(url);
+  if (hosted) {
+    const object = await readHostedPage({ env, ...hosted });
     return object ? outlinePage({ html: await object.text(), url }) : null;
   }
   const page = await fetchPage({ url, env });
@@ -190,7 +190,7 @@ export async function handleMcpRequest({
   roomId: string;
   apiBase: string;
   agentId: string;
-  env: PageSettings & Pick<Env['Bindings'], 'DB' | 'POSTHOG_KEY' | 'POSTHOG_HOST'>;
+  env: PageSettings & Pick<Env['Bindings'], 'DB' | 'UPLOAD_BUDGET' | 'POSTHOG_KEY' | 'POSTHOG_HOST'>;
   ctx: WaitUntil;
 }): Promise<Response> {
   const { session, minted } = await mcpSession(request);

@@ -2,6 +2,7 @@ import type { AgentJoin, AgentSnapshot, AgentWatchResult } from '@marklayer/type
 import type { Env } from './env';
 import type { RoomNamespace, RoomStub, SaveMode } from './room-stub';
 import { fakeDb, unsupported } from './test-d1';
+import type { Ask, BudgetNamespace, BudgetStub, Spend } from './upload-budget';
 
 class FakeSpan implements Span {
   isTraced = false;
@@ -71,19 +72,21 @@ export class FakeBucket implements R2Bucket {
       head?: R2Bucket['head'];
       list?: R2Bucket['list'];
       delete?: R2Bucket['delete'];
+      put?: R2Bucket['put'];
     } = {},
   ) {
     this.get = script.get ?? unsupported;
     this.head = script.head ?? unsupported;
     this.list = script.list ?? unsupported;
     this.delete = script.delete ?? unsupported;
+    this.put = script.put ?? unsupported;
   }
 
   head: R2Bucket['head'];
   list: R2Bucket['list'];
   delete: R2Bucket['delete'];
   get: R2Bucket['get'];
-  put = unsupported;
+  put: R2Bucket['put'];
   createMultipartUpload = unsupported;
   resumeMultipartUpload = unsupported;
 }
@@ -151,6 +154,37 @@ export class FakeRoomNamespace implements RoomNamespace {
   }
 }
 
+/** A budget with room for everything, recording what was reserved and handed back; `limit` makes it finite. */
+export class FakeBudget implements BudgetNamespace, BudgetStub {
+  readonly reserved: Spend[] = [];
+  readonly released: Spend[] = [];
+  constructor(private readonly limit: Spend = { bytes: Number.POSITIVE_INFINITY, puts: Number.POSITIVE_INFINITY }) {}
+
+  idFromName(name: string): DurableObjectId {
+    return new FakeId(name);
+  }
+  get(): FakeBudget {
+    return this;
+  }
+  async reserve(ask: Ask): Promise<string | null> {
+    const held = this.held();
+    if (held.bytes + ask.bytes > this.limit.bytes || held.puts + ask.puts > this.limit.puts) return null;
+    this.reserved.push({ bytes: ask.bytes, puts: ask.puts });
+    return 'today';
+  }
+  async release({ bytes, puts }: Ask & { day: string }): Promise<void> {
+    this.released.push({ bytes, puts });
+  }
+  /** What is counted right now: reserved less handed back. */
+  held(): Spend {
+    const sum = (list: Spend[], key: keyof Spend) => list.reduce((n, spend) => n + spend[key], 0);
+    return {
+      bytes: sum(this.reserved, 'bytes') - sum(this.released, 'bytes'),
+      puts: sum(this.reserved, 'puts') - sum(this.released, 'puts'),
+    };
+  }
+}
+
 /** Every required binding, none of them usable; optional ones (relay, limiters, keys) are left to `over`. */
 export function fakeEnv(over: Partial<Env['Bindings']> = {}): Env['Bindings'] {
   return {
@@ -159,6 +193,7 @@ export function fakeEnv(over: Partial<Env['Bindings']> = {}): Env['Bindings'] {
     ANNOTATION_ROOM: new FakeRoomNamespace(),
     OG_BUCKET: new FakeBucket(),
     FILE_BUCKET: new FakeBucket(),
+    UPLOAD_BUDGET: new FakeBudget(),
     AI: new FakeAi(),
     ...over,
   };

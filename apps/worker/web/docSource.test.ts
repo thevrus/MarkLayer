@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bytesUrl, frameSrc, liveRoomUrl } from './docSource';
+import { bytesUrl, frameSrc, linkTarget, liveRoomUrl } from './docSource';
 
 const origin = 'https://marklayer.app';
 
@@ -41,5 +41,20 @@ describe('liveRoomUrl', () => {
     expect(liveRoomUrl({ url: 'https://example.com/', width: 0, id: 'abc123' })).toBe(
       'https://example.com/#ant=1280=abc123',
     );
+  });
+});
+
+describe('linkTarget', () => {
+  const id = 'a'.repeat(21);
+
+  it("a link between a zip's pages becomes the path the viewer frames", () => {
+    expect(linkTarget({ url: `${origin}/h/${id}/docs/about.html#team`, origin })).toBe(`/h/${id}/docs/about.html`);
+    expect(linkTarget({ url: `${origin}/h/${id}/index.html`, origin })).toBe(`/h/${id}`);
+  });
+
+  it('anything else is left for the proxy to judge', () => {
+    for (const url of ['https://example.org/h/x', `${origin}/pricing`, `https://evil.example/h/${id}/a.html`]) {
+      expect(linkTarget({ url, origin })).toBe(url);
+    }
   });
 });

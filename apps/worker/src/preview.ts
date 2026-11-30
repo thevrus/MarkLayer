@@ -2,9 +2,10 @@ import { agentQuestionOp, type PreviewCreated, type PreviewRequest, parseRoomRef
 import { hostedPagePath } from '@marklayer/brand/links';
 import { nanoid } from 'nanoid';
 import type { Env } from './env';
-import { storeUpload } from './hosted-page';
+import { writeUpload } from './hosted-page';
 import { roomAccess } from './lock/gate';
 import { annotationStore } from './store';
+import { withReservation } from './upload-budget';
 import { classifyHtml } from './uploads';
 
 /**
@@ -25,7 +26,7 @@ export async function createPreviewRoom({
   id = nanoid(),
   fallbackPrevious = null,
 }: {
-  env: Pick<Env['Bindings'], 'DB' | 'FILE_BUCKET'>;
+  env: Pick<Env['Bindings'], 'DB' | 'FILE_BUCKET' | 'UPLOAD_BUDGET'>;
   request: PreviewRequest;
   agentId: string;
   origin: string;
@@ -51,21 +52,31 @@ export async function createPreviewRoom({
   const url = request.url ?? (page ? hostedPagePath(page.id) : null);
   if (url === null) return { error: 'pass exactly one of url or html' };
   const ops = (request.questions ?? []).map((question) => agentQuestionOp({ id: nanoid(), question, agentId }));
-  const result = await annotationStore(env.DB).createPreview({
-    id,
-    ops,
-    previousId,
-    preview: {
-      url,
-      title: request.title,
-      note: request.note ?? null,
-      repo: request.repo ?? null,
-      branch: request.branch ?? null,
-      sha: request.sha ?? null,
-    },
-  });
-  // Stored only once the room exists, so a refused id leaves no orphaned page.
-  if (result.created && page) await storeUpload({ env, ...page });
+  const createRoom = () =>
+    annotationStore(env.DB).createPreview({
+      id,
+      ops,
+      previousId,
+      preview: {
+        url,
+        title: request.title,
+        note: request.note ?? null,
+        repo: request.repo ?? null,
+        branch: request.branch ?? null,
+        sha: request.sha ?? null,
+      },
+    });
+  // Reserved before the room is made, so a day with no budget left refuses cleanly rather than
+  // leaving a room with no page; stored only once the room exists, so a refused id leaves no orphan.
+  const result = page
+    ? await withReservation({ env, ask: { bytes: page.body.byteLength, puts: 1, site: true } }, async (reservation) => {
+        const made = await createRoom();
+        if (made.created) await writeUpload({ env, ...page });
+        else await reservation.release();
+        return made;
+      })
+    : await createRoom();
+  if (!result) return { error: "today's upload limit has been reached; pass a url, or send html again tomorrow" };
   if (!result.created) {
     return result.reason === 'taken'
       ? { error: 'that share id is already a room', taken: true }

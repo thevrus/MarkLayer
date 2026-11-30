@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import {
   antHash,
+  hostedFilePath,
+  hostedPagePath,
+  isHostedPagePath,
   isNewShareId,
   isUploadPath,
   MIN_SHARE_ID_LENGTH,
   pageOgImage,
+  parseHostedPath,
   parseRoomRef,
   parseShareRef,
   shareUrl,
@@ -68,6 +72,39 @@ describe('upload paths', () => {
     expect(isUploadPath(uploadPath(id))).toBe(true);
     expect(isUploadPath(`/f/${id}/../secret`)).toBe(false);
     expect(isUploadPath(`/g/${id}`)).toBe(false);
+  });
+});
+
+describe('hosted paths', () => {
+  const id = 'a'.repeat(21);
+
+  test('a file path round-trips, with the root and a folder told apart', () => {
+    expect(parseHostedPath(hostedPagePath(id))).toEqual({ id, path: '' });
+    expect(parseHostedPath(`/h/${id}/`)).toEqual({ id, path: '' });
+    expect(parseHostedPath(`/h/${id}/docs/`)).toEqual({ id, path: 'docs/' });
+    const path = 'img/hero image #1.png';
+    expect(parseHostedPath(hostedFilePath({ id, path }))).toEqual({ id, path });
+  });
+
+  test('no spelling of a climb, a slash or a query makes a path', () => {
+    for (const tail of [
+      '..',
+      '../x',
+      'a/../x',
+      '%2e%2e/x',
+      'a%2f..%2fx',
+      'a%5cb',
+      'a//b',
+      './a',
+      'a?b',
+      'a#b',
+      '%zz',
+      'a%00',
+    ]) {
+      expect(parseHostedPath(`/h/${id}/${tail}`)).toBeNull();
+    }
+    expect(parseHostedPath(`/h/short/index.html`)).toBeNull();
+    expect(isHostedPagePath(`/f/${id}/index.html`)).toBe(false);
   });
 });
 

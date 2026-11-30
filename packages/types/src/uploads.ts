@@ -25,6 +25,28 @@ export const MAX_HTML_BYTES = 5 * 1024 * 1024;
 /** A picker's `accept`: some systems give `.html` no MIME type, so the extensions are listed too. */
 export const HTML_ACCEPT = 'text/html,.html,.htm';
 
+/**
+ * A page zipped with its assets (CSS, scripts, images, fonts, more pages in folders). Unpacked once
+ * on upload and served file by file under `/h/{id}/`; the zip itself is never stored or served.
+ * Browsers disagree on the type (Windows says `x-zip-compressed`), so the name is read as well.
+ */
+export const ZIP_CONTENT_TYPES = ['application/zip', 'application/x-zip-compressed', 'application/x-zip'];
+export const ZIP_ACCEPT = `${ZIP_CONTENT_TYPES.join(',')},.zip`;
+export const isZipFile = ({ type, name }: { type: string; name: string }): boolean =>
+  ZIP_CONTENT_TYPES.includes(type) || /\.zip$/i.test(name);
+/**
+ * Sized by what a stranger can cost: every kept file is a billed R2 write and every byte is stored
+ * for the retention window. A design with its assets fits well inside these; a site export does not.
+ */
+/** The zip as sent. */
+export const MAX_ZIP_BYTES = 10 * 1024 * 1024;
+/** Everything kept from it, unpacked: what bounds the Worker's inflate time and a bomb's yield. */
+export const MAX_SITE_BYTES = 20 * 1024 * 1024;
+/** One unpacked file. The Worker holds a few at a time beside the zip, inside a 128MB isolate. */
+export const MAX_SITE_FILE_BYTES = 10 * 1024 * 1024;
+/** Files kept. Each is one R2 write within the upload request. */
+export const MAX_SITE_FILES = 200;
+
 /** A format the product accepts as an upload: what it is, and how to recognise it. */
 export const uploadFormatSchema = z.object({
   contentType: z.string(),

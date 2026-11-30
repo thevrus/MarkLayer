@@ -109,11 +109,11 @@ export async function loadAnnotations(id: string): Promise<DrawOp[] | null> {
   }
 }
 
-/** Uploads a screenshot (or other supported file). Returns its upload id, or null on failure; `onRefused` hears the server's no. */
-export async function uploadFile(
+/** Stores a file and answers with what the server made of it: its id and the path it serves at. Null on failure; `onRefused` hears the server's no. */
+export async function storeFile(
   file: File | Blob,
-  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' | 'html' } = {},
-): Promise<string | null> {
+  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' | 'html' | 'zip' } = {},
+): Promise<{ id: string; url: string } | null> {
   const path = kind ? `/f?kind=${kind}` : '/f';
   const res = await postBody(`${host.origin}${path}`, file, file.type || 'application/octet-stream');
   if (!res?.ok) {
@@ -129,7 +129,15 @@ export async function uploadFile(
     track('attachment_upload_failed', { reason: 'malformed_response' });
     return null;
   }
-  return parsed.data.id;
+  return parsed.data;
+}
+
+/** Uploads a screenshot (or other supported file). Returns its upload id, or null on failure; `onRefused` hears the server's no. */
+export async function uploadFile(
+  file: File | Blob,
+  options: { onRefused?: (status: number) => void; kind?: 'video' | 'html' } = {},
+): Promise<string | null> {
+  return (await storeFile(file, options))?.id ?? null;
 }
 
 /** The transcript of a stored voice note, or null when it could not be had (the note still posts). */

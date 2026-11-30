@@ -1,6 +1,7 @@
 import type { EmailEnv } from './email';
 import type { SlackEnv } from './integrations/slack-config';
 import type { RoomNamespace } from './room-stub';
+import type { BudgetNamespace } from './upload-budget';
 
 /** Just `waitUntil`: Hono's `executionCtx` and a Durable Object's `ctx` both satisfy it, which the full ExecutionContext shape does not. */
 export type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
@@ -22,6 +23,16 @@ export type Env = {
     TRANSCRIBE_LIMITER?: RateLimit;
     /** Caps anonymous uploads to `POST /f` per client IP. */
     UPLOAD_LIMITER?: RateLimit;
+    /** Caps page and zip uploads (`POST /f?kind=html|zip`) per client IP: the ones that cost inflate time and many writes. */
+    SITE_UPLOAD_LIMITER?: RateLimit;
+    /** The exact daily cap on everything written to FILE_BUCKET, kept by one Durable Object (src/upload-budget.ts). */
+    UPLOAD_BUDGET: BudgetNamespace;
+    /** That cap's size: bytes and R2 writes per UTC day. Unset takes the defaults in src/upload-budget.ts. */
+    UPLOAD_DAILY_BYTES?: string | number;
+    UPLOAD_DAILY_PUTS?: string | number;
+    /** Pages' and zips' share of that cap, so one sender of zips cannot starve every other upload. */
+    UPLOAD_DAILY_SITE_BYTES?: string | number;
+    UPLOAD_DAILY_SITE_PUTS?: string | number;
     /** Caps sign-in and invite mail per client IP. */
     EMAIL_LIMITER?: RateLimit;
     /** Caps top-level page fetches and OG renders per client IP. */

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { FRAME_MESSAGE, type FrameMessage, frameMessageSchema, hasFrameMarker } from '../../../shared/frame-protocol';
 import { fakeEnv } from '../../test-env';
 import type { FetchedPage } from '../fetch';
+import { proxyRouting } from '../rewrite';
 import { injectedHead } from '.';
 import { linksScript } from './links';
 
@@ -36,7 +37,8 @@ function run({ resp = page(), url = 'https://example.com/a' }: { resp?: FetchedP
   class FakeXhr {
     open() {}
   }
-  const html = injectedHead({ resp, baseUrl: new URL(url), selfOrigin: SELF, env: fakeEnv() });
+  const routing = proxyRouting({ baseUrl: new URL(url), selfOrigin: SELF });
+  const html = injectedHead({ resp, routing, selfOrigin: SELF, env: fakeEnv() });
   for (const [, body] of html.matchAll(/<script>(.*?)<\/script>/gs)) {
     new Function('window', 'document', 'history', 'navigator', 'location', 'XMLHttpRequest', body ?? '')(
       fakeWindow,
@@ -67,6 +69,12 @@ describe('the injected block', () => {
   test('stamps the marker the frame protocol reads', () => {
     const { dataset } = run();
     expect(hasFrameMarker({ documentElement: { dataset } })).toBe(true);
+  });
+
+  test('the marker survives the page swapping out its own <html> element', () => {
+    // A self-unpacking export (Claude's HTML download) replaces documentElement once it has unpacked.
+    const { fakeWindow } = run();
+    expect(hasFrameMarker({ documentElement: { dataset: {} }, defaultView: fakeWindow })).toBe(true);
   });
 
   test('a page that arrived posts ml-ready and no refusal', () => {

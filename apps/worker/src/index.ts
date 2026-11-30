@@ -19,6 +19,7 @@ import { sitePages } from './site-pages';
 import { uploadRoutes } from './upload-routes';
 
 export { AnnotationRoom } from './annotation-room';
+export { UploadBudget } from './upload-budget-object';
 
 const app = new Hono<Env>();
 

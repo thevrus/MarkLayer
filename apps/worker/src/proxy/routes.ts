@@ -11,7 +11,7 @@ import { fetchPage, upstreamRequest } from './fetch';
 import { injectedHead } from './inject';
 import { parsePxPath, pxTarget } from './px-path';
 import { isolateBreaker, type RelayBreaker, relayConfig, relaySubResource } from './relay';
-import { pageRewriter, rewriteCssUrls } from './rewrite';
+import { pageRewriter, proxyRouting, rewriteCssUrls } from './rewrite';
 
 /** Fetch time (relay fallback included) for the network panel; Workers clocks only advance across I/O. */
 function serverTiming({ start, desc }: { start: number; desc: string }): string {
@@ -126,8 +126,9 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
       }
 
       const baseUrl = new URL(resp.finalUrl);
-      const inject = injectedHead({ resp, baseUrl, selfOrigin: reqUrl.origin, env: c.env });
-      const rewriter = pageRewriter({ baseUrl, selfOrigin: reqUrl.origin, inject });
+      const routing = proxyRouting({ baseUrl, selfOrigin: reqUrl.origin });
+      const inject = injectedHead({ resp, routing, selfOrigin: reqUrl.origin, env: c.env });
+      const rewriter = pageRewriter({ inject, routing });
 
       const headers = new Headers();
       headers.set('Content-Type', 'text/html; charset=utf-8');

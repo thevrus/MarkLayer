@@ -1,11 +1,18 @@
-import { uploadFile as storeFile } from '@ext/lib/share';
+import { storeFile } from '@ext/lib/share';
 import { toast } from '@ext/lib/toasts';
-import { hostedPagePath, uploadPath } from '@marklayer/brand/links';
-import { HTML_CONTENT_TYPE, MAX_HTML_BYTES, MAX_UPLOAD_BYTES, PICKABLE_TYPES } from '@marklayer/types/uploads';
+import { isStoredUpload } from '@marklayer/brand/links';
+import {
+  HTML_CONTENT_TYPE,
+  isZipFile,
+  MAX_HTML_BYTES,
+  MAX_UPLOAD_BYTES,
+  MAX_ZIP_BYTES,
+  PICKABLE_TYPES,
+} from '@marklayer/types/uploads';
 import { type Signal, useSignal } from '@preact/signals';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import { capture } from '../analytics';
-import type { UploadKind } from '../projects';
+import type { OpenedKind, UploadKind } from '../projects';
 import { navigateTo, withScheme } from '../projects';
 
 /** What a drag in flight will become on release: a stored file, or a page to open. */
@@ -13,17 +20,29 @@ export type DragKind = UploadKind | 'link';
 
 const ACCEPTED = new Set(PICKABLE_TYPES);
 
+const MB = 1024 * 1024;
+
 /** The refusals a person can act on: too big, or not a kind we render. */
 const FILE_REFUSALS = {
-  413: `That file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024}MB`,
+  413: `That file is larger than ${MAX_UPLOAD_BYTES / MB}MB`,
   415: 'That has to be a PDF or an image',
 };
-const REFUSALS: Record<UploadKind, Record<number, string>> = {
+/** Not about the file: the per-IP limiter, and the product-wide daily upload budget. */
+const BUSY: Record<number, string> = {
+  429: 'Too many uploads at once. Try again in a minute',
+  503: "Today's upload limit has been reached. Try again tomorrow",
+};
+const REFUSALS: Record<OpenedKind, Record<number, string>> = {
   pdf: FILE_REFUSALS,
   image: FILE_REFUSALS,
   html: {
-    413: `That page is larger than ${MAX_HTML_BYTES / 1024 / 1024}MB`,
+    413: `That page is larger than ${MAX_HTML_BYTES / MB}MB`,
     415: "That file isn't a readable HTML page",
+  },
+  zip: {
+    413: `That zip is over ${MAX_ZIP_BYTES / MB}MB or holds too many or too-large files`,
+    415: "That zip can't be read. Is it damaged or password-protected?",
+    422: 'That zip has no HTML page to open',
   },
 };
 
@@ -35,7 +54,8 @@ export const ADDRESS_START = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i;
 const ADDRESS = new RegExp(`${ADDRESS_START.source}\\S*$`, 'i');
 
 /** A file with no type (some drags report none) is judged by its name; the server sniffs either way. */
-function kindOf(file: File): UploadKind {
+function kindOf(file: File): OpenedKind {
+  if (isZipFile(file)) return 'zip';
   if (file.type === HTML_CONTENT_TYPE || /\.html?$/i.test(file.name)) return 'html';
   return file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)) ? 'pdf' : 'image';
 }
@@ -47,7 +67,7 @@ function draggedKind(dt: DataTransfer): DragKind | null {
   for (const item of Array.from(dt.items)) {
     if (item.kind !== 'file') continue;
     if (item.type === 'application/pdf') return 'pdf';
-    if (item.type === HTML_CONTENT_TYPE) return 'html';
+    if (item.type === HTML_CONTENT_TYPE || isZipFile({ type: item.type, name: '' })) return 'html';
     if (item.type.startsWith('image/')) return 'image';
   }
   return dt.types.includes('text/uri-list') ? 'link' : null;
@@ -91,20 +111,20 @@ export function useLandingUpload(): {
     // The field swaps to the file's kind while it uploads, hiding whatever had focus.
     const focused = document.activeElement;
     const kind = kindOf(file);
-    uploading.value = kind;
+    uploading.value = kind === 'zip' ? 'html' : kind;
     try {
       let refused = 0;
-      const id = await storeFile(file, {
-        kind: kind === 'html' ? 'html' : undefined,
+      const stored = await storeFile(file, {
+        kind: kind === 'html' || kind === 'zip' ? kind : undefined,
         onRefused: (status) => {
           refused = status;
         },
       });
-      const url = id && (kind === 'html' ? hostedPagePath(id) : uploadPath(id));
-      if (url) navigateTo({ url, source: 'hero_upload', kind });
+      // The server names the path: a zip's entry page is wherever it was found.
+      if (stored && isStoredUpload(stored.url)) navigateTo({ url: stored.url, source: 'hero_upload', kind });
       else {
         capture('upload_failed', { kind, status: refused || null });
-        toast(REFUSALS[kind][refused] ?? 'Could not upload that file', { type: 'error' });
+        toast(REFUSALS[kind][refused] ?? BUSY[refused] ?? 'Could not upload that file', { type: 'error' });
       }
     } catch {
       capture('upload_failed', { kind, status: 'network' });
@@ -122,7 +142,7 @@ export function useLandingUpload(): {
       // A comment or a text note takes a paste as words, never as an upload.
       if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) return;
       if (target instanceof HTMLInputElement && target.name !== 'url') return;
-      const file = Array.from(e.clipboardData?.files ?? []).find((f) => ACCEPTED.has(f.type));
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) => ACCEPTED.has(f.type) || kindOf(f) !== 'image');
       if (!file) return;
       // In the URL field, copied cells' text beats the image rendition riding with it; a Finder
       // copy's only text is the file's own name, so that still uploads.

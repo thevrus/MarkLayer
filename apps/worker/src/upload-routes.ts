@@ -5,6 +5,7 @@ import {
   MAX_UPLOAD_BYTES,
   MAX_VIDEO_BYTES,
   MAX_VOICE_BYTES,
+  MAX_ZIP_BYTES,
 } from '@marklayer/types/uploads';
 import { cors } from 'hono/cors';
 import { Hono } from 'hono/tiny';
@@ -12,15 +13,18 @@ import { toBase64 } from './encoding';
 import type { Env } from './env';
 import { storeUpload } from './hosted-page';
 import { overRateLimit } from './rate-limit';
+import { storeSite } from './site-bundle';
 import { uploadStore } from './store';
+import { BUDGET_SPENT } from './upload-budget';
 import {
-  type ByteSpan,
   classifyUpload,
   extensionFor,
   isUploadType,
+  rangedGet,
   readCapped,
-  resolveRange,
+  spanHeaders,
   transcriptionSource,
+  unsatisfiable,
 } from './uploads';
 
 const app = new Hono<Env>();
@@ -33,11 +37,21 @@ app.use('/f/:id', cors());
 // Anonymous file upload, so a share can annotate a local PDF or image and not
 // just a public URL. The id itself is the access token, same as an annotation's.
 app.post('/f', async (c) => {
-  if (await overRateLimit({ limiter: c.env.UPLOAD_LIMITER, req: c.req })) return c.text('Too many requests', 429);
-  if (!c.req.raw.body) return c.text('Empty body', 400);
   const kind = c.req.query('kind');
-  const body = await readCapped({ stream: c.req.raw.body, cap: kind === 'video' ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES });
+  // Before the body is read: a refused upload should cost a request, not ten megabytes of one.
+  // A page or a zip is rendered or unpacked, so those answer to a tighter limit of their own.
+  const limiter = kind === 'html' || kind === 'zip' ? c.env.SITE_UPLOAD_LIMITER : c.env.UPLOAD_LIMITER;
+  if (await overRateLimit({ limiter, req: c.req })) return c.text('Too many requests', 429);
+  if (!c.req.raw.body) return c.text('Empty body', 400);
+  const cap = kind === 'video' ? MAX_VIDEO_BYTES : kind === 'zip' ? MAX_ZIP_BYTES : MAX_UPLOAD_BYTES;
+  const body = await readCapped({ stream: c.req.raw.body, cap });
   if (!body) return c.text('File too large', 413);
+
+  // A page with its assets: unpacked here, once, into the files `/h/{id}/…` serves.
+  if (kind === 'zip') {
+    const site = await storeSite({ env: c.env, zip: body });
+    return 'status' in site ? c.text(site.message, site.status) : c.json(site);
+  }
 
   // Sniff the real bytes, never the client's declared Content-Type: this type is
   // what `/f/{id}` will later hand a browser on our own origin.
@@ -46,6 +60,7 @@ app.post('/f', async (c) => {
   const { contentType } = verdict;
 
   const id = await storeUpload({ env: c.env, body, contentType });
+  if (id === null) return c.text(BUDGET_SPENT.message, BUDGET_SPENT.status);
   return c.json({ id, url: contentType === HTML_CONTENT_TYPE ? hostedPagePath(id) : uploadPath(id) });
 });
 
@@ -55,20 +70,10 @@ app.get('/f/:id', async (c) => {
 
   // Safari will not play an `<audio>` from a server that cannot answer a range
   // request, so a Range header is honoured for every stored type.
-  const rangeHeader = c.req.header('Range');
-  let span: ByteSpan | undefined;
-  if (rangeHeader !== undefined) {
-    const head = await c.env.FILE_BUCKET.head(id);
-    if (!head) return c.notFound();
-    // R2 throws on a range it cannot satisfy; answer it as the protocol says instead of a 500.
-    span = resolveRange({ header: rangeHeader, size: head.size });
-    if (!span) return c.body(null, 416, { 'Content-Range': `bytes */${head.size}` });
-  }
-  const object = await c.env.FILE_BUCKET.get(
-    id,
-    span ? { range: { offset: span.start, length: span.end - span.start + 1 } } : undefined,
-  );
-  if (!object) return c.notFound();
+  const found = await rangedGet({ bucket: c.env.FILE_BUCKET, key: id, header: c.req.header('Range') });
+  if (found.kind === 'missing') return c.notFound();
+  if (found.kind === 'unsatisfiable') return unsatisfiable(found.size);
+  const { object, span } = found;
 
   // Written by the upload route, but re-checked rather than echoed: this value
   // becomes a `Content-Type` the browser acts on.
@@ -90,10 +95,7 @@ app.get('/f/:id', async (c) => {
       'Content-Disposition': `inline; filename="document.${extensionFor(stored)}"`,
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Accept-Ranges': 'bytes',
-      ...(span && {
-        'Content-Range': `bytes ${span.start}-${span.end}/${object.size}`,
-        'Content-Length': String(span.end - span.start + 1),
-      }),
+      ...(span && spanHeaders({ span, size: object.size })),
     },
   });
 });

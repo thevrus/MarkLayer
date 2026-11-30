@@ -1,5 +1,8 @@
+import { hostedFilePath, hostedPagePath } from '@marklayer/brand/links';
 import { CHALLENGE_PATH } from './challenge';
 import { decodeAttr, encodeAttr } from './html-attr';
+import { fetchShimScript, hostedFetchShimScript } from './inject/fetch-shim';
+import { hostedStampScript, stampScript } from './inject/stamp';
 import { pxTarget } from './px-path';
 
 // URL schemes that must never be routed through the proxy (non-fetchable or in-page).
@@ -13,21 +16,26 @@ export function rewriteCssUrls({ css, px }: { css: string; px: string }): string
   return css.replace(/url\(\s*(['"]?)\/(?!\/)/g, (_, quote) => `url(${quote}${px}/`);
 }
 
-/** The HTMLRewriter pipeline for one page, with `inject` as the block it opens the document with. */
-export function pageRewriter({
-  baseUrl,
-  selfOrigin,
-  inject,
-}: {
-  baseUrl: URL;
-  selfOrigin: string;
-  inject: string;
-}): HTMLRewriter {
+/** Where a page's own URLs are sent: the one thing that differs between a proxied page and an uploaded one. */
+export interface UrlRouting {
+  /**
+   * The stamp, the fetch shim and `<base>`, which open the injected head. In that order: the stamp's
+   * `replaceState` resolves against the document URL, so it has to run before `<base>` lands.
+   */
+  head: string;
+  /** The address to load `value` from instead, or null to leave it as written. */
+  url: (value: string) => string | null;
+  css: (css: string) => string;
+  /** Whether `<a href>` is routed too. A proxied page's links keep the target's own address for `ml-navigate`. */
+  anchors: boolean;
+}
+
+/** A proxied page: its same-origin sub-resources (absolute, protocol-relative, or relative) come back through `/px`. */
+export function proxyRouting({ baseUrl, selfOrigin }: { baseUrl: URL; selfOrigin: string }): UrlRouting {
   const origin = baseUrl.origin;
   const host = baseUrl.host;
-  /** Route a same-origin sub-resource (absolute, protocol-relative, or relative) through the proxy. */
   const px = `${selfOrigin}/px/${pxTarget(baseUrl)}`;
-  const rewriteUrl = (val: string): string | null => {
+  const url = (val: string): string | null => {
     const v = val.trim();
     if (!v || SKIP_SCHEME.test(v)) return null;
     if (v.startsWith(`${selfOrigin}/px/`)) return null; // already proxied
@@ -56,6 +64,47 @@ export function pageRewriter({
     }
     return null;
   };
+  return {
+    head: [
+      stampScript({ origPath: baseUrl.pathname + baseUrl.search }),
+      fetchShimScript({ selfOrigin, baseUrl }),
+      `<base href="${origin}/">`,
+    ].join(''),
+    url,
+    css: (css) => rewriteCssUrls({ css, px }),
+    anchors: false,
+  };
+}
+
+/**
+ * The file at `path` in upload `id`, served at its own address under `/h/<id>`. `<base>` is its
+ * folder, so only a root-relative URL needs moving: `/` is the upload's root, not the app's.
+ * Not moved: root-relative `import`s inside JS, string-form CSS `@import`, and HTML a script fetches.
+ */
+export function hostedRouting({ id, path, selfOrigin }: { id: string; path: string; selfOrigin: string }): UrlRouting {
+  const root = hostedPagePath(id);
+  const folder = path.slice(0, path.lastIndexOf('/') + 1);
+  // Relative URLs resolve from the folder the file sits in, whatever spelling of it was requested.
+  const base = new URL(`${hostedFilePath({ id, path: folder.slice(0, -1) })}/`, selfOrigin);
+  const url = (val: string): string | null => {
+    const v = val.trim();
+    return v.startsWith('/') && !v.startsWith('//') ? `${root}${v}` : null;
+  };
+  return {
+    head: [
+      hostedStampScript,
+      hostedFetchShimScript({ root }),
+      `<base href="${encodeAttr(base.pathname).replaceAll('"', '%22')}">`,
+    ].join(''),
+    url,
+    css: (css) => rewriteCssUrls({ css, px: root }),
+    anchors: true,
+  };
+}
+
+/** The HTMLRewriter pipeline for one page, with `inject` as the block it opens the document with. */
+export function pageRewriter({ inject, routing }: { inject: string; routing: UrlRouting }): HTMLRewriter {
+  const rewriteUrl = routing.url;
 
   let injected = false;
   const styleParts: string[] = [];
@@ -92,7 +141,7 @@ export function pageRewriter({
         element(el) {
           // Leave anchor/area hrefs on the target origin — link clicks flow through
           // ml-navigate → navigateTo, which needs the real target URL, not a proxied one.
-          const isAnchor = el.tagName === 'a' || el.tagName === 'area';
+          const isAnchor = !routing.anchors && (el.tagName === 'a' || el.tagName === 'area');
           for (const attr of ['src', 'href', 'action', 'poster']) {
             if (isAnchor && attr === 'href') continue;
             const val = el.getAttribute(attr);
@@ -102,7 +151,7 @@ export function pageRewriter({
           }
           const style = el.getAttribute('style');
           if (style?.includes('url(')) {
-            el.setAttribute('style', rewriteCssUrls({ css: style, px }));
+            el.setAttribute('style', routing.css(style));
           }
         },
       })
@@ -173,7 +222,7 @@ export function pageRewriter({
           styleParts.push(chunk.text);
           if (chunk.lastInTextNode) {
             const buf = styleParts.join('');
-            chunk.replace(rewriteCssUrls({ css: buf, px }), { html: true });
+            chunk.replace(routing.css(buf), { html: true });
             styleParts.length = 0;
           } else {
             chunk.replace('');

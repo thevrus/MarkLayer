@@ -21,9 +21,17 @@ export const PARENT_MESSAGE = { scrollSync: 'ml-scroll-sync', scrollTo: 'ml-scro
 export const MARKLAYER_MARKER = 'marklayer';
 export const MARKLAYER_MARKER_VALUE = '1';
 
+/** The same marker on the frame's window, which outlives a page replacing its own <html> element. */
+export const MARKLAYER_WINDOW_MARKER = '__marklayer';
+
 export const hasFrameMarker = (
-  doc: { documentElement?: { dataset: Record<string, string | undefined> } | null } | null | undefined,
-): boolean => doc?.documentElement?.dataset[MARKLAYER_MARKER] === MARKLAYER_MARKER_VALUE;
+  doc:
+    | { documentElement?: { dataset: Record<string, string | undefined> } | null; defaultView?: object | null }
+    | null
+    | undefined,
+): boolean =>
+  doc?.documentElement?.dataset[MARKLAYER_MARKER] === MARKLAYER_MARKER_VALUE ||
+  (doc?.defaultView != null && Reflect.get(doc.defaultView, MARKLAYER_WINDOW_MARKER) === MARKLAYER_MARKER_VALUE);
 
 /** doc.html's stamp: a PDF or an image, with no element tree to inspect and no responsive layout to resize. */
 export const isDocumentFrame = (

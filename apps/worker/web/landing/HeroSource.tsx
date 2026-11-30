@@ -3,8 +3,10 @@ import {
   HTML_ACCEPT,
   MAX_HTML_BYTES,
   MAX_UPLOAD_BYTES,
+  MAX_ZIP_BYTES,
   UPLOAD_FORMATS,
   UPLOAD_IMAGE_ACCEPT,
+  ZIP_ACCEPT,
 } from '@marklayer/types/uploads';
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
@@ -57,10 +59,10 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
   },
   html: {
     icon: FileCode,
-    prompt: 'Drop an HTML file',
+    prompt: 'Drop an HTML file or a zip',
     action: 'Choose file',
-    accept: HTML_ACCEPT,
-    hint: `One self-contained page, like a Claude artifact, up to ${MAX_HTML_BYTES / 1024 / 1024}MB`,
+    accept: `${HTML_ACCEPT},${ZIP_ACCEPT}`,
+    hint: `An HTML page up to ${MAX_HTML_BYTES / 1024 / 1024}MB, or a zip with its assets up to ${MAX_ZIP_BYTES / 1024 / 1024}MB`,
   },
 };
 
