@@ -41,6 +41,13 @@
           "description": "Name shown to the humans in the room for this agent. Defaults to claude-code.",
           "isRequired": false,
           "format": "string"
+        },
+        {
+          "type": "named",
+          "name": "--readonly",
+          "description": "Read and watch only: every tool that changes the room is refused.",
+          "isRequired": false,
+          "format": "boolean"
         }
       ],
       "environmentVariables": [
@@ -57,6 +64,11 @@
         {
           "name": "MARKLAYER_AGENT",
           "description": "Name shown to the humans in the room for this agent. Defaults to claude-code.",
+          "isRequired": false
+        },
+        {
+          "name": "MARKLAYER_READONLY",
+          "description": "Set to 1 to connect read-only, same as --readonly.",
           "isRequired": false
         },
         {
