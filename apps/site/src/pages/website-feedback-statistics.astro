@@ -403,11 +403,13 @@ const faq = [
   },
   {
     q: 'Can I cite these statistics?',
-    a: `Yes. Credit the first-party figures to the ${INDEX} and link to this page. Third-party figures on this page belong to the publishers named beside them, so cite those at the source.`,
+    a: `Yes. The first-party figures are published under CC BY 4.0: credit them to the ${INDEX} and link to this page. Third-party figures on this page belong to the publishers named beside them, so cite those at the source.`,
   },
 ];
 
 const breadcrumbs: Crumb[] = [{ name: 'MarkLayer', path: '/' }, { name: 'Website feedback statistics' }];
+
+const DATASET_LICENSE = 'https://creativecommons.org/licenses/by/4.0/';
 
 const datasetSchema = {
   '@context': 'https://schema.org',
@@ -417,6 +419,8 @@ const datasetSchema = {
   url: `${ORIGIN}${path}`,
   dateModified: modified,
   creator: { '@type': 'Organization', name: 'MarkLayer', url: ORIGIN },
+  // Google asks for a versioned URL; covers the first-party index only, not the third-party figures.
+  license: DATASET_LICENSE,
   variableMeasured: ['Permanent free plan', 'Cheapest paid plan price', 'Reviewer account requirement'],
 };
 
@@ -701,8 +705,9 @@ const related = [
     are surveys run by companies that sell to the people they surveyed, so read them with that in mind. Corrections are welcome through the contact on the <a href="/about">about page</a>.
   </p>
   <p>
-    To cite a first-party figure, credit the {INDEX} and link to <a href={path}>{ORIGIN}{path}</a>. The page keeps this
-    address each year and the index is re-read when prices move.
+    The first-party figures are published under <a href={DATASET_LICENSE}>CC BY 4.0</a>. To cite one, credit the {INDEX}
+    and link to <a href={path}>{ORIGIN}{path}</a>. The page keeps this address each year and the index is re-read when
+    prices move.
   </p>
 
   <Faq qa={faq} />
