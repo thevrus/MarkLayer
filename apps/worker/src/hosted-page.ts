@@ -46,7 +46,7 @@ const app = new Hono<Env>();
  * as a page someone could be sent to.
  */
 app.get('/h/:id', async (c) => {
-  // Absent on old browsers, which the frame-ancestors line below still holds to a frame.
+  // Absent on old browsers (Safari < 16.4), which can open it top-level: no worse than /proxy.
   const dest = c.req.header('Sec-Fetch-Dest');
   if (dest && dest !== 'iframe') return c.text('Open this page through its MarkLayer link', 403);
 

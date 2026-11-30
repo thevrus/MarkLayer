@@ -4,6 +4,7 @@ import { hostedPagePath, uploadPath } from '@marklayer/brand/links';
 import { HTML_CONTENT_TYPE, MAX_HTML_BYTES, MAX_UPLOAD_BYTES, PICKABLE_TYPES } from '@marklayer/types/uploads';
 import { type Signal, useSignal } from '@preact/signals';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { capture } from '../analytics';
 import type { UploadKind } from '../projects';
 import { navigateTo, withScheme } from '../projects';
 
@@ -101,8 +102,12 @@ export function useLandingUpload(): {
       });
       const url = id && (kind === 'html' ? hostedPagePath(id) : uploadPath(id));
       if (url) navigateTo({ url, source: 'hero_upload', kind });
-      else toast(REFUSALS[kind][refused] ?? 'Could not upload that file', { type: 'error' });
+      else {
+        capture('upload_failed', { kind, status: refused || null });
+        toast(REFUSALS[kind][refused] ?? 'Could not upload that file', { type: 'error' });
+      }
     } catch {
+      capture('upload_failed', { kind, status: 'network' });
       toast('Could not upload that file', { type: 'error' });
     } finally {
       uploading.value = null;

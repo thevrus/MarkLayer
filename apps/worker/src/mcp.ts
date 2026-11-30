@@ -203,15 +203,24 @@ export async function handleMcpRequest({
     apiBase,
     // The endpoint stays bound to this room, so a new preview is opened beside it
     // and chained to it when repo and branch match.
-    createPreview: (req) =>
-      createPreviewRoom({
+    createPreview: async (req) => {
+      const created = await createPreviewRoom({
         env,
         request: req,
         agentId,
         origin: apiBase,
         headers: request.headers,
         fallbackPrevious: roomId,
-      }),
+      });
+      if (!('error' in created)) {
+        captureServer(env, ctx, 'preview_shared', {
+          versioned: created.previous !== null,
+          from: req.html === undefined ? 'url' : 'html',
+          transport: 'http',
+        });
+      }
+      return created;
+    },
     // Name, outcome and time only: arguments and results carry room ids, page URLs and comment text.
     onToolCall: (call) => captureServer(env, ctx, 'mcp_tool_called', call),
   });

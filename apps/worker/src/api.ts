@@ -384,7 +384,11 @@ api.openapi(createPreview, async (c) => {
     id,
   });
   if ('error' in created) return c.json({ error: created.error }, created.taken ? 409 : 400);
-  captureServer(c.env, c.executionCtx, 'preview_shared', { versioned: created.previous !== null });
+  captureServer(c.env, c.executionCtx, 'preview_shared', {
+    versioned: created.previous !== null,
+    from: parsed.data.html === undefined ? 'url' : 'html',
+    transport: 'rest',
+  });
   return c.json(created, 200);
 });
 
