@@ -1,6 +1,7 @@
 import { parseFetchableUrl } from '@marklayer/types/net';
 import type { HonoRequest } from 'hono';
 import { Hono } from 'hono/tiny';
+import { isClaudeAppUrl } from '../../shared/claude-app';
 import { PROXY_ERRORS } from '../../shared/proxy-errors';
 import type { Env } from '../env';
 import { captureBlockedSite, captureServer } from '../posthog';
@@ -63,6 +64,11 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
     const reqUrl = new URL(c.req.url);
     if (await overRateLimit({ limiter: c.env.FETCH_LIMITER, req: c.req }))
       return c.text(PROXY_ERRORS.tooManyRequests.message, 429);
+
+    if (isClaudeAppUrl(gate.url)) {
+      captureServer(c.env, c.executionCtx, 'proxy_render_failed', { reason: PROXY_ERRORS.claudeApp.label });
+      return c.text(PROXY_ERRORS.claudeApp.message, 422);
+    }
 
     const fetchStart = Date.now();
     try {

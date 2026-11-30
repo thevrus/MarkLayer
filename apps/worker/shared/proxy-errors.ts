@@ -19,6 +19,7 @@ export const PROXY_ERRORS = {
   tooManyRequests: { message: 'Too many requests', label: 'too-many-requests' },
   missingHost: { message: 'Missing host', label: 'missing-host' },
   subProxy: { message: 'Sub-proxy error', label: 'sub-proxy' },
+  claudeApp: { message: 'Claude artifacts only open inside claude.ai', label: 'claude-app' },
 } as const;
 
 export type ProxyErrorLabel = (typeof PROXY_ERRORS)[keyof typeof PROXY_ERRORS]['label'];

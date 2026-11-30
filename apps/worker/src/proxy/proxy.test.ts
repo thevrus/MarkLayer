@@ -303,6 +303,26 @@ describe("GET /proxy — a stranger's non-HTML bytes", () => {
   });
 });
 
+describe('GET /proxy — a Claude artifact link', () => {
+  afterEach(() => {
+    globalThis.fetch = realFetchForRoutes;
+  });
+
+  test("is refused with a reason instead of proxying Claude's 404 shell", async () => {
+    let fetched = false;
+    const res = await getProxy({
+      query: `url=${encodeURIComponent('https://claude.ai/public/artifacts/abc')}`,
+      respond: () => {
+        fetched = true;
+        return new Response('<!doctype html><html></html>', { headers: { 'content-type': 'text/html' } });
+      },
+    });
+    expect(res.status).toBe(422);
+    expect(classifyProxyError(await res.text())).toBe('claude-app');
+    expect(fetched).toBe(false);
+  });
+});
+
 describe('GET /proxy — naming the firewall that refused us', () => {
   afterEach(() => {
     globalThis.fetch = realFetchForRoutes;

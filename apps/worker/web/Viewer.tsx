@@ -12,6 +12,7 @@ import { cn } from '@marklayer/ui/cn';
 import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
+import { isClaudeAppUrl } from '../shared/claude-app';
 import { FRAME_MESSAGE } from '../shared/frame-protocol';
 import type { Firewall } from '../shared/proxy-errors';
 import { ProjectTabs } from './ProjectTabs';
@@ -63,6 +64,7 @@ export default function Viewer() {
   const failureCopy = useComputed(() => {
     const cause = renderFailed.value;
     if (cause === 'firewall' || cause === 'upstream-error') return FAILURE_COPY[cause];
+    if (isClaudeAppUrl(pageUrl.value)) return FAILURE_COPY.claude;
     return FAILURE_COPY[isLikelyEmbedHostile(pageUrl.value) ? 'hostile' : 'generic'];
   });
 

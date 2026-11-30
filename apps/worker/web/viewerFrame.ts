@@ -2,6 +2,7 @@ import type { Point } from '@ext/lib/types';
 import type { ReadonlySignal, Signal } from '@preact/signals';
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
+import { CLAUDE_APP_ADVICE } from '../shared/claude-app';
 import type { Firewall } from '../shared/proxy-errors';
 
 /** Why the page never rendered. One list: the signal holds it, telemetry reports it. */
@@ -19,6 +20,10 @@ export const FAILURE_COPY = {
   hostile: {
     title: 'This site blocks embedding',
     body: 'Sites like YouTube, TikTok, Instagram, and X refuse to load inside other pages. The annotations are saved — install the MarkLayer extension to view them on the live site.',
+  },
+  claude: {
+    title: 'Claude artifacts only open inside claude.ai',
+    body: `Claude loads an artifact with your claude.ai login, so there is nothing we can fetch. ${CLAUDE_APP_ADVICE}`,
   },
   'upstream-error': {
     // Distinct from `firewall` on purpose: telling someone a firewall blocked us

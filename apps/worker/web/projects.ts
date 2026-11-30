@@ -9,12 +9,13 @@ import { postBody, postJson } from '@marklayer/types/http';
 import { transcribeResponseSchema } from '@marklayer/types/uploads';
 import { batch, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
+import { CLAUDE_APP_ADVICE, isClaudeAppUrl } from '../shared/claude-app';
 import { unwrapSafeLink } from '../shared/safe-link';
 import { capture } from './analytics';
 import { findPageIndex, normalizePageUrl } from './pageMatch';
 import { iframeScrollY } from './viewer-state';
 
-export type UploadKind = 'pdf' | 'image';
+export type UploadKind = 'pdf' | 'image' | 'html';
 
 export interface ProjectPage {
   id: string;
@@ -216,6 +217,11 @@ export async function navigateTo({
   source?: string;
   kind?: UploadKind;
 }) {
+  if (isClaudeAppUrl(url)) {
+    capture('page_open_refused', { reason: 'claude-app', source });
+    showToast(`Claude artifacts only open inside claude.ai. ${CLAUDE_APP_ADVICE}`, { type: 'error', duration: 8000 });
+    return;
+  }
   const pid = projectId.value;
   const currentUrl = pageUrl.value;
   if (!pid && currentUrl && normalizePageUrl(currentUrl) === normalizePageUrl(url)) {
