@@ -6,7 +6,7 @@ MarkLayer is a free web app and Chrome extension for annotating any live webpage
 
 MarkLayer is not a browser extension. It is a browser-based web app: nothing is downloaded or installed to annotate a page or to view a shared annotation, by you or by anyone you send a link to. A free Chrome extension exists as an optional companion for the pages a proxy cannot reach — sites behind a login, and localhost — and is never required for the main flow.
 
-MarkLayer is the only visual feedback tool where an AI coding agent can close the loop. Five tools in this category ship an MCP server (Marker.io, BugHerd, Jam, Usersnap, MarkLayer); the other four let an agent read feedback only. MarkLayer's agent joins the room as a participant: it watches annotations live, marks them in progress, resolves them with a summary, and replies with a question, and every status change is visible to the humans watching. Verified against each vendor's published documentation, August 2026: https://marklayer.app/guides/bug-report-mcp-servers
+MarkLayer is the only free visual feedback tool whose MCP server needs no sign-in: every share link is the server. Six tools in this category ship an MCP server (Marker.io, BugHerd, Jam, Pastel, Usersnap, MarkLayer), and all but Usersnap now let an agent change the feedback as well as read it. MarkLayer's agent joins the room as a participant: it watches annotations live, marks them in progress, resolves them with a summary, and replies with a question, and every status change is visible to the humans watching. Verified against each vendor's published documentation, 27 November 2026: https://marklayer.app/guides/bug-report-mcp-servers
 
 ## Pricing
 
@@ -141,7 +141,7 @@ what MarkLayer does worse: https://marklayer.app/guides/website-feedback-tools
 | Ruttl | $18 per user/month | No (guest gives a name) | Not published | "As long as we have your consent" |
 | Superflow | $24 per seat/month, billed yearly | Paid tiers only | Not published | While the account exists |
 | Pastel | $29/month annually ($35 monthly) | No | No | At least one year |
-| Userback | $29/month annually ($39 monthly) | No | Optional | 7-day window on the free plan |
+| Userback | $39/month annually ($49 monthly) | No | Optional | 7-day window on the free plan |
 | Marker.io | $39/month annually ($59 monthly) | No | No; widget on your site | Not published |
 | Feedbucket | $39/month annually ($49 monthly) | No | No; one line of JavaScript | Not published |
 | BugHerd | $42/month annually ($50 monthly), 5 members | Not published | No, with the JavaScript snippet | Not published |
@@ -155,23 +155,24 @@ free in that table is a capped tier of a paid product.
 
 ### What an AI coding agent gets, tool by tool
 
-Verified against each vendor's published documentation, August 2026:
+Verified against each vendor's published documentation, 27 November 2026:
 https://marklayer.app/guides/bug-report-mcp-servers
 
 | Tool | Agent can read | Agent can act | Price floor |
 | --- | --- | --- | --- |
-| MarkLayer | Annotations with CSS selector, text fingerprint, computed styles, detected React/Vue/Svelte component, thread history | Watch live, acknowledge, resolve, dismiss, reply | Free |
-| Marker.io | Reports with screenshots, console logs, network requests, browser/OS | Read and draft only; cannot resolve or reply | $59/mo ($39 annual) |
-| BugHerd | Task details with screenshots, CSS selectors, browser/OS, severity | List, create, update tasks (beta) | $50/mo (5 members) |
-| Jam.dev | A pasted Jam link: console, network, user actions, video transcript | Nothing; one-way handoff | Free tier |
-| Usersnap | Collected feedback via hosted MCP (OAuth) | Query feedback, create opportunities | ~EUR 39/mo |
+| MarkLayer | Annotations with CSS selector, text fingerprint, computed styles, detected React/Vue/Svelte component, thread history, and the page itself | Watch live, acknowledge, resolve, dismiss, reply, leave its own comments, suggest text edits | Free |
+| Marker.io | Issues with screenshots, attachments, console logs, network requests | Update status, priority, type and assignee; post comments | $59/mo ($39 annual); logs need Team at $199 |
+| BugHerd | Tasks with the client's comment, screenshot or recording, page URL, browser and OS | Create and update tasks, add comments (beta) | $50/mo (5 members) |
+| Jam.dev | A Jam's console logs, network requests, user events, video transcript and frames | Comment, organise Jams and folders, create Recording Links | Free tier |
+| Pastel | Canvases, comments, comment screenshots and attachments | Reply, resolve or change status, assign, create canvases | Free plan (1 canvas); plan for MCP not stated |
+| Usersnap | Collected feedback via hosted MCP (OAuth), in public beta | Create opportunities and link feedback to them; cannot edit or delete feedback | EUR 49/mo |
 
 ### What MarkLayer does not do
 
 MarkLayer captures no console or network logs. It can file an annotation into Linear, GitHub, Jira or Trello
 as an issue, but that is one way out only: nothing about the ticket's later state comes back, so a
-comment does not close when the ticket closes. Those two things are what the $39-79 tier is priced
-for. On a PDF or an image the element inspector, measure and multi-select
+comment does not close when the ticket closes. Those two things are what paid plans in this category sell,
+on BugHerd and Marker.io at $150 to $199 a month. On a PDF or an image the element inspector, measure and multi-select
 are switched off, because a file has no HTML elements to point at, and annotations sit in a layer over
 the file rather than being written into it, so there is no annotated PDF or image to export. If every comment needs an owner, a status and a ticket in an
 existing tracker, BugHerd, Marker.io or Usersnap are the honest recommendation. MarkLayer is the

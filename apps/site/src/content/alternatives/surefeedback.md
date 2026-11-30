@@ -12,7 +12,7 @@ published: 2026-10-11
 modified: 2026-10-11
 options:
   - name: "MarkLayer"
-    compare: surefeedback
+    self: true
     pitch: "Free and open source, with nothing to install for a public page: paste any URL at marklayer.app, annotate the live page with drawings, comments, arrows and highlights, then share a link. There is no site or mockup count and no renewal. Live cursors and a peer-to-peer voice or video call run in the same room, a kanban board sorts threads by status, and every share link is also an MCP server, so Claude Code or Cursor can watch the room, resolve threads and leave annotations of their own. A page behind a login needs the free browser extension, in each reviewer's own signed-in tab. An unclaimed link is deleted 90 days after its last activity; claiming it with the free account stops that clock."
     bestFor: "Anyone who wants SureFeedback's live-page review without the yearly bill, and teams reviewing together in real time."
   - name: "Atarim"

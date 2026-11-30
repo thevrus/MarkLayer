@@ -9,7 +9,7 @@ homepage: "https://bugherd.com"
 bottomLine: "MarkLayer is the best free BugHerd alternative for the visual-annotation half of bug reporting: draw on the page, sort comments by status, then file one straight into Jira, Linear or GitHub. Markup.io isn't free either. Its Pro plan starts at $79 a month for project-based review with version tracking, useful if you manage a string of client deliverables. GitHub Issues plus manual screenshots is the lowest-effort fallback if you already live in GitHub."
 hubBlurb: "From $50/month for 5 members, and $150 for Jira or Linear. MarkLayer is free for the visual-annotation half."
 published: 2026-02-02
-modified: 2026-09-24
+modified: 2026-11-28
 options:
   - name: "MarkLayer"
     self: true
@@ -38,7 +38,7 @@ faq:
   - q: "Which alternative fits a QA workflow best?"
     a: "Budget matters here. If QA needs due dates, a Kanban board split across multiple projects, and Premium-tier Jira status sync, BugHerd's own feature set is hard to fully replace with a free tool. If QA mainly needs to mark up a bug, sort it by status, and hand it to a tracker, MarkLayer now covers that natively, for free. GitHub Issues plus manual screenshots works fine if you're already a GitHub-only shop."
   - q: "Does BugHerd's Jira integration sync both ways?"
-    a: "Only partway, and only on Premium. BugHerd's Jira integration (support docs, checked September 2026) needs the $150-a-month Premium plan, and it syncs one direction automatically: complete the issue in Jira, and the matching BugHerd task moves to done. MarkLayer's Jira, Linear, and GitHub integrations run the other way. Filing creates the ticket, but nothing about its later status comes back."
+    a: "Only partway, and only on Premium. BugHerd's Jira integration (support docs, checked November 2026) needs the $150-a-month Premium plan. Comments sync both ways, but status syncs one direction: complete the issue in Jira, and the matching BugHerd task moves to done. MarkLayer's Jira, Linear, and GitHub integrations run the other way. Filing creates the ticket, but nothing about its later status comes back."
   - q: "How long does MarkLayer keep an annotated review?"
     a: "An unclaimed link is deleted 90 days after its last view, comment or edit, and each of those resets the clock. Claim it with the free account and the idle window stops applying: the link stays until you delete it or set an end date."
 ---

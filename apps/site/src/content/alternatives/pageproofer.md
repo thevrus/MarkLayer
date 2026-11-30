@@ -12,7 +12,7 @@ published: 2026-10-11
 modified: 2026-10-11
 options:
   - name: "MarkLayer"
-    compare: pageproofer
+    self: true
     pitch: "Free and open source (Apache-2.0), with nothing to install for a public page: paste any URL at marklayer.app, draw, pin comments, highlight, then share a link. There is no user count and no plan. Live cursors and a peer-to-peer voice or video call run in the same room, a kanban board sorts threads by status, and every share link is also an MCP server, so Claude Code or Cursor can watch the room, resolve threads and leave annotations of their own. Pages behind a login need the free browser extension, on the reviewer's side as well as yours. An unclaimed link is deleted 90 days after its last activity; claiming it with a free account stops that clock."
     bestFor: "Anyone who wants PageProofer's on-page feedback without the monthly bill, and teams that review together in real time."
   - name: "BugHerd"

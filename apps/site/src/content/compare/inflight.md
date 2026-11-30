@@ -8,7 +8,7 @@ homepage: "https://inflight.co"
 bottomLine: "Choose MarkLayer when you want the same review loop for free: pins, polls, transcribed video, versions per build and an agent that ticks off next steps, on any URL with no tag to deploy. Choose Inflight if procurement needs SAML SSO and SOC 2 on the vendor, or your team already lives in its per-seat workspace."
 quote: "Inflight asks for a script tag in the build and a seat per member. MarkLayer asks for the URL. Both now give an agent versions, polls, transcribed video and a checklist to work through."
 published: 2026-10-16
-modified: 2026-10-21
+modified: 2026-11-28
 rows:
   - feature: "Price"
     ml: "Free"
@@ -89,7 +89,7 @@ faq:
   - q: "How much does Inflight cost?"
     a: "Per its pricing page on 16 October 2026: Pro at $15 per member a month billed yearly or $18 monthly, with a 14-day trial, free reviewers and unlimited video; and an Enterprise plan at custom pricing with SAML SSO and SOC 2 Type 2. MarkLayer has no plans."
   - q: "Do I need to add anything to my page for MarkLayer?"
-    a: "No. Paste a public URL at marklayer.app and the page loads through MarkLayer's proxy with the annotation layer on top. For localhost or a page behind a login, the free Chrome or Firefox extension overlays your own tab instead. Inflight needs its script tag in the preview URL or HTML file, and its share_preview tool requires the tag to be committed."
+    a: "No. Paste a public URL at marklayer.app and the page loads through MarkLayer's proxy with the annotation layer on top. For localhost or a page behind a login, the free Chrome extension overlays your own tab instead. Inflight needs its script tag in the preview URL or HTML file, and its share_preview tool requires the tag to be committed."
   - q: "How do the two MCP servers differ?"
     a: "Inflight's remote server at mcp.inflight.co lets an agent share an HTML file or a preview build, read the feedback and complete a next step. MarkLayer's is on every share link at /s/<id>/mcp with nothing to install, and the marklayer-mcp package covers clients that only run local servers. Its tools let an agent read the page, watch the room live, acknowledge, resolve, dismiss or reply, leave its own comment pins and propose exact text edits the reviewer accepts as a diff."
   - q: "Does MarkLayer do video?"

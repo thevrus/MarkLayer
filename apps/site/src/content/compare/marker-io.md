@@ -2,14 +2,14 @@
 order: 5
 title: "Marker.io vs MarkLayer: From $39/Month Widget vs Free"
 description: "Marker.io costs $59/month ($39 annual, 3 seats); Jira sync needs the $199 Team plan. MarkLayer is a free Marker.io alternative with one-way issue filing."
-intro: "MarkLayer is a free, open-source Marker.io alternative for visual feedback: paste a URL and annotate the live page in your browser without installing anything or making an account. Marker.io costs at least $39 a month and adds two-way Jira sync, console logs, and network capture that MarkLayer does not have."
+intro: "MarkLayer is a free, open-source Marker.io alternative for visual feedback: paste a URL and annotate the live page in your browser without installing anything or making an account. Marker.io starts at $39 a month, and its $149-and-up Team plan adds two-way Jira sync, console logs, and network capture that MarkLayer does not have."
 competitor: "Marker.io"
 competitorTagline: "a paid visual bug-reporting platform with deep integrations into Jira, GitHub, and project management tools like Trello, Asana, and ClickUp"
 homepage: "https://marker.io"
 bottomLine: "Choose MarkLayer for free, real-time visual feedback with one-way issue filing into Linear, GitHub, or Jira. Choose Marker.io if you want two-way Jira sync, console and network capture, and your team already pays for a bug-tracking subscription."
-quote: "Marker.io's moat is automatic console capture on every report and a Jira sync that runs both ways, and that sync sits on the $199-a-month Team plan (checked September 2026). MarkLayer also files a Linear, GitHub or Jira issue, or a Trello card, but only one way, and it is free."
+quote: "Marker.io's moat is automatic console capture on every report and a Jira sync that runs both ways, and both sit on the $199-a-month Team plan (checked November 2026). MarkLayer also files a Linear, GitHub or Jira issue, or a Trello card, but only one way, and it is free."
 published: 2026-01-28
-modified: 2026-10-08
+modified: 2026-11-28
 rows:
   - feature: "Price"
     ml: "Free"
@@ -76,7 +76,7 @@ faq:
 
 MarkLayer files one Linear, GitHub or Jira issue, or one Trello card, from one annotation, and the connection runs one way. Marker.io's Team plan keeps a Jira ticket and its bug report in step in both directions, and that plan costs $149 to $199 a month rather than the $39 Starter tier most teams try first.
 
-Marker.io's pricing page, checked September 2026, puts Jira and Azure DevOps on Team: $199 a month billed monthly, or $149 annually, for 15 users. GitHub, GitLab, Linear, Trello, Asana and ClickUp already come with Starter ($59 a month, or $39 annually, for three users).
+Marker.io's pricing page, checked November 2026, puts Jira on Team (Azure DevOps needs Business): $199 a month billed monthly, or $149 annually, for 15 users. GitHub, GitLab, Linear, Trello, Asana and ClickUp already come with Starter ($59 a month, or $39 annually, for three users).
 
 On MarkLayer, the issue carries the annotation's text, author, priority and page, and the new ticket's URL is posted back into the thread once. After that nothing travels in either direction, so closing the Jira ticket doesn't close the comment. MarkLayer also posts new annotations to Slack, Microsoft Teams, Discord or any webhook, batched into one message when several land together. A room holds up to five integrations, and tracker tokens stay in the browser of whoever connected them rather than on MarkLayer's server.
 
@@ -84,7 +84,7 @@ On MarkLayer, the issue carries the annotation's text, author, priority and page
 
 Treating MarkLayer as a Marker.io alternative means giving up automatic capture and two-way sync, the two things Marker.io charges for. MarkLayer draws and comments on a page. It doesn't record what the browser was doing underneath.
 
-Marker.io attaches console logs, network requests and environment details to every report without anyone typing them, per its Starter plan feature list. Team adds session replay, custom metadata fields, custom branding and CSV export. MarkLayer has none of that, and its exports stop at a Markdown file, plus a flattened copy of an uploaded PDF or image.
+Marker.io attaches console logs, network requests and environment details to every report without anyone typing them, from its Team plan up; Starter's feature list has no developer tools (pricing page, checked November 2026). Team also adds session replay, custom metadata fields, custom branding and CSV export. MarkLayer has none of that, and its exports stop at a Markdown file, plus a flattened copy of an uploaded PDF or image.
 
 Guest management works differently too. Marker.io scopes guests to specific projects, with admin control over who sees what. MarkLayer's control is per link: whoever has it is in the room, and a link you've claimed with the free account can be switched to view-only.
 
@@ -98,7 +98,7 @@ The inspector also builds a Markdown block for an AI agent, with the element's s
 
 ## How many people can use each tool
 
-MarkLayer has no seat count, and joining a room needs no login. Three people or thirty, anyone with the link is in. Marker.io's Starter plan seats three team members plus ten guests scoped to a project, and Team raises that to 15 members and 50 guests (Marker.io's pricing page, checked September 2026).
+MarkLayer has no seat count, and joining a room needs no login. Three people or thirty, anyone with the link is in. Marker.io's Starter plan seats three team members and Team seats 15. Guests and reporters are free and unlimited on both; the plans cap projects instead, at 10 and 50 (Marker.io's pricing page, checked November 2026).
 
 A Marker.io guest can report and comment inside their assigned projects without a full seat's admin access. MarkLayer has no such split. Whoever opens the link can draw, comment and see every other cursor.
 

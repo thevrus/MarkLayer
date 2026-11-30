@@ -12,7 +12,7 @@ modified: 2026-10-11
 rows:
   - feature: "Price"
     ml: "Free"
-    them: "No free plan. Standard $50/month (5 members); extra seats $8 each"
+    them: "No free plan. Standard $50/mo or $42 yearly (5 members); Studio $80 (10); Premium $150 or $125 yearly (25); extra seats $8"
   - feature: "Sign-up required"
     ml: "No"
     them: "Yes"

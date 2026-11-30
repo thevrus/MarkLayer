@@ -12,7 +12,7 @@ modified: 2026-10-21
 rows:
   - feature: "Price"
     ml: "Free, no tiers"
-    them: "Pro $49/month (2 members); Business $89/month (25 members); Enterprise custom. Unlimited projects on every plan. 14-day trial, no free plan. Checked October 2026"
+    them: "Pro $49/month (2 members); Business $89/month (25 members); Enterprise custom. Unlimited projects on every plan. 14-day trial, no free plan. Checked November 2026"
   - feature: "Setup"
     ml: "Install the extension once; works on every page"
     them: "Add a JavaScript snippet to each site you review"

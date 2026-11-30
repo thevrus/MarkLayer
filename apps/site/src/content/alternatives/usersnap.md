@@ -1,13 +1,13 @@
 ---
 order: 9
 title: "Usersnap Alternatives: Free MarkLayer + 3 Paid Options"
-description: "Usersnap starts around €39/month and the trial caps at 20 feedback items. Compare 4 alternatives, from free annotation to cheaper widget-based platforms."
+description: "Usersnap starts at €49/month and the trial caps at 20 feedback items. Compare 4 alternatives, from free annotation to cheaper widget-based platforms."
 target: "Usersnap"
 homepage: "https://usersnap.com"
 hubBlurb: "Trial caps at 20 feedback items, then paid plans. MarkLayer is the free annotation route."
 bottomLine: "MarkLayer replaces Usersnap's annotation core for free, on any page. Feedbucket is the cheaper widget-based route. Marker.io is the stronger dev-tracker route. BugHerd fits QA teams triaging feedback as tasks. None of them replicate Usersnap's surveys and NPS suite."
 published: 2026-08-15
-modified: 2026-09-14
+modified: 2026-11-28
 options:
   - name: "MarkLayer"
     self: true
@@ -19,7 +19,7 @@ options:
     bestFor: "Widget-style feedback intake at a lower price than Usersnap."
   - name: "Marker.io"
     compare: marker-io
-    pitch: "Bug reports that capture console and network logs automatically, with two-way Jira and GitHub sync and unlimited free reporters, from $59/month ($39/month billed annually). Built for a dev team that wants the report to arrive already triaged, not for surveys or NPS."
+    pitch: "Bug reports filed into your tracker, with unlimited free reporters, from $59/month ($39/month billed annually). Automatic console and network logs and two-way Jira sync start on Team at $199/month. Built for a dev team that wants the report to arrive already triaged, not for surveys or NPS."
     bestFor: "Dev teams that live in Jira, Linear, or GitHub."
   - name: "BugHerd"
     compare: bugherd
@@ -29,7 +29,7 @@ faq:
   - q: "What is the best free Usersnap alternative?"
     a: "MarkLayer, for the visual-annotation core: it is fully free with no item caps, works on any page including ones you don't own, and needs no widget or account. It does not replace Usersnap's surveys, NPS, or feedback-management backend, none of the free options do."
   - q: "Does Usersnap have a free plan?"
-    a: "No permanent free plan. As of September 2026 the trial caps at 20 feedback items total, and paid plans start around €39/month, with console logs and two-way sync reserved for higher tiers. That 20-item cap is often the first thing that runs out during evaluation."
+    a: "No permanent free plan. As of November 2026 the trial caps at 20 feedback items total, and paid plans start at €49/month, with console logs and two-way sync reserved for higher tiers. That 20-item cap is often the first thing that runs out during evaluation."
   - q: "Why do teams leave Usersnap?"
     a: "The patterns in public reviews: price for small teams, the 20-item trial running out almost immediately, and the product's expansion into a full voice-of-customer platform (surveys, NPS, feature boards) when all a team originally wanted was bug capture on a page."
   - q: "Which alternative also has an MCP server for AI agents?"

@@ -12,7 +12,7 @@ published: 2026-10-11
 modified: 2026-10-21
 options:
   - name: "MarkLayer"
-    compare: huddlekit
+    self: true
     pitch: "Free and open source, with nothing to install for a public page: paste any URL at marklayer.app, annotate the live page with drawings, comments, arrows and highlights, then share a link. There is no project or member count and no storage tier. Live cursors and a peer-to-peer voice or video call run in the same room, a kanban board sorts threads by status, and every share link is also an MCP server, so Claude Code or Cursor can watch the room, resolve threads and leave annotations of their own. Password-protected staging and apps behind a login need the free browser extension, on the reviewer's side as well as yours. An unclaimed link is deleted 90 days after its last activity; claiming it with the free account stops that clock."
     bestFor: "Anyone who wants Huddlekit's live-page review without the plan, and teams reviewing together in real time."
   - name: "Pastel"

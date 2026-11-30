@@ -7,11 +7,11 @@ competitorTagline: "a paid feedback platform whose primary use case is collectin
 bottomLine: "Choose MarkLayer when your team needs to give feedback on any webpage, anywhere on the internet. Choose Userback when you need to collect annotated feedback FROM your end users on your own product via an embedded widget."
 quote: "Userback and MarkLayer get conflated because both have annotation. Userback is the widget customers use to give you feedback on your product. MarkLayer is the tool your team uses to give feedback on any page. Different sides of the table."
 published: 2026-02-13
-modified: 2026-10-21
+modified: 2026-11-28
 rows:
   - feature: "Price"
     ml: "Free"
-    them: "Paid (subscription per user/month)"
+    them: "Free (2 seats, 2 sites, feedback kept 7 days); Team $39/mo yearly or $49 monthly (5 seats); Business $89 or $119 (15 seats)"
   - feature: "Sign-up required"
     ml: "No"
     them: "Yes"
@@ -59,7 +59,7 @@ faq:
   - q: "What's the cleanest split between MarkLayer and Userback?"
     a: "MarkLayer = your team annotating anything on the web. Userback = your end users annotating your product to give you feedback. Different sides of the table."
   - q: "Does Userback have a free plan?"
-    a: "Yes, as of September 2026: a Free Forever plan covering 2 seats, 2 projects, and 7-day feedback retention. Paid tiers start at Team ($29/month annual, 5 seats) and go up through Business ($79/month, adds session replay and AI classification) to Business Plus ($159/month, adds mobile SDK and webhooks). MarkLayer stays free at every scale, with no seat count to outgrow."
+    a: "Yes, as of November 2026: a Free Forever plan covering 2 seats, 2 projects, and 7-day feedback retention. Paid tiers start at Team ($39/month annual, 5 seats) and go up through Business ($89/month annual, adds session replay and AI classification) to Business Plus ($159/month annual, adds mobile SDK and webhooks). MarkLayer stays free at every scale, with no seat count to outgrow."
 ---
 
 MarkLayer and Userback look similar at a glance, both put comments and drawings on a page, but they're built for opposite directions of feedback. Userback's core product is a widget: your team installs a script tag on your own site, and it lets your end users, the people using your product, report bugs and leave feedback that lands in your dashboard with browser and OS metadata attached automatically.

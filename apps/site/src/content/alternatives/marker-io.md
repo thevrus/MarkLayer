@@ -9,7 +9,7 @@ homepage: "https://marker.io"
 bottomLine: "MarkLayer is the best free Marker.io alternative: annotate for free, then file the issue into Linear, GitHub, or Jira with one click, or paste the link into any tracker yourself. Two-way Jira sync stays on Marker.io's pricier Team plan."
 hubBlurb: "$59/month starting ($39 annual); Jira sync needs the pricier Team plan. MarkLayer is free, with one-way issue filing built in."
 published: 2026-02-26
-modified: 2026-09-24
+modified: 2026-11-28
 options:
   - name: "MarkLayer"
     self: true
@@ -94,6 +94,6 @@ After that, start new visual feedback on the new tool and leave the old tickets 
 
 A QA team filing dozens of reports a week wants automatic capture and a synced tracker more than it wants to save fifty dollars a month. BugHerd's paid plans, or Marker.io's own, earn their keep there.
 
-Team size makes the gap obvious. BugHerd's Standard plan plus five extra seats at $8 each comes to $90 a month for ten people (BugHerd's pricing page, checked September 2026). Marker.io's Starter includes three users, and Team, at $199 a month, includes 15.
+Team size makes the gap obvious. BugHerd's Studio plan seats ten people for $80 a month (BugHerd's pricing page, checked November 2026). Marker.io's Starter includes three users, and Team, at $199 a month, includes 15.
 
 Pick a free tool when the volume is low or the work is visual, design or content review. Pick a paid one when a missed console error costs more engineering time than the subscription would. For the first kind of work, MarkLayer is the most complete free Marker.io alternative of the four. It was never built to compete for the second.

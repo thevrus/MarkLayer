@@ -12,7 +12,7 @@ modified: 2026-10-08
 rows:
   - feature: "Price"
     ml: "Free, no tiers, no paywall"
-    them: "Free tier with limits; paid plans per user"
+    them: "Free (30 Jams, 5 creators); Team $14 per creator a month, billed yearly; Enterprise custom"
   - feature: "Sign-up required"
     ml: "No"
     them: "Yes"

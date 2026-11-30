@@ -12,7 +12,7 @@ published: 2026-10-11
 modified: 2026-10-11
 options:
   - name: "MarkLayer"
-    compare: superflow
+    self: true
     pitch: "Free and open source (Apache-2.0), with nothing to install for a public page: paste any URL at marklayer.app, draw, pin comments, highlight, then share a link. There are no seats and no credits. Live cursors and a peer-to-peer voice or video call run in the same room, a kanban board sorts threads by status, and every share link is also an MCP server, so Claude Code or Cursor can watch the room, resolve threads and leave annotations of their own. There is no built-in AI reviewer; the agent is yours. Pages behind a login need the free browser extension on each reviewer's side. An unclaimed link is deleted 90 days after its last activity; claiming it with a free account stops that clock."
     bestFor: "Anyone who wants Superflow's on-page comments without seats or credits, and teams that want their coding agent to clear the queue instead of adding to it."
   - name: "Pastel"
