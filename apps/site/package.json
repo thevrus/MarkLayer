@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/emit-headers.mjs && node scripts/verify-build.mjs",
+    "build": "astro build && bun scripts/emit-markdown.mjs && node scripts/emit-headers.mjs && node scripts/verify-build.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "test": "bun test src/lib",
@@ -31,6 +31,7 @@
     "@types/bun": "^1.4.0",
     "@types/hast": "^3.0.4",
     "hast-util-to-html": "^9.0.5",
+    "linkedom": "^0.18.15",
     "rehype-external-links": "^3.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",

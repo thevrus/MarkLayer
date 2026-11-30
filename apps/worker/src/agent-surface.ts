@@ -12,6 +12,7 @@ import type { Env } from './env';
 import { once } from './memo';
 import { captureServer } from './posthog';
 import { shellResponse } from './shell';
+import { acceptsMarkdown, markdownTokens } from './site-pages';
 
 const app = new Hono<Env>();
 
@@ -82,15 +83,12 @@ app.get('/.well-known/mcp/server-card.json', (c) =>
   c.body(JSON.stringify(MCP_SERVER_CARD), 200, dayCached('application/json; charset=utf-8')),
 );
 
-// Rough token estimate (~4 chars/token) for the x-markdown-tokens hint agents
-// use to budget context before fetching the markdown body.
-const LLMS_TXT_TOKENS = String(Math.ceil(LLMS_TXT.length / 4));
+const LLMS_TXT_TOKENS = markdownTokens(LLMS_TXT);
 
 // Homepage: serve agent-friendly Link headers, and a markdown representation
 // when the client negotiates `Accept: text/markdown` (Markdown for Agents).
 app.get('/', async (c) => {
-  const accept = c.req.header('Accept') || '';
-  if (accept.includes('text/markdown')) {
+  if (acceptsMarkdown(c.req.header('Accept'))) {
     return c.body(LLMS_TXT, 200, {
       'Content-Type': 'text/markdown; charset=utf-8',
       'Cache-Control': 'public, max-age=3600',

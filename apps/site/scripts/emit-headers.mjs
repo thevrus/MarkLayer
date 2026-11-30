@@ -5,7 +5,7 @@
  * header set by two matching rules, so `/*` must never carry Cache-Control: that is also
  * what keeps the SPA shell at `/` from inheriting a one-hour max-age.
  */
-import { appendFile, readFile } from 'node:fs/promises';
+import { access, appendFile, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,8 +18,25 @@ const routes = JSON.parse(await readFile(join(SITE, 'src/data/routes.json'), 'ut
 const rule = ({ path, cache, type }) =>
   `${path}\n  Cache-Control: ${cache}\n${type ? `  Content-Type: ${type}\n` : ''}`;
 
+// Markdown twins of top-level pages (scripts/emit-markdown.mjs, which runs first);
+// a tree's twins already sit under its `/x/*` rule.
+const MARKDOWN = 'text/markdown; charset=utf-8';
+const twins = [];
+for (const page of routes.pages) {
+  const path = `${page}.md`;
+  if (path in routes.documents) continue;
+  if (
+    await access(join(SITE, `dist${path}`)).then(
+      () => true,
+      () => false,
+    )
+  )
+    twins.push(path);
+}
+
 const rules = [
   ...routes.pages.map((path) => rule({ path, cache: HOUR })),
+  ...twins.map((path) => rule({ path, cache: HOUR, type: MARKDOWN })),
   ...routes.trees.map((path) => rule({ path: `${path}/*`, cache: HOUR })),
   ...Object.entries(routes.documents).map(([path, type]) => rule({ path, cache: DAY, type })),
 ];

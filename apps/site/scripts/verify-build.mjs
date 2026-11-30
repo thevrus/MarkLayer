@@ -197,8 +197,13 @@ const workerFirst = [
   ...(wrangler.match(/"run_worker_first"\s*:\s*\[([^\]]*)\]/)?.[1] ?? '').matchAll(/"([^"]+)"/g),
 ].map(([, entry]) => entry);
 if (workerFirst.length === 0) errors.push('wrangler.jsonc: could not read assets.run_worker_first');
-const WORKER_EXACT = new Set(workerFirst.filter((e) => !e.endsWith('/*')));
-const WORKER_PREFIXES = workerFirst.filter((e) => e.endsWith('/*')).map((e) => e.slice(0, -1));
+// The site's own routes run the Worker first too (Markdown negotiation), but their
+// pages live in dist, so a link to one must still resolve here.
+const siteRoutes = JSON.parse(await readFile(resolve(SITE, 'src/data/routes.json'), 'utf8'));
+const sitePatterns = new Set([...siteRoutes.pages, ...siteRoutes.trees.map((t) => `${t}/*`)]);
+const dynamic = workerFirst.filter((e) => !sitePatterns.has(e));
+const WORKER_EXACT = new Set(dynamic.filter((e) => !e.endsWith('/*')));
+const WORKER_PREFIXES = dynamic.filter((e) => e.endsWith('/*')).map((e) => e.slice(0, -1));
 // "/" is worker-first, so the bare origin is skipped; it resolves anyway.
 for (const [rel, text] of agentText) {
   if (!rel.startsWith('dist/')) continue;

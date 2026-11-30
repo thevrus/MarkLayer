@@ -235,7 +235,7 @@ const OPEN_IN = askAi(`Read ${ORIGIN}${path} and help me with questions about it
   const article = document.querySelector('[data-ml-article]');
 
   const page = document.querySelector<HTMLButtonElement>('[data-ml-copy-page]');
-  if (page && article) wireCopy({ button: page, text: () => pageMarkdown(article) });
+  if (page && article) wireCopy({ button: page, text: () => pageMarkdown({ root: article, url: location.origin + location.pathname }) });
   wireCodeCopy();
 
   /* The assistant menu is a <details>, so it opens without a script; this only

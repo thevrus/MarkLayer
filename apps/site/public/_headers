@@ -1,4 +1,4 @@
-# Marketing pages are served straight from the asset layer, so they never run
+# On the standalone Pages deploy these pages are served straight from assets and never run
 # the Worker's HSTS middleware (apps/worker/src/index.ts). Reapply it here.
 # Per-route Cache-Control is appended at build from src/data/routes.json
 # (scripts/emit-headers.mjs).

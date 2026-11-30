@@ -15,12 +15,12 @@
     // "none": an unmatched path still falls through to the Worker, which is
     // what keeps the `proxy.all('*')` catch-all reachable.
     "not_found_handling": "none",
-    // Only the dynamic surface runs the Worker first. Everything else — the 37
-    // prerendered marketing pages from apps/site, plus the SPA bundle — is
+    // Only the dynamic surface and the marketing pages (for Markdown negotiation)
+    // run the Worker first. Everything else — the SPA bundle, fonts, images — is
     // served straight from the asset layer without a Worker invocation.
     //
-    // This list is load-bearing: `true` would send /vs/* through Hono, where
-    // the proxy catch-all would try to fetch them as remote URLs.
+    // This list is load-bearing: `true` would send every asset through Hono, where
+    // anything without a route falls into the proxy catch-all as a remote URL.
     "run_worker_first": [
       "/", // SPA shell, plus `Accept: text/markdown` negotiation and Link headers
       "/s/*", // shared annotation pages (injects dynamic OG tags)
@@ -37,10 +37,30 @@
       "/.well-known/*",
       "/f", // anonymous PDF upload — `/f/*` does not match the bare path
       "/f/*", // and retrieval of one
+      "/h/*", // an uploaded HTML page, rendered for the viewer's frame
       "/auth/*", // magic-link sign-in
       "/app", // dashboard shell (app.html)
       "/app/*", // and its client-routed sub-paths, which have no asset of their own
-      "/integrations/*" // the Slack app's OAuth and Events endpoints
+      "/integrations/*", // the Slack app's OAuth and Events endpoints
+      // apps/site's pages, for `Accept: text/markdown` (src/site-pages.ts). Mirrors
+      // routes.json `pages` + `trees`; src/site-pages.test.ts fails on drift.
+      "/features",
+      "/compare",
+      "/alternatives",
+      "/use-cases",
+      "/guides",
+      "/changelog",
+      "/pricing",
+      "/mcp",
+      "/website-feedback-statistics",
+      "/about",
+      "/support",
+      "/privacy",
+      "/vs/*",
+      "/for/*",
+      "/alternatives/*",
+      "/guides/*",
+      "/changelog/*"
     ]
   },
   // Secrets, set with `wrangler secret put <NAME>` — deliberately not `vars`,
