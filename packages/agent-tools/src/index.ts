@@ -117,7 +117,6 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       comment: op.comment ?? null,
       rects: op.rects,
       target: op.target ?? null,
-      pageAnchor: op.pdf ?? null,
     };
   }
   return {

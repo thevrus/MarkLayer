@@ -235,7 +235,6 @@ describe('projectAnnotation — selection', () => {
       comment: 'typo',
       rects: [{ x: 0, y: 0, width: 50, height: 20 }],
       target: { selector: 'h1', tag: 'h1', markdown: '<h1>welcome too our site</h1>' },
-      pageAnchor: null,
     });
   });
 
