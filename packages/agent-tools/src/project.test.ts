@@ -50,8 +50,22 @@ describe('projectAnnotation — comment', () => {
   });
 
   test('hands over the page anchor of a mark on an uploaded image or PDF', () => {
-    const onFile = commentOpSchema.parse({ ...comment, pdf: { page: 2, x: 0.94, y: 0.27 } });
-    expect(projectAnnotation(onFile, API_BASE)).toMatchObject({ pageAnchor: { page: 2, x: 0.94, y: 0.27 } });
+    const pdf = { page: 2, x: 0.94, y: 0.27 };
+    const onFile = commentOpSchema.parse({ ...comment, pdf });
+    const areaOnFile = areaOpSchema.parse({
+      id: 'op-p',
+      tool: 'area',
+      startX: 0,
+      startY: 0,
+      endX: 10,
+      endY: 20,
+      color: '#000',
+      lineWidth: 1,
+      ts: 1_700_000_000_000,
+      pdf,
+    });
+    expect(projectAnnotation(onFile, API_BASE)).toMatchObject({ pageAnchor: pdf });
+    expect(projectAnnotation(areaOnFile, API_BASE)).toMatchObject({ pageAnchor: pdf });
   });
 
   test('hands an area its screenshot as a fetchable URL', () => {

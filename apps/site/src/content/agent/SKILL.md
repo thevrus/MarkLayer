@@ -45,23 +45,19 @@ package instead:
     claude mcp add marklayer -- npx -y marklayer-mcp
 
 A room's `url` is not always a webpage. It can be a PDF or an image, either a
-link to one or a file someone uploaded, served from `/f/{id}` (a path on the
-share link's own origin, e.g. `https://marklayer.app/f/{id}`).
-`marklayer_read_page` has nothing to read there, and the `inspect` kind never
-appears. Comments and areas have no `target`; instead each carries a
-`pageAnchor`: `{ page, x, y }`, the 1-based page (an image counts as one) and a
-point as fractions of that page's width and height. For a comment the point is
-its pin; for an area it is the top-left corner, so crop down and to the right
-from it. `position` and `rect` are viewer pixels and shift with the reviewer's
-zoom and window, so do not map them onto the file. To see what was marked,
-fetch the file and look at `x × width, y × height` on that page, e.g. crop a
-few hundred pixels around it. The comment text says what to change; the anchor
-confirms where. A mark dropped in the gap beside or between pages snaps to the
-nearest page, so read the text first when the point lands on empty space.
+link to one or a file someone uploaded, served from `/f/{id}` on the share
+link's own origin (e.g. `https://marklayer.app/f/{id}`). `marklayer_read_page`
+has nothing to read there, and the `inspect` kind never appears. Comments and
+areas have no `target`; each carries `pageAnchor: { page, x, y }` instead: the
+1-based page (an image is one page) and a point as fractions of its width and
+height, the pin of a comment or the top-left corner of an area. To see what was
+marked, fetch the file and look around `x × width, y × height` on that page.
+Ignore `position` and `rect`: they are viewer pixels and shift with the
+reviewer's zoom. A mark dropped beside or between pages snaps to the nearest
+one, so read the text first when the point lands on empty space.
 
-Selections have no `pageAnchor`. On a PDF a selection does carry a `target`,
-taken from the text layer, but it can go stale after a zoom, so go by the
-selection's `text` rather than its `target`.
+Selections have no `pageAnchor`. On a PDF a selection does carry a `target`
+from the text layer, but it can go stale after a zoom, so go by its `text`.
 
 Each annotation carries a `kind` (comment | area | selection | inspect) and,
 where the human marked an element, a `target` block with the CSS selector +
