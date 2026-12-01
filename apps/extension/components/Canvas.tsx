@@ -130,10 +130,10 @@ export function Canvas() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const resize = () => {
-      // Size the drawing buffer at DPR so strokes are sharp on Retina/4K. CSS
-      // size is driven by `class="fixed inset-0"` (viewport), so the larger
-      // buffer is downscaled to fit. Setting `width`/`height` resets all ctx
-      // state — re-apply the DPR transform every resize.
+      // Size the drawing buffer at DPR so strokes are sharp on Retina/4K. `size-full`
+      // pins the CSS box to the viewport; `inset-0` alone leaves a <canvas> at its
+      // buffer size. Setting `width`/`height` resets all ctx state — re-apply the
+      // DPR transform every resize.
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.floor(innerWidth * dpr);
       canvas.height = Math.floor(innerHeight * dpr);
@@ -222,7 +222,7 @@ export function Canvas() {
         data-marklayer-canvas
         onMouseDown={onDown}
         onTouchStart={onDown}
-        class="fixed inset-0 z-2147483645"
+        class="fixed inset-0 size-full z-2147483645"
         style={{
           pointerEvents: showCanvas ? 'auto' : 'none',
           cursor: showCanvas ? (tool === 'eraser' ? 'none' : 'crosshair') : 'default',
