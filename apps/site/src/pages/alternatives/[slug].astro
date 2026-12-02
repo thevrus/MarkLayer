@@ -2,12 +2,17 @@
 import { render } from 'astro:content';
 import CompetitorLayout from '../../layouts/CompetitorLayout.astro';
 import { alternativesH1, getAlternatives, getComparisons, getCompetitorPrices, relatedLinks } from '../../lib/collections';
-import { alternativesPath, MARKLAYER_PRICE, PRICES_CHECKED, vsPath } from '../../lib/site';
+import { alternativesPath, guidePath, MARKLAYER_PRICE, PRICES_CHECKED, vsPath } from '../../lib/site';
 
 export async function getStaticPaths() {
   const [alternatives, comparisons] = await Promise.all([getAlternatives(), getComparisons()]);
 
   const prices = getCompetitorPrices(comparisons).map((p) => [p.id, p.price] as const);
+  // Every alternatives page is a "free X alternative" search, so each one feeds the free-tier audit.
+  const freeAudit = {
+    href: guidePath('free-website-annotation-tools'),
+    label: 'Free website annotation tools compared',
+  };
 
   return alternatives.map((entry) => ({
     params: { slug: entry.id },
@@ -20,6 +25,7 @@ export async function getStaticPaths() {
         others: comparisons,
         siblingLink: (a) => ({ href: alternativesPath(a.id), label: `Free ${a.data.target} alternatives` }),
         crossLink: (c) => ({ href: vsPath(c.id), label: `Compare MarkLayer vs ${c.data.competitor} head to head` }),
+        extra: [freeAudit],
       }),
     },
   }));
