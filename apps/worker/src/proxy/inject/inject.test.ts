@@ -4,6 +4,7 @@ import { fakeEnv } from '../../test-env';
 import type { FetchedPage } from '../fetch';
 import { proxyRouting } from '../rewrite';
 import { injectedHead } from '.';
+import { hostedFetchShimScript } from './fetch-shim';
 import { linksScript } from './links';
 
 const SELF = 'https://marklayer.test';
@@ -157,6 +158,34 @@ describe('the injected block', () => {
     expect(set('https://example.com/b.png?v=1')).toBe(`${SELF}/px/example.com/b.png?v=1`);
     expect(set('https://cdn.other.example/c.png')).toBe('https://cdn.other.example/c.png');
     expect(set('data:image/png;base64,AA==')).toBe('data:image/png;base64,AA==');
+    // Clearing an image fetches nothing; it must not become a request for the page.
+    expect(set('')).toBe('');
+  });
+
+  test("an uploaded page's script-set images stay under its root, blob: URLs untouched", () => {
+    let fake = { src: '' };
+    class FakeImage {
+      set src(value: string) {
+        fake = { src: value };
+      }
+    }
+    const body = hostedFetchShimScript({ root: '/h/abc' }).replace(/^<script>|<\/script>$/g, '');
+    new Function('window', 'document', 'location', 'XMLHttpRequest', body)(
+      { HTMLImageElement: FakeImage },
+      { baseURI: `${SELF}/h/abc/index.html` },
+      { origin: SELF },
+      class {
+        open() {}
+      },
+    );
+    const set = (src: string) => {
+      const img = new FakeImage();
+      img.src = src;
+      return fake.src;
+    };
+    expect(set('/tex.png')).toBe('/h/abc/tex.png');
+    expect(set(`blob:${SELF}/0b7a`)).toBe(`blob:${SELF}/0b7a`);
+    expect(set('')).toBe('');
   });
 
   test('a call already rewritten to /px is left alone', () => {
