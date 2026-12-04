@@ -27,12 +27,23 @@ function run({ resp = page(), url = 'https://example.com/a' }: { resp?: FetchedP
   const windowListeners = new Map<string, (e: object) => void>();
   const fetched: string[] = [];
   const dataset: Record<string, string> = {};
+  /** `src` as the platform declares it: an accessor on the prototype. */
+  class FakeImage {
+    #src = '';
+    get src() {
+      return this.#src;
+    }
+    set src(value: string) {
+      this.#src = value;
+    }
+  }
   const fakeWindow = {
     parent: { postMessage: (message: unknown, target: string) => posted.push({ message, target }) },
     addEventListener: (type: string, listener: (e: object) => void) => windowListeners.set(type, listener),
     fetch: (input: string) => fetched.push(input),
+    HTMLImageElement: FakeImage,
   };
-  const fakeDocument = { documentElement: { dataset }, addEventListener: () => {} };
+  const fakeDocument = { documentElement: { dataset }, addEventListener: () => {}, baseURI: new URL('/', url).href };
   const fakeHistory = { replaceState: () => {}, pushState: () => {} };
   class FakeXhr {
     open() {}
@@ -132,6 +143,20 @@ describe('the injected block', () => {
     fakeWindow.fetch('/api/x');
     fakeWindow.fetch('/s/y');
     expect(fetched).toEqual([`${SELF}/px/example.com/api/x`, `${SELF}/px/example.com/s/y`]);
+  });
+
+  test("an image a script loads from the page's host comes back through /px, others stay direct", () => {
+    // A WebGL texture drawn from a cross-origin image taints the canvas and never uploads (#9).
+    const { fakeWindow } = run();
+    const set = (src: string) => {
+      const img = new fakeWindow.HTMLImageElement();
+      img.src = src;
+      return img.src;
+    };
+    expect(set('/_astro/card.webp')).toBe(`${SELF}/px/example.com/_astro/card.webp`);
+    expect(set('https://example.com/b.png?v=1')).toBe(`${SELF}/px/example.com/b.png?v=1`);
+    expect(set('https://cdn.other.example/c.png')).toBe('https://cdn.other.example/c.png');
+    expect(set('data:image/png;base64,AA==')).toBe('data:image/png;base64,AA==');
   });
 
   test('a call already rewritten to /px is left alone', () => {
