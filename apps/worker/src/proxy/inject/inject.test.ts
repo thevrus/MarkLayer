@@ -163,10 +163,10 @@ describe('the injected block', () => {
   });
 
   test("an uploaded page's script-set images stay under its root, blob: URLs untouched", () => {
-    let fake = { src: '' };
+    let lastSrc = '';
     class FakeImage {
       set src(value: string) {
-        fake = { src: value };
+        lastSrc = value;
       }
     }
     const body = hostedFetchShimScript({ root: '/h/abc' }).replace(/^<script>|<\/script>$/g, '');
@@ -181,7 +181,7 @@ describe('the injected block', () => {
     const set = (src: string) => {
       const img = new FakeImage();
       img.src = src;
-      return fake.src;
+      return lastSrc;
     };
     expect(set('/tex.png')).toBe('/h/abc/tex.png');
     expect(set(`blob:${SELF}/0b7a`)).toBe(`blob:${SELF}/0b7a`);

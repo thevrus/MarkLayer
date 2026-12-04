@@ -5,8 +5,8 @@ import { escapeForScript } from './script-text';
 const WRAP = `var F=window.fetch;window.fetch=function(i,o){var s=typeof i==="string"?i:i instanceof Request?i.url:String(i);var p=_pw(s);if(p)i=typeof i==="string"?p:new Request(p,i);return F.call(this,i,o)};var O=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){var p=_pw(String(arguments[1]));if(p)arguments[1]=p;return O.apply(this,arguments)}`;
 
 /**
- * Wraps a script's `img.src = …` around `_pi`. Markup images are rewritten on the server, but one
- * a script loads (a WebGL texture) resolved to the target origin and tainted any canvas it was drawn into.
+ * Wraps a script's `img.src = …` around `_pi`. Markup images are rewritten on the server; one a script
+ * loads (a WebGL texture) would resolve against `<base>` to the target origin and taint any canvas it is drawn into.
  */
 const WRAP_IMG = `var P=window.HTMLImageElement&&window.HTMLImageElement.prototype,D=P&&Object.getOwnPropertyDescriptor(P,"src");if(D&&D.set)Object.defineProperty(P,"src",{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){var s=String(v);D.set.call(this,(s&&_pi(s))||v)}})`;
 
