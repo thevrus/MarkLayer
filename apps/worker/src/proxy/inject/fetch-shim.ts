@@ -5,10 +5,11 @@ import { escapeForScript } from './script-text';
 const WRAP = `var F=window.fetch;window.fetch=function(i,o){var s=typeof i==="string"?i:i instanceof Request?i.url:String(i);var p=_pw(s);if(p)i=typeof i==="string"?p:new Request(p,i);return F.call(this,i,o)};var O=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){var p=_pw(String(arguments[1]));if(p)arguments[1]=p;return O.apply(this,arguments)}`;
 
 /**
- * Wraps a script's `img.src = …` around `_pi`. Markup images are rewritten on the server; one a script
- * loads (a WebGL texture) would resolve against `<base>` to the target origin and taint any canvas it is drawn into.
+ * Routes image URLs a script sets (`src`/`srcset`, by property or `setAttribute`) through `_pi`. Markup images are
+ * rewritten on the server; a script's would resolve against `<base>` to the target origin and taint any canvas
+ * (a WebGL texture) it is drawn into. `srcset` splits on commas, as the server's rewrite does.
  */
-const WRAP_IMG = `var P=window.HTMLImageElement&&window.HTMLImageElement.prototype,D=P&&Object.getOwnPropertyDescriptor(P,"src");if(D&&D.set)Object.defineProperty(P,"src",{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){var s=String(v);D.set.call(this,(s&&_pi(s))||v)}})`;
+const WRAP_IMG = `var _I=window.HTMLImageElement,_S=window.HTMLSourceElement;function _ru(n,v){var s=String(v);if(!s)return v;if(n!=="srcset")return _pi(s)||v;return s.split(",").map(function(e){var t=e.trim(),i=t.search(/\\s/),u=i<0?t:t.slice(0,i);return(_pi(u)||u)+(i<0?"":t.slice(i))}).join(", ")}function _is(el,n){return n==="srcset"?(_I&&el instanceof _I)||(_S&&el instanceof _S):n==="src"&&_I&&el instanceof _I}function _wp(C,n){var P=C&&C.prototype,D=P&&Object.getOwnPropertyDescriptor(P,n);if(D&&D.set)Object.defineProperty(P,n,{configurable:true,enumerable:D.enumerable,get:D.get,set:function(v){D.set.call(this,_ru(n,v))}})}_wp(_I,"src");_wp(_I,"srcset");_wp(_S,"srcset");var _E=window.Element&&window.Element.prototype,_A=_E&&_E.setAttribute;if(_A)_E.setAttribute=function(n,v){var k=typeof n==="string"?n.toLowerCase():n;return _A.call(this,n,_is(this,k)?_ru(k,v):v)}`;
 
 /**
  * Sends the page's own fetch and XHR calls through `/px`. A same-origin call is the page's, never ours, unless already
