@@ -4,7 +4,7 @@ import { peers } from '@ext/lib/presence';
 import { uploadFile } from '@ext/lib/share';
 import { toast as showToast } from '@ext/lib/toasts';
 import type { DrawOp } from '@ext/lib/types';
-import { uploadPath } from '@marklayer/brand/links';
+import { DEFAULT_WIDTH, uploadPath } from '@marklayer/brand/links';
 import { postBody, postJson } from '@marklayer/types/http';
 import { transcribeResponseSchema } from '@marklayer/types/uploads';
 import { batch, signal } from '@preact/signals';
@@ -95,9 +95,13 @@ export async function saveRoom({
   return res?.ok ?? false;
 }
 
+// An empty room opens at least desktop-wide: a narrow first window would lock every reviewer into its mobile
+// layout. Rooms saved with marks keep the width they were drawn at.
+const newRoomWidth = () => Math.max(DEFAULT_WIDTH, window.innerWidth);
+
 async function createAnnotationFor(url: string): Promise<string | null> {
   const id = nanoid();
-  return (await saveRoom({ id, ops: [], url, width: window.innerWidth })) ? id : null;
+  return (await saveRoom({ id, ops: [], url, width: newRoomWidth() })) ? id : null;
 }
 
 /** A typed address as a fetchable URL: `example.com` means https, and an Outlook Safe Link means its target. */
@@ -188,7 +192,7 @@ export async function addProjectPage(url: string): Promise<'added' | 'existing' 
     showToast('Failed to add page', { type: 'error' });
     return null;
   }
-  const next: ProjectPage[] = [...pagesWithLiveOps(), { id: newPageId, url, width: window.innerWidth, ops: [] }];
+  const next: ProjectPage[] = [...pagesWithLiveOps(), { id: newPageId, url, width: newRoomWidth(), ops: [] }];
   projectPages.value = next;
   const ok = await saveProject(
     pid,
@@ -271,7 +275,7 @@ export async function navigateTo({
 
   // Landing fallback: fresh single-page share
   const id = nanoid();
-  if (!(await saveRoom({ id, ops: [], url, width: window.innerWidth }))) {
+  if (!(await saveRoom({ id, ops: [], url, width: newRoomWidth() }))) {
     // Instrumented like the other two modes, so a drop at the top of the funnel
     // is a number rather than a mystery. The redirect still runs: the viewer
     // re-creates the row on save, and stranding someone on the landing page is worse.
