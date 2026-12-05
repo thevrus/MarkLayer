@@ -1,4 +1,5 @@
 import { type ComponentChild, render } from 'preact';
+import { scrollTick } from './host-mutations';
 import { portalContainer } from './portal';
 
 export const OVERLAY_TAG = 'mark-layer';
@@ -47,7 +48,11 @@ export function mountOverlay({ container, app }: { container: HTMLElement; app: 
     // it (nested zooms multiply); the inverse does.
     const unzoom = () => {
       const z = Number.parseFloat(getComputedStyle(document.documentElement).zoom);
-      hostEl.style.zoom = z > 0 ? String(1 / z) : '';
+      const next = z > 0 ? String(1 / z) : '';
+      if (hostEl.style.zoom === next) return;
+      hostEl.style.zoom = next;
+      // Every element rect just moved, and neither scroll nor resize fires for a CSS zoom.
+      scrollTick.value++;
     };
     unzoom();
     // One style read per frame: pages that churn <html> classes would force a recalc per batch.
