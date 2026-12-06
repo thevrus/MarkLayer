@@ -15,8 +15,7 @@ import { nowInSeconds } from './time';
  * Nothing else touches it, which is what makes a warm room's flush safe.
  */
 
-export { inviteStore, MAIL_THROTTLE_SECONDS, throttleRemaining } from './auth/mail-throttle';
-export { unlockFailureStore } from './lock/failures';
+export { inviteStore } from './auth/mail-throttle';
 export { isExpired, nowInSeconds } from './time';
 
 /** A stored annotation. `ops` is already parsed and never throws — see parseJsonArray. */

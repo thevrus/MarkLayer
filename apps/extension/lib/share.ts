@@ -1,5 +1,5 @@
 import { ORIGIN } from '@marklayer/brand';
-import { parseShareRef, SHARE_REFS, type ShareRef, shareUrl, uploadPath, withShareRef } from '@marklayer/brand/links';
+import { parseShareRef, type ShareRef, shareUrl, uploadPath, withShareRef } from '@marklayer/brand/links';
 import { HOW_IT_WORKS_PATH } from '@marklayer/brand/mark';
 import { postBody, postJson } from '@marklayer/types/http';
 import { isBlockedHost } from '@marklayer/types/net';
@@ -16,7 +16,7 @@ const apiUrl = (id: string) => `${host.origin}/api/${id}`;
 /** Plain-English explainer, absolute because neither the extension dialog nor the web info panel is sure to run on marklayer.app. */
 export const HOW_IT_WORKS_URL = `${ORIGIN}${HOW_IT_WORKS_PATH}`;
 
-export { parseShareRef, SHARE_REFS, type ShareRef, shareUrl, withShareRef };
+export { parseShareRef, type ShareRef, shareUrl, withShareRef };
 
 /** Get share URL synchronously (generates ID if needed) */
 export function getShareUrl(): string {

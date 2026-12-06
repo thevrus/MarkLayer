@@ -22,8 +22,5 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ],
-  "dependencies": {
-    "@resvg/resvg-wasm": "^2.6.2"
-  }
+  ]
 }
