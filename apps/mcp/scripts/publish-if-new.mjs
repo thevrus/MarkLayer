@@ -49,6 +49,15 @@ if (drifted.length > 0) {
   );
 }
 
+// The server's `serverInfo.version` is read from agent-tools; two releases shipped announcing the previous one.
+const contractVersion = readJson('../../packages/agent-tools/package.json').version;
+if (contractVersion !== pkg.version) {
+  abort(
+    `packages/agent-tools is ${contractVersion} but package.json is ${pkg.version}`,
+    'Bump packages/agent-tools/package.json to match; the server announces that version.',
+  );
+}
+
 // The registry caps `description` at 100 characters and answers a 422 that the
 // publisher reports as a generic failure, which reads as an auth problem. Cheaper
 // to measure it here than to find out after npm has already shipped the version.

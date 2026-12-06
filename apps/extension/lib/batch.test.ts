@@ -68,9 +68,11 @@ beforeEach(() => {
   };
 });
 
-// Held notes outlive the file: left behind, the next file's ⌘Z takes one back instead of its own mark.
+// Held notes and batch mode outlive the file: left on, the next file's Post is held instead of sent.
 afterEach(() => {
   clearHeld();
+  batchAvailable.value = false;
+  if (batchMode.value) toggleBatchMode();
   onChange.value = null;
 });
 
