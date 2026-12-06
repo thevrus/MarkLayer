@@ -10,14 +10,8 @@ import { REDACT_FILL } from '@marklayer/types/ops';
 import { useSignal, useSignalEffect } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { capture } from './analytics';
-import {
-  captureAnchors,
-  frameViewport,
-  isElementNode,
-  resolveAnchors,
-  sameOriginWindow,
-  useIframeOverlay,
-} from './iframeOverlay';
+import { capturePageAnchor, resolvePageAnchor } from './docAnchor';
+import { captureAnchors, frameViewport, isElementNode, sameOriginWindow, useIframeOverlay } from './iframeOverlay';
 import { type Placed, placeOnPage } from './redactions';
 import { cssScale, iframeMutationTick, iframeScrollY, pushDeviceOp } from './viewer-state';
 
@@ -25,14 +19,11 @@ import { cssScale, iframeMutationTick, iframeScrollY, pushDeviceOp } from './vie
 export function placeInFrame(doc: Document | null | undefined): (op: RedactOp) => Placed {
   return (op) => {
     if (op.pdf && doc) {
-      const at = resolveAnchors({
-        pdf: op.pdf,
-        target: op.target,
-        docX: Math.min(op.startX, op.endX),
-        docY: Math.min(op.startY, op.endY),
-        doc,
+      return placeOnPage({
+        op,
+        resolve: (anchor) => resolvePageAnchor({ doc, anchor }),
+        frameWidth: doc.defaultView?.innerWidth ?? 0,
       });
-      return placeOnPage({ op, at, frameWidth: doc.defaultView?.innerWidth ?? 0 });
     }
     return redactDocBox({ op, ctx: doc ? { doc, win: doc.defaultView ?? undefined } : undefined });
   };
@@ -104,7 +95,9 @@ export function WebRedactLayer({ frameRef }: { frameRef: { current: HTMLIFrameEl
         y: r.y + r.h / 2,
         anchor: { x: r.x, y: r.y },
       });
-      pushDeviceOp(redactOpFrom({ rect: r, target, pdf, captureViewport: frameViewport(frameRef.current) }));
+      // Both corners, so a document box is placed by its page wherever it is viewed, never by a guessed scale.
+      const pdfEnd = pdf ? capturePageAnchor({ frame: frameRef.current, x: r.x + r.w, y: r.y + r.h }) : undefined;
+      pushDeviceOp(redactOpFrom({ rect: r, target, pdf, pdfEnd, captureViewport: frameViewport(frameRef.current) }));
       capture('redact_committed', { width: Math.round(r.w), height: Math.round(r.h) });
     };
     const onClick = (e: MouseEvent) => {

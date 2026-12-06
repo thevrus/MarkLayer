@@ -1,7 +1,7 @@
 import type { AnchorStrategy } from '@ext/lib/anchor';
 import type { Box } from '@ext/lib/pin-shot';
 import type { RedactOp } from '@ext/lib/types';
-import { DEFAULT_DEVICE, type DeviceMode } from '@marklayer/types/ops';
+import { DEFAULT_DEVICE, type DeviceMode, type PageAnchor } from '@marklayer/types/ops';
 
 export type Placed = Box & { strategy: AnchorStrategy | null };
 
@@ -29,23 +29,36 @@ export function redactionBoxes({
 }
 
 /**
- * A redaction on a rendered PDF or image: its page anchor moves the corner, and the
- * document is fit to the frame's width, so its size scales by the width it was drawn
- * at. Without that width it is unplaceable anywhere but where it was drawn.
+ * A redaction on a rendered PDF or image, placed by both of its corners' page anchors.
+ * Scale is never inferred: an image is not upscaled past its natural width and a PDF
+ * fits the frame minus its scrollbar, so no one ratio of frame widths is right.
  */
 export function placeOnPage({
   op,
-  at,
+  resolve,
   frameWidth,
 }: {
   op: RedactOp;
-  at: { x: number; y: number; strategy: AnchorStrategy | null };
+  /** A page anchor in the framed document's current px, undefined when its page is not there. */
+  resolve: (anchor: PageAnchor) => { x: number; y: number } | undefined;
   frameWidth: number;
 }): Placed {
   const width = Math.abs(op.endX - op.startX);
   const height = Math.abs(op.endY - op.startY);
-  const drawnAt = op.captureViewport?.width;
-  if (!drawnAt || !frameWidth) return { x: at.x, y: at.y, width, height, strategy: null };
-  const k = frameWidth / drawnAt;
-  return { x: at.x, y: at.y, width: width * k, height: height * k, strategy: at.strategy };
+  const x = Math.min(op.startX, op.endX);
+  const y = Math.min(op.startY, op.endY);
+  const start = op.pdf ? resolve(op.pdf) : undefined;
+  const end = op.pdfEnd ? resolve(op.pdfEnd) : undefined;
+  if (start && end) {
+    return {
+      x: Math.min(start.x, end.x),
+      y: Math.min(start.y, end.y),
+      width: Math.abs(end.x - start.x),
+      height: Math.abs(end.y - start.y),
+      strategy: 'page',
+    };
+  }
+  // No second corner (an op from before it was stored): its stored box is only true at the width it was drawn at.
+  const sameWidth = op.captureViewport?.width === frameWidth;
+  return { x, y, width, height, strategy: sameWidth ? 'page' : null };
 }

@@ -498,6 +498,8 @@ export const redactOpSchema = z.object({
   ...baseOp,
   ...anchorable,
   tool: z.literal('redact'),
+  /** The bottom-right corner's page anchor beside `pdf`'s top-left, so a document box is placed by both. */
+  pdfEnd: z.optional(pageAnchorSchema),
   startX: z.number(),
   startY: z.number(),
   endX: z.number(),

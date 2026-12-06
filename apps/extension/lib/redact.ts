@@ -11,12 +11,15 @@ export function redactOpFrom({
   rect: r,
   target,
   pdf,
+  pdfEnd,
   captureViewport,
 }: {
   rect: AreaRect;
   target: TargetElement | undefined;
   /** A document page's anchor, on a PDF or image the web app renders itself. */
   pdf?: PageAnchor;
+  /** The same for the bottom-right corner. */
+  pdfEnd?: PageAnchor;
   captureViewport: { width: number; height: number };
 }): RedactOp {
   return {
@@ -31,6 +34,7 @@ export function redactOpFrom({
     ts: Date.now(),
     target: redactTarget(target),
     pdf,
+    pdfEnd,
     captureViewport,
   };
 }
