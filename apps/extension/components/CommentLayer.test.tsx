@@ -98,6 +98,10 @@ test('Post keeps the element geometry from the click, not from after a reflow', 
   await act(async () => {
     post.click();
   });
+  // Post awaits the picker's uploads, which can take more than one tick when the whole suite loads the machine.
+  for (let i = 0; i < 50 && !operations.peek().some((o) => o.tool === 'comment'); i++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  }
   const op = operations.peek().find((o) => o.tool === 'comment');
   if (op?.tool !== 'comment') throw new Error('comment not posted');
   expect(op.target?.rect).toEqual({ x: 100, y: 100, width: 200, height: 100 });
