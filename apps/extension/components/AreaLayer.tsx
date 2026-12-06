@@ -20,6 +20,7 @@ import { signedBy } from '../lib/identity';
 import { areas, patchOp, pushOp } from '../lib/ops';
 import { MARKER_LAYER } from '../lib/popover';
 import { color, lineWidth } from '../lib/prefs';
+import { viewportRedactions } from '../lib/redact';
 import { hexToRgba } from '../lib/renderer';
 import { scrollOffset, toClient, toDoc } from '../lib/scroller';
 import { captureTarget, pickElementAtPoint } from '../lib/selector';
@@ -344,6 +345,7 @@ export function AreaLayer() {
       scroll: scrollOffset(window),
       viewport: { width: innerWidth, height: innerHeight },
       ops: marks,
+      redactions: viewportRedactions,
       upload: uploadFile,
     }).then((id) => {
       if (!id) {

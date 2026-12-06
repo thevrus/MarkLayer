@@ -1,6 +1,6 @@
 import { bumpAnchorGeneration } from '@ext/lib/host-mutations';
 import type { RectLike } from '@ext/lib/measure';
-import { areas, comments, placeOp, pushOp, selections } from '@ext/lib/ops';
+import { areas, comments, placeOp, pushOp, redacts, selections } from '@ext/lib/ops';
 import { canWrite } from '@ext/lib/session-rights';
 import type { DeviceMode, DrawOp } from '@ext/lib/types';
 import { computed, signal } from '@preact/signals';
@@ -125,3 +125,4 @@ export function opMatchesDevice(op: { device?: string }): boolean {
 export const deviceSelections = computed(() => selections.value.filter(opMatchesDevice));
 export const deviceAreas = computed(() => areas.value.filter(opMatchesDevice));
 export const deviceComments = computed(() => comments.value.filter(opMatchesDevice));
+export const deviceRedacts = computed(() => redacts.value.filter(opMatchesDevice));

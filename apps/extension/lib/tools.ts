@@ -41,6 +41,7 @@ export const TOOL_DEFS: Record<Tool, ToolBehaviour> = {
   comment: { capturesSelection: true },
   selection: { capturesSelection: true, editsText: true },
   area: {},
+  redact: {},
   eraser: { paints: 'freehand' },
   inspect: { capturesSelection: true, editsText: true, badge: true, readsElements: true, label: 'Inspect' },
   multiInspect: { readsElements: true },

@@ -3,8 +3,19 @@ import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
 import { applyAnchorDelta } from '../lib/anchor';
 import { scrollTick } from '../lib/host-mutations';
-import { areas, comments, deleteOp, inspects, operations, pushOp, selections, undoRedoFlash } from '../lib/ops';
+import {
+  areas,
+  comments,
+  deleteOp,
+  inspects,
+  operations,
+  pushOp,
+  redacts,
+  selections,
+  undoRedoFlash,
+} from '../lib/ops';
 import { color, lineWidth } from '../lib/prefs';
+import { redactDocBox } from '../lib/redact';
 import { circleHitsRect, eraserDiameter, redrawCanvas } from '../lib/renderer';
 import { scrollOffset, toDoc } from '../lib/scroller';
 import { createStrokeEngine, type EraserHooks } from '../lib/stroke-engine';
@@ -31,6 +42,10 @@ function eraserTargets() {
       id: op.id,
       rects: [{ x: sx + dx, y: sy + dy, w: Math.abs(op.endX - op.startX), h: Math.abs(op.endY - op.startY) }],
     });
+  }
+  for (const op of redacts.value) {
+    const { x, y, width, height } = redactDocBox({ op });
+    out.push({ id: op.id, rects: [{ x, y, w: width, h: height }] });
   }
   for (const op of selections.value) {
     const first = op.rects[0];

@@ -481,6 +481,28 @@ export const areaOpSchema = z.object({
 });
 export type AreaOp = z.infer<typeof areaOpSchema>;
 
+/**
+ * An opaque box over page content the room must not see: customer data in a
+ * screenshot, a token on screen. Drawn and anchored like an area but owns no
+ * thread, and every image the product captures paints it in (`paintRedactions`).
+ * Its own tool, not a flag on `area`: a client that predates it drops the op
+ * rather than drawing a translucent area that would show what it hides.
+ */
+export const redactOpSchema = z.object({
+  ...baseOp,
+  ...anchorable,
+  tool: z.literal('redact'),
+  startX: z.number(),
+  startY: z.number(),
+  endX: z.number(),
+  endY: z.number(),
+  ts: z.number(),
+});
+export type RedactOp = z.infer<typeof redactOpSchema>;
+
+/** One fill for every surface that paints a redaction, live or captured, so none can drift translucent. */
+export const REDACT_FILL = '#111111';
+
 export const MAX_STYLE_EDITS = 40;
 export const MAX_STYLE_PROPERTY = 64;
 export const MAX_STYLE_VALUE = 200;
@@ -613,6 +635,7 @@ export const drawOpSchema = z.discriminatedUnion('tool', [
   textOpSchema,
   selectionOpSchema,
   areaOpSchema,
+  redactOpSchema,
   inspectOpSchema,
   guideOpSchema,
   introOpSchema,
@@ -675,14 +698,14 @@ export const orderedSteps = (ops: readonly DrawOp[]): StepOp[] =>
   ops.filter((op): op is StepOp => op.tool === 'step').sort((a, b) => a.order - b.order);
 
 /**
- * Ops that bind to a page element (comment/selection/area — reprojected whole)
+ * Ops that bind to a page element (comment/selection/area/redact — reprojected whole)
  * vs. canvas marks (pen/line/circle/etc.) that stay in document coordinates
  * because anchoring just their origin would tear the shape off its own
  * geometry on reflow — a stroke is a gesture, not a region. Checked on `tool`
  * rather than `'target' in op` since `target` is optional and a freshly drawn
  * op has no such key yet.
  */
-const ANCHORABLE_TOOLS = ['comment', 'selection', 'area'] as const satisfies readonly OpTool[];
+const ANCHORABLE_TOOLS = ['comment', 'selection', 'area', 'redact'] as const satisfies readonly OpTool[];
 export type AnchorableOp = Extract<DrawOp, { tool: (typeof ANCHORABLE_TOOLS)[number] }>;
 export const isAnchorableOp = (op: DrawOp): op is AnchorableOp => isIn(ANCHORABLE_TOOLS, op.tool);
 
@@ -727,6 +750,7 @@ export function translateOp({ op, dx, dy }: { op: DrawOp; dx: number; dy: number
     case 'rectangle':
     case 'line':
     case 'area':
+    case 'redact':
       return { ...op, ...shiftBox(op) };
     case 'circle':
       return { ...op, centerX: op.centerX + dx, centerY: op.centerY + dy };

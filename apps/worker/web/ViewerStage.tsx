@@ -2,6 +2,7 @@ import { CommentPopover, CommentSheet } from '@ext/components/CommentPopover';
 import { PanLayer } from '@ext/components/PanLayer';
 import { snapshotPin } from '@ext/lib/pin-shot';
 import { color, lineWidth } from '@ext/lib/prefs';
+import { redactDocBox } from '@ext/lib/redact';
 import { fileUrl, transcribeFile, uploadFile } from '@ext/lib/share';
 import { makeTextOp } from '@ext/lib/text-op';
 import { activeTool, panScrollBy } from '@ext/lib/tool-state';
@@ -38,6 +39,7 @@ import {
   deviceAreas,
   deviceComments,
   deviceMode,
+  deviceRedacts,
   deviceSelections,
   iframeScrollY,
   isReadonly,
@@ -53,6 +55,7 @@ import { WebGuideLayer } from './WebGuideLayer';
 import { WebInspectorLayer } from './WebInspectorLayer';
 import { WebMeasureLayer } from './WebMeasureLayer';
 import { WebMultiInspectLayer } from './WebMultiInspectLayer';
+import { WebRedactLayer, WebRedactShape } from './WebRedactLayer';
 import { WebSelectionHighlight } from './WebSelectionHighlight';
 import { WebSelectionPopover } from './WebSelectionPopover';
 
@@ -270,6 +273,11 @@ function AnchoredOps({ frameDoc }: { frameDoc: Document | null | undefined }) {
           <WebAreaShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
         ))}
       </div>
+      <div class="absolute inset-0 pointer-events-none overflow-hidden">
+        {deviceRedacts.value.map((op) => (
+          <WebRedactShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
+        ))}
+      </div>
     </>
   );
 }
@@ -289,6 +297,7 @@ function AuthoringLayers() {
       <WebMeasureLayer frameRef={frameRef} />
       <WebGuideLayer frameRef={frameRef} />
       <WebAreaLayer frameRef={frameRef} />
+      <WebRedactLayer frameRef={frameRef} />
       <WebMultiInspectLayer frameRef={frameRef} />
     </>
   );
@@ -416,6 +425,12 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
     pin: at,
     viewport: { x: 0, y: iframeScrollY.value, width, height: sameOriginWindow(frame)?.innerHeight ?? 0 },
     color: color.value,
+    // The crop is in the frame's document px, as the stored boxes are.
+    redactions: () => {
+      const doc = frame?.contentDocument;
+      const ctx = doc ? { doc, win: doc.defaultView ?? undefined } : undefined;
+      return deviceRedacts.peek().map((op) => redactDocBox({ op, ctx }));
+    },
     upload: uploadFile,
   });
 }

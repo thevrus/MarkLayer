@@ -30,7 +30,7 @@ import {
   translateOp,
 } from './ops';
 import { MAX_PAGE_ERROR_TEXT, MAX_PAGE_ERRORS } from './relay';
-import { clientMsgSchema } from './wire';
+import { clientMsgSchema, serverMsgSchema } from './wire';
 
 const comment: CommentOp = {
   id: 'op1',
@@ -302,6 +302,26 @@ describe('parseOps', () => {
     const intro = { id: 'i1', tool: 'intro', video: 'a'.repeat(21), color: '#000', lineWidth: 2, ts: 1 };
     const stored = [comment, intro, { ...intro, id: 'i2', video: '../etc/passwd' }, { ...comment, tool: 'hologram' }];
     expect(parseOps(stored).map((op) => op.id)).toEqual(['op1', 'i1']);
+  });
+
+  // A redaction dropped on the way through a room would leave whatever it covered on every screen.
+  test('a redaction survives the stored room and a socket broadcast intact', () => {
+    const redact = {
+      id: 'r1',
+      tool: 'redact',
+      color: '#111111',
+      lineWidth: 0,
+      startX: 10,
+      startY: 20,
+      endX: 110,
+      endY: 60,
+      ts: 1,
+      target: { selector: '#card', tag: 'div', markdown: '', offsetX: 0, offsetY: 0 },
+    };
+    const wire = JSON.parse(JSON.stringify([redact]));
+    expect(parseOps(wire)).toEqual(wire);
+    expect(serverMsgSchema.safeParse({ type: 'op', op: redact }).success).toBe(true);
+    expect(parseOps([{ ...redact, endX: undefined }])).toEqual([]);
   });
 });
 

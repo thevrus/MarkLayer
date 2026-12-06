@@ -1,5 +1,6 @@
 import type { AreaRect } from './area-rect';
 import { type Box, encodeShot, settleWithin } from './pin-shot';
+import { shootRedacted } from './redact';
 import { renderOp } from './renderer';
 import type { DrawOp } from './types';
 
@@ -30,6 +31,7 @@ export function snapshotArea({
   scroll,
   viewport,
   ops,
+  redactions,
   upload,
   timeoutMs,
 }: {
@@ -38,13 +40,15 @@ export function snapshotArea({
   scroll: { x: number; y: number };
   viewport: { width: number; height: number };
   ops: DrawOp[];
+  /** Redaction boxes in viewport px, like the crop; a throw here drops the shot rather than uploading it bare. */
+  redactions: () => Box[];
   upload: (file: Blob) => Promise<string | null>;
   timeoutMs?: number;
 }): Promise<string | null> {
   const crop = areaCrop({ rect, scroll, viewport });
   const run = async (): Promise<string | null> => {
     if (!crop) return null;
-    const image = await shoot(crop);
+    const { image, boxes } = await shootRedacted({ shoot: () => shoot(crop), redactions });
     // `renderOp` takes the crop's document origin as its scroll offset.
     const ox = crop.x + scroll.x;
     const oy = crop.y + scroll.y;
@@ -54,6 +58,7 @@ export function snapshotArea({
       draw: (ctx, perCssPx) => {
         for (const op of ops) renderOp(ctx, op, ox * perCssPx, oy * perCssPx, perCssPx);
       },
+      redactions: boxes,
     });
     return jpeg ? upload(jpeg) : null;
   };

@@ -1,6 +1,6 @@
 import { hexToRgba, inView, opBounds, renderOp } from '@ext/lib/renderer';
 import type { AreaOp, CommentOp, DrawOp, SelectionOp } from '@ext/lib/types';
-import { canReply, type PageAnchor } from '@marklayer/types/ops';
+import { canReply, type PageAnchor, REDACT_FILL } from '@marklayer/types/ops';
 import { fromPageFraction } from './docAnchor';
 
 /** A page's box in the framed document's coordinates, the space every mark is stored in. */
@@ -113,6 +113,21 @@ export function paintPageMarks({
     c.drawImage(ink, 0, 0);
   }
   ink.width = 0;
+
+  // Over the ink and the page both: nothing exported may show what a redaction covers.
+  c.save();
+  c.setTransform(a, 0, 0, d, e, f);
+  c.fillStyle = REDACT_FILL;
+  for (const op of ops) {
+    if (op.tool !== 'redact') continue;
+    c.fillRect(
+      Math.min(op.startX, op.endX),
+      Math.min(op.startY, op.endY),
+      Math.abs(op.endX - op.startX),
+      Math.abs(op.endY - op.startY),
+    );
+  }
+  c.restore();
 
   c.save();
   c.setTransform(a, 0, 0, d, e, f);

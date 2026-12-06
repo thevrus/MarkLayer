@@ -30,6 +30,7 @@ import type {
   DrawOp,
   InspectOp,
   Mention,
+  RedactOp,
   SelectionOp,
 } from './types';
 
@@ -159,6 +160,7 @@ export const comments = computed(() => _opIndex.value.allComments);
 export const selections = computed(() => _opIndex.value.allSelections);
 export const areas = computed(() => _opIndex.value.allAreas);
 export const inspects = computed(() => _opIndex.value.allInspects);
+export const redacts = computed(() => operations.value.filter((op): op is RedactOp => op.tool === 'redact'));
 export const rootComments = computed(() => _opIndex.value.roots);
 
 export function getReplies(parentId: string): CommentOp[] {

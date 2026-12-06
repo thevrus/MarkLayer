@@ -19,6 +19,8 @@ const TOOL_CATALOG_ROWS = {
   comment: { label: 'Comment', shortcuts: ['KeyC'] },
   selection: { label: 'Selection', shortcuts: ['KeyS'] },
   area: { label: 'Area', shortcuts: ['KeyG', 'KeyF'] },
+  // Figma has no redact; B for black out, a key Figma leaves free.
+  redact: { label: 'Redact', shortcuts: ['KeyB'] },
   eraser: { label: 'Eraser', shortcuts: ['KeyE'] },
   inspect: { label: 'Inspector', shortcuts: ['KeyI'] },
   multiInspect: { label: 'Multi-select', shortcuts: ['KeyX'] },
