@@ -1,5 +1,6 @@
 import { CAPTURE_ELEMENT } from './messages';
 import { overlayHost } from './overlay-mount';
+import { paintRedactions, shootRedacted, viewportRedactions } from './redact';
 import { copyText, toast } from './toasts';
 
 // The worker type-checks this directory through its `@ext/*` alias but has no WXT
@@ -76,6 +77,30 @@ export async function shootViewport(crop: Omit<Crop, 'viewportWidth'>): Promise<
   }
 }
 
+/** The capture re-encoded with redactions painted in. Throws rather than hand back the bare one. */
+async function redactPng({
+  dataUrl,
+  crop,
+  boxes,
+}: {
+  dataUrl: string;
+  crop: Omit<Crop, 'viewportWidth'>;
+  boxes: { x: number; y: number; width: number; height: number }[];
+}): Promise<Blob> {
+  const image = await createImageBitmap(await (await fetch(dataUrl)).blob());
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No canvas to redact on');
+  ctx.drawImage(image, 0, 0);
+  image.close();
+  paintRedactions({ ctx, boxes, crop, perCssPx: canvas.width / crop.width });
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!png) throw new Error('Redacted encode failed');
+  return png;
+}
+
 /**
  * Copy an element as screenshot + markdown in one clipboard write, so a paste
  * target picks whichever it understands (agent chats take the image, editors the text).
@@ -86,9 +111,14 @@ export async function copyElementShot({ rect, markdown }: { rect: DOMRect; markd
   try {
     const crop = visibleCrop(rect);
     if (!crop) throw new Error('Element is outside the viewport');
-    await nextPaint();
-    const dataUrl = await requestElementCapture({ ...crop, viewportWidth: window.innerWidth });
-    const png = await (await fetch(dataUrl)).blob();
+    const { image: dataUrl, boxes } = await shootRedacted({
+      shoot: async () => {
+        await nextPaint();
+        return requestElementCapture({ ...crop, viewportWidth: window.innerWidth });
+      },
+      redactions: viewportRedactions,
+    });
+    const png = await redactPng({ dataUrl, crop, boxes });
     await navigator.clipboard.write([
       new ClipboardItem({ 'image/png': png, 'text/plain': new Blob([markdown], { type: 'text/plain' }) }),
     ]);

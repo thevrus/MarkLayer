@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { CommentOp, InspectOp } from '@marklayer/types/ops';
-import { buildAnnotationsPrompt } from './prompt';
+import { buildAnnotationsPrompt, openAnnotationCount } from './prompt';
 
 const comment = (over: Partial<CommentOp>): CommentOp => ({
   id: 'c1',
@@ -16,6 +16,23 @@ const comment = (over: Partial<CommentOp>): CommentOp => ({
 });
 
 describe('buildAnnotationsPrompt', () => {
+  // A redaction is not something to act on, and must never reach an agent as if it were.
+  test('leaves redactions out entirely', () => {
+    const redact = {
+      id: 'r1',
+      tool: 'redact' as const,
+      color: '#111111',
+      lineWidth: 0,
+      startX: 0,
+      startY: 0,
+      endX: 10,
+      endY: 10,
+      ts: 1,
+    };
+    expect(buildAnnotationsPrompt({ ops: [redact] })).toBeNull();
+    expect(openAnnotationCount([redact, comment({ id: 'a' })])).toBe(1);
+  });
+
   test('drops settled threads and folds replies under their root', () => {
     const out = buildAnnotationsPrompt({
       url: 'https://x.test',

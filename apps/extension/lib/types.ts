@@ -12,6 +12,7 @@ export type {
   InspectOp,
   Mention,
   Point,
+  RedactOp,
   SelectionOp,
   SelectionRect,
   TextOp,

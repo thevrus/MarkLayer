@@ -1,3 +1,5 @@
+import { paintRedactions, shootRedacted } from './redact';
+
 /**
  * The screenshot every new comment carries: the page around its pin, as an ordinary
  * image attachment, so an integration or an agent sees what the pin points at without
@@ -39,15 +41,21 @@ export function pinCrop({ pin, viewport }: { pin: { x: number; y: number }; view
   };
 }
 
-/** Downscale, let `draw` mark the shot in crop CSS px × `perCssPx`, and re-encode as JPEG for the anonymous `/f`. */
+/**
+ * Downscale, let `draw` mark the shot in crop CSS px × `perCssPx`, paint `redactions`
+ * (in the crop's coordinates) over everything, and re-encode as JPEG for the anonymous
+ * `/f`. Required, not optional, so no shot path can reach an upload without deciding.
+ */
 export async function encodeShot({
   image,
   crop,
   draw,
+  redactions,
 }: {
   image: ImageBitmap;
   crop: Box;
   draw: (ctx: CanvasRenderingContext2D, perCssPx: number) => void;
+  redactions: readonly Box[];
 }): Promise<Blob | null> {
   const scale = Math.min(1, MAX_DIMENSION / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
@@ -57,7 +65,9 @@ export async function encodeShot({
   if (!ctx) return null;
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
-  draw(ctx, canvas.width / crop.width);
+  const perCssPx = canvas.width / crop.width;
+  draw(ctx, perCssPx);
+  paintRedactions({ ctx, boxes: redactions, crop, perCssPx });
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
 }
 
@@ -86,6 +96,7 @@ export function snapshotPin({
   pin,
   viewport,
   color,
+  redactions,
   upload,
   timeoutMs,
 }: {
@@ -95,6 +106,8 @@ export function snapshotPin({
   /** The visible area, in `pin`'s coordinates; only what the author could see is shot. */
   viewport: Box;
   color: string;
+  /** Redaction boxes in `pin`'s coordinates; a throw here drops the shot rather than uploading it bare. */
+  redactions: () => Box[];
   upload: (file: Blob) => Promise<string | null>;
   timeoutMs?: number;
 }): Promise<string | null> {
@@ -110,8 +123,8 @@ export function snapshotPin({
   };
   const run = async (): Promise<string | null> => {
     if (crop.width < 1 || crop.height < 1) return null;
-    const image = await shoot(crop);
-    const jpeg = await encodeShot({ image, crop, draw: drawPin });
+    const { image, boxes } = await shootRedacted({ shoot: () => shoot(crop), redactions });
+    const jpeg = await encodeShot({ image, crop, draw: drawPin, redactions: boxes });
     return jpeg ? upload(jpeg) : null;
   };
   return settleWithin({ run, timeoutMs });

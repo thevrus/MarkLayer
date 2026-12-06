@@ -4,10 +4,11 @@ import { createDraftStore } from '../../lib/drafts';
 import { initHost } from '../../lib/host';
 import { localIdentity } from '../../lib/identity-store';
 import { isToggleMessage } from '../../lib/messages';
-import { restoreDraft } from '../../lib/ops';
+import { provideRedactionBoxes, redacts, restoreDraft } from '../../lib/ops';
 import { mountOverlay, OVERLAY_TAG, overlayHost, pageHasMarkLayer } from '../../lib/overlay-mount';
 import { listenForPageErrors } from '../../lib/page-errors';
 import { presenceFx } from '../../lib/presence-fx';
+import { redactDocBox } from '../../lib/redact';
 import { visible } from '../../lib/ui-state';
 import './style.css';
 
@@ -30,6 +31,7 @@ export default defineContentScript({
       },
     });
 
+    provideRedactionBoxes(() => redacts.peek().map((op) => redactDocBox({ op })));
     visible.value = true;
     restoreDraft();
     listenForPageErrors();

@@ -10,6 +10,7 @@ import { pushOp, rootComments } from '../lib/ops';
 import { snapshotPin } from '../lib/pin-shot';
 import { MARKER_LAYER } from '../lib/popover';
 import { color } from '../lib/prefs';
+import { viewportRedactions } from '../lib/redact';
 import { scrollPageTo, toClient, toDoc } from '../lib/scroller';
 import { captureTarget, pickElementAtPoint } from '../lib/selector';
 import { fileUrl, transcribeFile, uploadFile } from '../lib/share';
@@ -56,6 +57,7 @@ export function CommentLayer() {
           pin: { x: e.clientX, y: e.clientY },
           viewport: { x: 0, y: 0, width: innerWidth, height: innerHeight },
           color: color.value,
+          redactions: viewportRedactions,
           upload: uploadFile,
         })
       : Promise.resolve(null);

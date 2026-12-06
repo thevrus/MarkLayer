@@ -385,6 +385,16 @@ describe('the REST save against a live room', () => {
     expect((await room.snapshot()).ops).toEqual([]);
   });
 
+  // An extension too old to parse a redaction publishes without it; the page would be uncovered for everyone.
+  test('a publish that omits a redaction keeps it, and tells no peer to remove it', async () => {
+    const redact: DrawOp = { ...op, id: 'r1', tool: 'redact', lineWidth: 0, ts: 1 };
+    const { db, room, human } = liveRoom({ ops: [op, redact] });
+    const res = await post({ room, db, body: { ops: [] } });
+    expect(res.status).toBe(200);
+    expect((await room.snapshot()).ops).toEqual([redact]);
+    expect(human.sent).toEqual([{ type: 'undo', opId: op.id }]);
+  });
+
   test('an expiry saved on a warm room is the one it reports', async () => {
     const { db, room } = liveRoom();
     await room.snapshot();

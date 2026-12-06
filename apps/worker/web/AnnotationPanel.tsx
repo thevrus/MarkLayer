@@ -20,7 +20,7 @@ import { fileUrl } from '@ext/lib/share';
 import { getCommentStatus, STATUS_LABELS } from '@ext/lib/status-ui';
 import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
-import type { CommentOp, CommentStatus, DeviceMode } from '@ext/lib/types';
+import type { CommentOp, CommentStatus, DeviceMode, DrawOp } from '@ext/lib/types';
 import { isUploadPath } from '@marklayer/brand/links';
 import { isClosed } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
@@ -50,11 +50,30 @@ import { buildExportData } from './export-data';
 import { IntroComposerSlot, IntroVideo, introComposerOpen, intros } from './IntroVideo';
 import { pageUrl } from './projects';
 import { ReviewSection } from './ReviewPanel';
+import { redactionBoxes } from './redactions';
 import { DEVICE_ICONS, DEVICE_LABELS, menuItem } from './shared';
 import { annotationPanelOpen, commentFilter, focusedAnnotationId, showAnnotationPanel } from './ui-state';
 import { setBoardOpen } from './viewer-actions';
-import { compactChrome, isReadonly, opMatchesDevice } from './viewer-state';
+import { compactChrome, deviceMode, isReadonly, opMatchesDevice } from './viewer-state';
 import { useViewerFrame } from './viewerFrame';
+import { placeInFrame } from './WebRedactLayer';
+
+/**
+ * This device's marks plus every redaction in the room, each fixed where it sits in
+ * this view. A redaction drawn on another device that cannot be placed throws, so
+ * the export fails rather than ships what it covers.
+ */
+function exportOps(doc: Document | null | undefined): DrawOp[] {
+  const place = placeInFrame(doc);
+  const device = deviceMode.peek();
+  return operations.value.flatMap((op): DrawOp[] => {
+    if (op.tool !== 'redact') return opMatchesDevice(op) ? [op] : [];
+    const [b] = redactionBoxes({ ops: [op], device, place });
+    if (!b) throw new Error('Redaction not placed');
+    const { target: _target, pdf: _pdf, ...rest } = op;
+    return [{ ...rest, startX: b.x, startY: b.y, endX: b.x + b.width, endY: b.y + b.height }];
+  });
+}
 
 /** One export at a time: a long PDF takes seconds, and a second click would race the first. */
 const fileExporting = signal(false);
@@ -416,8 +435,8 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
   const handleDownloadFile = async () => {
     if (fileExporting.peek()) return;
     fileExporting.value = true;
-    const ops = operations.value.filter(opMatchesDevice);
     try {
+      const ops = exportOps(frameRef.current?.contentDocument);
       const { exportAnnotatedFile } = await import('./doc-export');
       const { format } = await exportAnnotatedFile({ frame: frameRef.current, url: pageUrl.value, ops });
       capture('export_completed', { format, ops: ops.length });

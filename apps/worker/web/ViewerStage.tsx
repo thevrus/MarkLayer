@@ -1,5 +1,6 @@
 import { CommentPopover, CommentSheet } from '@ext/components/CommentPopover';
 import { PanLayer } from '@ext/components/PanLayer';
+import { redacts } from '@ext/lib/ops';
 import { snapshotPin } from '@ext/lib/pin-shot';
 import { color, lineWidth } from '@ext/lib/prefs';
 import { fileUrl, transcribeFile, uploadFile } from '@ext/lib/share';
@@ -28,6 +29,7 @@ import {
   wheelUnit,
 } from './iframeOverlay';
 import { annotationId, originalWidth, pageUrl, transcribeVideo, uploadVideo } from './projects';
+import { redactionBoxes } from './redactions';
 import { HOME_LINK_PROPS, Logo, TextInputOverlay } from './shared';
 import { annotationPanelOpen, commentPopover, selectionPopover, showAnnotationPanel, textInput } from './ui-state';
 import { DockedInfoPanel, InfoPanel } from './ViewerInfoPanel';
@@ -53,6 +55,7 @@ import { WebGuideLayer } from './WebGuideLayer';
 import { WebInspectorLayer } from './WebInspectorLayer';
 import { WebMeasureLayer } from './WebMeasureLayer';
 import { WebMultiInspectLayer } from './WebMultiInspectLayer';
+import { placeInFrame, WebRedactLayer, WebRedactShape } from './WebRedactLayer';
 import { WebSelectionHighlight } from './WebSelectionHighlight';
 import { WebSelectionPopover } from './WebSelectionPopover';
 
@@ -270,6 +273,11 @@ function AnchoredOps({ frameDoc }: { frameDoc: Document | null | undefined }) {
           <WebAreaShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
         ))}
       </div>
+      <div class="absolute inset-0 pointer-events-none overflow-hidden">
+        {redacts.value.map((op) => (
+          <WebRedactShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
+        ))}
+      </div>
     </>
   );
 }
@@ -289,6 +297,7 @@ function AuthoringLayers() {
       <WebMeasureLayer frameRef={frameRef} />
       <WebGuideLayer frameRef={frameRef} />
       <WebAreaLayer frameRef={frameRef} />
+      <WebRedactLayer frameRef={frameRef} />
       <WebMultiInspectLayer frameRef={frameRef} />
     </>
   );
@@ -416,6 +425,14 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
     pin: at,
     viewport: { x: 0, y: iframeScrollY.value, width, height: sameOriginWindow(frame)?.innerHeight ?? 0 },
     color: color.value,
+    // The crop is in the frame's document px, as the stored boxes are.
+    redactions: () => {
+      return redactionBoxes({
+        ops: redacts.peek(),
+        device: deviceMode.peek(),
+        place: placeInFrame(frame?.contentDocument),
+      });
+    },
     upload: uploadFile,
   });
 }

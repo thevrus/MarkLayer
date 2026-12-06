@@ -24,6 +24,7 @@ import { MeasureLayer } from './MeasureLayer';
 import { MultiInspectLayer } from './MultiInspectLayer';
 import { PanLayer } from './PanLayer';
 import { QuickGrabLayer } from './QuickGrabLayer';
+import { RedactLayer } from './RedactLayer';
 import { SelectionLayer } from './SelectionLayer';
 import { ShareDialog } from './ShareDialog';
 import { TextLayer } from './TextLayer';
@@ -162,6 +163,7 @@ export function App() {
         <AreaLayer />
         <InspectorMarkerLayer />
       </div>
+      <RedactLayer />
       <InspectorLayer />
       <MultiInspectLayer />
       <MeasureLayer />

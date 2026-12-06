@@ -1,6 +1,6 @@
 import { hexToRgba, inView, opBounds, renderOp } from '@ext/lib/renderer';
 import type { AreaOp, CommentOp, DrawOp, SelectionOp } from '@ext/lib/types';
-import { canReply, type PageAnchor } from '@marklayer/types/ops';
+import { canReply, type PageAnchor, REDACT_FILL } from '@marklayer/types/ops';
 import { fromPageFraction } from './docAnchor';
 
 /** A page's box in the framed document's coordinates, the space every mark is stored in. */
@@ -84,14 +84,18 @@ export function paintPageMarks({
   ops,
   pages,
 }: {
-  target: HTMLCanvasElement;
+  target: { width: number; height: number; getContext(id: '2d'): CanvasRenderingContext2D | null };
   page: number;
   ops: DrawOp[];
   pages: Map<number, PageBox>;
 }) {
   const box = pages.get(page);
   const c = target.getContext('2d');
-  if (!box || !c) return;
+  if (!box || !c) {
+    // Skipping a page is harmless for a note, not for a redaction: the page would ship bare.
+    if (ops.some((op) => op.tool === 'redact')) throw new Error('Cannot paint redactions on this page');
+    return;
+  }
   const out = { width: target.width, height: target.height };
   const { a, d, e, f } = pageTransform({ box, out });
 
@@ -113,6 +117,21 @@ export function paintPageMarks({
     c.drawImage(ink, 0, 0);
   }
   ink.width = 0;
+
+  // Over the ink and the page both: nothing exported may show what a redaction covers.
+  c.save();
+  c.setTransform(a, 0, 0, d, e, f);
+  c.fillStyle = REDACT_FILL;
+  for (const op of ops) {
+    if (op.tool !== 'redact') continue;
+    c.fillRect(
+      Math.min(op.startX, op.endX),
+      Math.min(op.startY, op.endY),
+      Math.abs(op.endX - op.startX),
+      Math.abs(op.endY - op.startY),
+    );
+  }
+  c.restore();
 
   c.save();
   c.setTransform(a, 0, 0, d, e, f);

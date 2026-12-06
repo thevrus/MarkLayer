@@ -41,6 +41,7 @@ const TOOL_NOUNS: Record<TallyTool, string> = {
   comment: 'comment',
   selection: 'selection',
   area: 'area',
+  redact: 'redaction',
   inspect: 'inspected element',
   guide: 'guide',
   intro: 'intro video',

@@ -6,6 +6,7 @@ import {
   commentMetaSchema,
   commentOpSchema,
   type DrawOp,
+  drawOpSchema,
   groupReactions,
   indexOps,
   inspectOpSchema,
@@ -20,9 +21,12 @@ import {
   opAnchor,
   parseOps,
   type QuestionOp,
+  type RedactOp,
   rectOpSchema,
   resolveOpStatus,
+  scrubUnderRedactions,
   selectionOpSchema,
+  storedRedactionBox,
   type TargetElement,
   tallyQuestion,
   targetElementSchema,
@@ -30,7 +34,7 @@ import {
   translateOp,
 } from './ops';
 import { MAX_PAGE_ERROR_TEXT, MAX_PAGE_ERRORS } from './relay';
-import { clientMsgSchema } from './wire';
+import { clientMsgSchema, serverMsgSchema } from './wire';
 
 const comment: CommentOp = {
   id: 'op1',
@@ -303,6 +307,26 @@ describe('parseOps', () => {
     const stored = [comment, intro, { ...intro, id: 'i2', video: '../etc/passwd' }, { ...comment, tool: 'hologram' }];
     expect(parseOps(stored).map((op) => op.id)).toEqual(['op1', 'i1']);
   });
+
+  // A redaction dropped on the way through a room would leave whatever it covered on every screen.
+  test('a redaction survives the stored room and a socket broadcast intact', () => {
+    const redact = {
+      id: 'r1',
+      tool: 'redact',
+      color: '#111111',
+      lineWidth: 0,
+      startX: 10,
+      startY: 20,
+      endX: 110,
+      endY: 60,
+      ts: 1,
+      target: { selector: '#card', tag: 'div', markdown: '', offsetX: 0, offsetY: 0 },
+    };
+    const wire = JSON.parse(JSON.stringify([redact]));
+    expect(parseOps(wire)).toEqual(wire);
+    expect(serverMsgSchema.safeParse({ type: 'op', op: redact }).success).toBe(true);
+    expect(parseOps([{ ...redact, endX: undefined }])).toEqual([]);
+  });
 });
 
 describe('inspect styleEdits', () => {
@@ -475,5 +499,68 @@ describe('authorship on every op', () => {
       author: 'Ada',
     });
     expect(parsed.authorId).toBe('u1');
+  });
+});
+
+describe('scrubUnderRedactions', () => {
+  const redaction: RedactOp = {
+    id: 'r1',
+    tool: 'redact',
+    color: '#111111',
+    lineWidth: 0,
+    startX: 100,
+    startY: 100,
+    endX: 300,
+    endY: 200,
+    ts: 1,
+  };
+  const secret = 'card 4242 4242 4242 4242';
+  const target: TargetElement = {
+    selector: '#card',
+    tag: 'div',
+    markdown: `## div\n\n${secret}`,
+    text: secret,
+    visibleText: secret,
+    rect: { x: 120, y: 120, width: 100, height: 40 },
+    offsetX: 0,
+    offsetY: 0,
+  };
+
+  // Room JSON is served to anyone with the link and to agents: a comment on a redacted card must not carry the card.
+  test('a comment pinned under a redaction keeps its place but none of the page text', () => {
+    const op = { ...comment, x: 150, y: 150, target };
+    const out = JSON.stringify(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] }));
+    expect(out).not.toContain('4242');
+    expect(out).toContain('#card');
+  });
+
+  test('a selection of redacted text loses the quote, an inspect its snapshot', () => {
+    const selection = {
+      ...comment,
+      tool: 'selection' as const,
+      text: secret,
+      rects: [{ x: 110, y: 110, width: 50, height: 10 }],
+    };
+    const parsed = drawOpSchema.parse(selection);
+    expect(JSON.stringify(scrubUnderRedactions({ op: parsed, boxes: [storedRedactionBox(redaction)] }))).not.toContain(
+      '4242',
+    );
+    const inspect = drawOpSchema.parse({
+      ...comment,
+      tool: 'inspect',
+      selector: '#card',
+      tag: 'div',
+      markdown: secret,
+      rect: { x: 0, y: 0, width: 400, height: 400 },
+      details: { visibleText: secret },
+    });
+    expect(JSON.stringify(scrubUnderRedactions({ op: inspect, boxes: [storedRedactionBox(redaction)] }))).not.toContain(
+      '4242',
+    );
+  });
+
+  test('leaves an annotation nowhere near a redaction untouched', () => {
+    const op = { ...comment, x: 900, y: 900, target: { ...target, rect: { x: 900, y: 900, width: 10, height: 10 } } };
+    expect(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] })).toBe(op);
   });
 });

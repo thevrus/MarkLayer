@@ -481,6 +481,53 @@ export const areaOpSchema = z.object({
 });
 export type AreaOp = z.infer<typeof areaOpSchema>;
 
+/**
+ * An opaque box over page content the room must not see: customer data in a
+ * screenshot, a token on screen. Drawn and anchored like an area but owns no
+ * thread, and every image the product captures paints it in (`paintRedactions`).
+ * Its own tool, not a flag on `area`: a client that predates it drops the op
+ * rather than drawing a translucent area. Which also means a client that old
+ * neither shows it nor paints it into its own shots.
+ *
+ * Annotations made on or around it after it exists store no page content
+ * (`scrubUnderRedactions`); ones captured before it was drawn are not rewritten,
+ * and agent-created ones (built server-side) are not scrubbed: MarkLayer captured
+ * no page content for them in the first place.
+ */
+export const redactOpSchema = z.object({
+  ...baseOp,
+  ...anchorable,
+  tool: z.literal('redact'),
+  /** The bottom-right corner's page anchor beside `pdf`'s top-left, so a document box is placed by both. */
+  pdfEnd: z.optional(pageAnchorSchema),
+  startX: z.number(),
+  startY: z.number(),
+  endX: z.number(),
+  endY: z.number(),
+  ts: z.number(),
+});
+export type RedactOp = z.infer<typeof redactOpSchema>;
+
+/**
+ * The element anchor a redaction-covered op may store: only what positions it. The
+ * text, markup and attributes a capture records are the very content being hidden.
+ */
+export function redactTarget(t: TargetElement | undefined): TargetElement | undefined {
+  if (!t) return undefined;
+  return { selector: t.selector, tag: t.tag, markdown: '', rect: t.rect, offsetX: t.offsetX, offsetY: t.offsetY };
+}
+
+/** A redaction's stored box, in the document px of the layout it was drawn on. */
+export const storedRedactionBox = (r: RedactOp): SelectionRect => ({
+  x: Math.min(r.startX, r.endX),
+  y: Math.min(r.startY, r.endY),
+  width: Math.abs(r.endX - r.startX),
+  height: Math.abs(r.endY - r.startY),
+});
+
+/** One fill for every surface that paints a redaction, live or captured, so none can drift translucent. */
+export const REDACT_FILL = '#111111';
+
 export const MAX_STYLE_EDITS = 40;
 export const MAX_STYLE_PROPERTY = 64;
 export const MAX_STYLE_VALUE = 200;
@@ -613,6 +660,7 @@ export const drawOpSchema = z.discriminatedUnion('tool', [
   textOpSchema,
   selectionOpSchema,
   areaOpSchema,
+  redactOpSchema,
   inspectOpSchema,
   guideOpSchema,
   introOpSchema,
@@ -675,14 +723,14 @@ export const orderedSteps = (ops: readonly DrawOp[]): StepOp[] =>
   ops.filter((op): op is StepOp => op.tool === 'step').sort((a, b) => a.order - b.order);
 
 /**
- * Ops that bind to a page element (comment/selection/area — reprojected whole)
+ * Ops that bind to a page element (comment/selection/area/redact — reprojected whole)
  * vs. canvas marks (pen/line/circle/etc.) that stay in document coordinates
  * because anchoring just their origin would tear the shape off its own
  * geometry on reflow — a stroke is a gesture, not a region. Checked on `tool`
  * rather than `'target' in op` since `target` is optional and a freshly drawn
  * op has no such key yet.
  */
-const ANCHORABLE_TOOLS = ['comment', 'selection', 'area'] as const satisfies readonly OpTool[];
+const ANCHORABLE_TOOLS = ['comment', 'selection', 'area', 'redact'] as const satisfies readonly OpTool[];
 export type AnchorableOp = Extract<DrawOp, { tool: (typeof ANCHORABLE_TOOLS)[number] }>;
 export const isAnchorableOp = (op: DrawOp): op is AnchorableOp => isIn(ANCHORABLE_TOOLS, op.tool);
 
@@ -727,6 +775,7 @@ export function translateOp({ op, dx, dy }: { op: DrawOp; dx: number; dy: number
     case 'rectangle':
     case 'line':
     case 'area':
+    case 'redact':
       return { ...op, ...shiftBox(op) };
     case 'circle':
       return { ...op, centerX: op.centerX + dx, centerY: op.centerY + dy };
@@ -879,4 +928,49 @@ export function applyOpPatch({ op, patch }: { op: unknown; patch: object }): Dra
   if (typeof op !== 'object' || op === null) return null;
   const merged = drawOpSchema.safeParse({ ...op, ...patch });
   return merged.success ? merged.data : null;
+}
+
+const overlaps = (a: SelectionRect, b: SelectionRect) =>
+  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** Where on the page an op reads its content from, in document px. */
+function contentRects(op: DrawOp): SelectionRect[] {
+  const rects: SelectionRect[] = [];
+  if ('target' in op && op.target?.rect) rects.push(op.target.rect);
+  switch (op.tool) {
+    case 'comment':
+      rects.push({ x: op.x, y: op.y, width: 0, height: 0 });
+      break;
+    case 'area':
+      rects.push({
+        x: Math.min(op.startX, op.endX),
+        y: Math.min(op.startY, op.endY),
+        width: Math.abs(op.endX - op.startX),
+        height: Math.abs(op.endY - op.startY),
+      });
+      break;
+    case 'selection':
+      rects.push(...op.rects);
+      break;
+    case 'inspect':
+      rects.push(op.rect);
+      break;
+  }
+  return rects;
+}
+
+/**
+ * `op` with the page content it captured dropped when any of it sits under a
+ * redaction: the anchor keeps only its position, an inspect loses its snapshot and
+ * a selection its quoted text. `boxes` should hold each redaction both where it was
+ * stored and where it sits now: a box that followed its element through a reflow, or
+ * one drawn on another layout, overlaps the new op only at its live place.
+ */
+export function scrubUnderRedactions({ op, boxes }: { op: DrawOp; boxes: readonly SelectionRect[] }): DrawOp {
+  if (op.tool === 'redact' || !boxes.length) return op;
+  if (!contentRects(op).some((a) => boxes.some((b) => overlaps(a, b)))) return op;
+  const scrubbed = 'target' in op && op.target ? { ...op, target: redactTarget(op.target) } : op;
+  if (scrubbed.tool === 'inspect') return { ...scrubbed, markdown: '', details: undefined };
+  if (scrubbed.tool === 'selection') return { ...scrubbed, text: '' };
+  return scrubbed;
 }

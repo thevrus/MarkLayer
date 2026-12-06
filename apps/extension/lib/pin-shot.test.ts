@@ -22,7 +22,7 @@ describe('pinCrop', () => {
 
 // The composer holds Post while this is pending, so it must always settle, and never throw.
 describe('snapshotPin', () => {
-  const base = { pin: { x: 10, y: 1010 }, viewport, color: '#f43f5e' };
+  const base = { pin: { x: 10, y: 1010 }, viewport, color: '#f43f5e', redactions: () => [] };
 
   test('settles to no screenshot when the capture fails, uploading nothing', async () => {
     const upload = mock(async () => 'id');

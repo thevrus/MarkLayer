@@ -34,6 +34,8 @@ const TOOL_TALLY: Record<DrawOp['tool'], keyof OpTally | 'none'> = {
   selection: 'notes',
   inspect: 'notes',
   eraser: 'none',
+  // Counting hidden content would announce on a public card that something was hidden.
+  redact: 'none',
   guide: 'none',
   intro: 'none',
   // A poll and the agent's checklist are about the review, not marks on the page.

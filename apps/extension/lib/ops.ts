@@ -5,6 +5,8 @@ import {
   isReviewOp,
   isSettled,
   resolveOpStatus,
+  scrubUnderRedactions,
+  storedRedactionBox,
   toggleReaction,
   translateOp,
 } from '@marklayer/types/ops';
@@ -30,7 +32,9 @@ import type {
   DrawOp,
   InspectOp,
   Mention,
+  RedactOp,
   SelectionOp,
+  SelectionRect,
 } from './types';
 
 let drafts: DraftStore | null = null;
@@ -159,6 +163,7 @@ export const comments = computed(() => _opIndex.value.allComments);
 export const selections = computed(() => _opIndex.value.allSelections);
 export const areas = computed(() => _opIndex.value.allAreas);
 export const inspects = computed(() => _opIndex.value.allInspects);
+export const redacts = computed(() => operations.value.filter((op): op is RedactOp => op.tool === 'redact'));
 export const rootComments = computed(() => _opIndex.value.roots);
 
 export function getReplies(parentId: string): CommentOp[] {
@@ -177,8 +182,39 @@ export function pushOp(op: DrawOp): 'held' | 'sent' | 'refused' {
   return 'sent';
 }
 
-/** Every op this person authors carries who: ⌘Z and a rename both find their work by `authorId`. */
-const signedOp = (op: DrawOp): DrawOp => (isSigned(op) ? op : { ...op, ...signedBy() });
+let placeRedactions: (() => SelectionRect[]) | null = null;
+
+/** The host's live placement of the room's redactions, in document px; returns its removal. */
+export function provideRedactionBoxes(place: () => SelectionRect[]): () => void {
+  placeRedactions = place;
+  return () => {
+    if (placeRedactions === place) placeRedactions = null;
+  };
+}
+
+/** A box over any page, for when the live placement fails: scrub rather than guess. */
+const EVERYWHERE: SelectionRect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
+
+/** Stored and live boxes both, so a redaction that moved with its element still scrubs. */
+function redactionBoxesNow(): SelectionRect[] {
+  const stored = redacts.peek().map(storedRedactionBox);
+  if (!stored.length) return stored;
+  try {
+    return [...stored, ...(placeRedactions?.() ?? [])];
+  } catch {
+    return [EVERYWHERE];
+  }
+}
+
+/**
+ * Every op this person authors carries who: ⌘Z and a rename both find their work by
+ * `authorId`. And none carries page content from under a redaction: this is the one
+ * door both hosts' new ops pass through.
+ */
+const signedOp = (raw: DrawOp): DrawOp => {
+  const op = scrubUnderRedactions({ op: raw, boxes: redactionBoxesNow() });
+  return isSigned(op) ? op : { ...op, ...signedBy() };
+};
 
 /** When each op landed on the shared batch clock, so ⌘Z can tell a held note from a newer stroke. */
 const committedAt = new Map<string, number>();
