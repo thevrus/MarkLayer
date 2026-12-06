@@ -29,8 +29,10 @@ export function stepHover({ el, stack, dir }: HoverWalk & { dir: 'up' | 'down' }
   return child ? { el: child, stack } : null;
 }
 
-/** Trackpads fire a wheel event per frame; one step per burst keeps the walk controllable. */
-const WHEEL_STEP_MS = 90;
+/** A burst ends once the wheel is quiet this long; a flick and its momentum tail are one burst, one step. */
+const WHEEL_STEP_MS = 60;
+
+type WheelLike = Pick<WheelEvent, 'altKey' | 'deltaY' | 'timeStamp' | 'preventDefault' | 'stopPropagation'>;
 
 /**
  * Alt+wheel handler: up widens, down narrows. Claims the wheel (no page scroll) only
@@ -42,14 +44,15 @@ export function altWheelWalker({
 }: {
   active: () => boolean;
   step: (dir: 'up' | 'down') => void;
-}): (e: WheelEvent) => void {
+}): (e: WheelLike) => void {
   let last = Number.NEGATIVE_INFINITY;
   return (e) => {
     if (!e.altKey || e.deltaY === 0 || !active()) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.timeStamp - last < WHEEL_STEP_MS) return;
+    const gap = e.timeStamp - last;
     last = e.timeStamp;
+    if (gap < WHEEL_STEP_MS) return;
     step(e.deltaY < 0 ? 'up' : 'down');
   };
 }

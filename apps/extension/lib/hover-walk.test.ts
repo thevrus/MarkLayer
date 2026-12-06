@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { stepHover } from './hover-walk';
+import { altWheelWalker, stepHover } from './hover-walk';
 
 // happy-dom lays nothing out, so each element's box is stubbed.
 function box(el: Element, w: number) {
@@ -46,4 +46,40 @@ test('stepping down with an empty stack falls back to the first child', () => {
   const { cell, leaf } = build();
   expect(stepHover({ el: cell, stack: [], dir: 'down' })?.el).toBe(leaf);
   expect(stepHover({ el: leaf, stack: [], dir: 'down' })).toBeNull();
+});
+
+function wheel({
+  altKey = true,
+  deltaY = -1,
+  timeStamp = 0,
+}: {
+  altKey?: boolean;
+  deltaY?: number;
+  timeStamp?: number;
+}) {
+  const calls = { prevented: 0 };
+  const e = { altKey, deltaY, timeStamp, preventDefault: () => calls.prevented++, stopPropagation: () => {} };
+  return { e, calls };
+}
+
+test('Alt+wheel claims the wheel only while active and steps once per burst', () => {
+  const steps: string[] = [];
+  let on = true;
+  const walk = altWheelWalker({ active: () => on, step: (d) => steps.push(d) });
+
+  const plain = wheel({ altKey: false });
+  walk(plain.e);
+  on = false;
+  const idle = wheel({});
+  walk(idle.e);
+  on = true;
+  expect([plain.calls.prevented, idle.calls.prevented, steps.length]).toEqual([0, 0, 0]);
+
+  walk(wheel({ timeStamp: 1000 }).e);
+  expect(steps).toEqual(['up']);
+  // A flick and its momentum tail: every event lands within the gap of the one before.
+  for (let t = 1016; t <= 1400; t += 16) walk(wheel({ timeStamp: t }).e);
+  expect(steps).toEqual(['up']);
+  walk(wheel({ deltaY: 1, timeStamp: 1600 }).e);
+  expect(steps).toEqual(['up', 'down']);
 });

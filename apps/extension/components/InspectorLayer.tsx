@@ -708,6 +708,7 @@ export function InspectorLayer() {
       const el = e.target instanceof Element ? e.target : null;
       if (isExtensionElement(el)) {
         hover.value = null;
+        origin.current = null;
         return;
       }
       if (!el || el === origin.current) return;
