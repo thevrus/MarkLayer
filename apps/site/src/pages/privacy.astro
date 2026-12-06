@@ -37,13 +37,13 @@ const description =
       <p>MarkLayer requires no account, email, or sign-up.</p>
       <p>
         An account is optional. If you sign in, we store your email address and a digest of your session cookie. If you
-        invite someone by email from the share dialog, we store that address, and it is kept. If a link has a password,
+        invite someone by email from the share dialog, we store that address. It is not deleted when the link is. If a link has a password,
         wrong guesses are counted against a SHA-256 digest of the guesser's IP address.
       </p>
       <p>
         When you use the annotation tools, a randomly generated display name and cursor color are stored in your browser's
-        local storage. These are never sent to our servers except as part of real-time collaboration sessions you
-        initiate.
+        local storage. They are sent to our server, and stored with each annotation you make, once you share or join a
+        room.
       </p>
 
       <h2>Annotation data</h2>
@@ -65,14 +65,13 @@ const description =
       <p>
         The MarkLayer web app uses <a href="https://posthog.com">PostHog</a> to count page views and a small number of
         aggregate product events, such as how many annotations a session produced and which tools were used. Our
-        marketing pages (comparisons, use cases, pricing) ship no JavaScript at all and are not tracked.
+        marketing pages (comparisons, use cases, pricing) load no analytics and are not tracked.
       </p>
-      <p>We deliberately collect as little as possible, because you point MarkLayer at pages we have no business seeing:</p>
+      <p>We collect as little as possible, because you point MarkLayer at pages we have no business seeing:</p>
       <ul>
         <li>
           Session replay records only MarkLayer's own interface, to help us fix bugs. The page you annotate is blocked
-          from recording and appears as an empty box, and anything you type is masked. No heatmaps, no autocapture of
-          clicks or keystrokes.
+          from recording and appears as an empty box, and anything you type is masked.
         </li>
         <li>
           No URLs of the pages you annotate, no share-link IDs, and no page content. Diagnostic events record a reason
@@ -80,14 +79,14 @@ const description =
           domain, such as <code>example.com</code>.
         </li>
         <li>
-          Analytics set no cookies and build no user profiles. Events are counters, so there is no per-person record to
-          build or hand over. Signing in to an account sets a 30-day session cookie, which is not used for analytics.
+          Analytics store an anonymous id in your browser and create no person profiles. Events and replays are tied to
+          that anonymous session, not to an identity. Signing in to an account sets a 30-day session cookie, which is not used for analytics.
         </li>
         <li>
           Analytics requests pass through a relay on our own domain, which forwards your IP address to PostHog for
           location. Whether PostHog then stores the address depends on its project setting.
         </li>
-        <li>The browser extension collects no analytics whatsoever.</li>
+        <li>The browser extension collects no analytics.</li>
       </ul>
       <p>
         We honour <a href="https://en.wikipedia.org/wiki/Do_Not_Track">Do Not Track</a>. To opt out regardless, run{' '}
