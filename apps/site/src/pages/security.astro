@@ -1,0 +1,463 @@
+---
+import { RETENTION_DAYS, SECURITY_CONTACT } from '@marklayer/brand';
+import dates from '../data/page-dates.json';
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import { articleSchema } from '../lib/schema';
+import { REPO_URL } from '../lib/site';
+
+const { published, modified } = dates.security;
+
+const path = '/security';
+const title = 'Security: What MarkLayer Can and Cannot Access';
+const description =
+  'Every permission the MarkLayer extension requests, what leaves your browser and when, where it is stored, how long it is kept, and what a share link exposes.';
+const h1 = 'What MarkLayer can and cannot access';
+
+/** A file in the public repo, so a reader can check a statement against the code it describes. */
+const src = (file: string) => `${REPO_URL}/blob/main/${file}`;
+
+/**
+ * Each row was read off the manifest `wxt build` generates and the code that uses
+ * the permission. Change one when `apps/extension/wxt.config.ts` or
+ * `entrypoints/background.ts` changes, and move the reconciled date with it.
+ */
+const PERMISSIONS = [
+  {
+    name: 'activeTab',
+    enables:
+      'Access to the one tab where you clicked the toolbar icon or chose "Annotate this page". The extension uses it to put its overlay on that page and to take the screenshot that goes with a comment, an area note or a copied element.',
+    limits:
+      'No access to any tab you have not clicked on. The grant belongs to that tab, and the extension holds no site permissions of its own to fall back on.',
+  },
+  {
+    name: 'scripting',
+    enables:
+      'Injects three things into that tab: the overlay script, a function that reads the React, Vue or Svelte component name of an element you inspect, and a function that keeps the page\'s last 10 error messages so a comment can include them.',
+    limits:
+      'It injects only files and functions shipped inside the extension package. Nothing it runs is downloaded from a server.',
+  },
+  {
+    name: 'contextMenus',
+    enables: 'Adds one right-click item, "Annotate this page". Choosing it does the same thing as clicking the icon.',
+    limits: 'It adds a menu entry and nothing else. It gives no access to a page by itself.',
+  },
+  {
+    name: 'Host permissions',
+    enables: 'None requested.',
+    limits: 'The extension cannot read or change any site in the background.',
+  },
+  {
+    name: 'Content scripts',
+    enables: 'None declared in the manifest. The overlay script is injected by your click, never by a URL pattern.',
+    limits: 'Nothing runs when you simply open or browse a page.',
+  },
+  {
+    name: 'web_accessible_resources',
+    enables:
+      'One file, the overlay stylesheet (content-scripts/content.css), is loadable from any page so the overlay can style itself in the tab you activated.',
+    limits: 'It exposes a stylesheet. No script and no data.',
+  },
+  {
+    name: 'Optional permissions',
+    enables: 'None declared.',
+    limits: 'There is nothing further for the extension to ask you for later.',
+  },
+];
+
+/** What is stored, where, and what removes it. Sources are cited beside the table. */
+const DATA = [
+  {
+    what: 'Drawings, comments, replies, the page address and viewport width',
+    where:
+      'One row per share link in Cloudflare D1, as readable JSON. While people are connected, the room\'s Durable Object holds the same annotations in memory and writes them back to D1.',
+    until: `${RETENTION_DAYS} days after the link was last accessed, or its expiry date if it has one.`,
+  },
+  {
+    what: 'Screenshots, attached images, voice notes, video notes, uploaded PDFs and pages',
+    where:
+      'Cloudflare R2, under a random file id. D1 keeps the file\'s size, its timestamps and, for a recording, its transcript.',
+    until: `${RETENTION_DAYS} days after the file was last read, unless a claimed link still refers to it.`,
+  },
+  {
+    what: 'The preview card a chat app shows for a share link',
+    where:
+      'Cloudflare R2. The card shows the annotated page\'s domain, its favicon and how many annotations there are. It never draws the annotations.',
+    until: 'Deleted with the link.',
+  },
+  {
+    what: 'Live presence: names, colours, cursors',
+    where: 'The room\'s Durable Object, in memory, while the sockets are open.',
+    until: 'Not written to the database.',
+  },
+  {
+    what: 'An optional account',
+    where:
+      'D1: your email address, and a SHA-256 digest of your session cookie. The cookie is HTTP-only and lasts 30 days.',
+    until: 'Expired sessions and sign-in links are removed by the daily job. The account row is kept.',
+  },
+  {
+    what: 'Email addresses you invite from the share dialog',
+    where: 'D1, beside the id of the link you sent.',
+    until: 'Kept. The daily job does not remove them.',
+  },
+  {
+    what: 'A link password, if the owner sets one',
+    where:
+      'D1, as a salted PBKDF2-SHA256 record, never the password. Wrong guesses are counted against a SHA-256 digest of the guesser\'s IP address.',
+    until: 'Deleted with the link.',
+  },
+  {
+    what: 'Integration settings (Slack, Jira, Linear, webhooks and others)',
+    where:
+      'D1, on the link\'s row. A Slack app token is stored as AES-GCM ciphertext. Once a destination is connected, new annotations are sent to that service.',
+    until: 'Deleted with the link.',
+  },
+];
+---
+
+<ArticleLayout
+  title={title}
+  description={description}
+  path={path}
+  h1={h1}
+  breadcrumbs={[{ name: 'MarkLayer', path: '/' }, { name: 'Security' }]}
+  modified={modified}
+  schema={[articleSchema({ h1, description, path, published, modified })]}
+>
+  <Fragment slot="byline">
+    Reconciled against the extension source on 6 December 2026, at extension version 0.11.0.
+  </Fragment>
+  <Fragment slot="intro">
+    The MarkLayer extension asks for three permissions and cannot touch a page until you click it. This page lists what
+    each permission does, what leaves your browser and when, where it is stored, and what a share link exposes. Every
+    statement here was checked against the code, which is public, and each section links the files it was checked
+    against.
+  </Fragment>
+
+  <h2>The short version</h2>
+  <ol>
+    <li>
+      The extension requests <code>activeTab</code>, <code>scripting</code> and <code>contextMenus</code>. It has no
+      site permissions, so it does nothing on a page until you click its icon on that tab.
+    </li>
+    <li>
+      Drawings stay in your browser until you open the Share dialog. Comments are the exception: placing one uploads a
+      screenshot of the page around it straight away.
+    </li>
+    <li>
+      A share link is the access token. Anyone who has it can open the room, and by default can add to it.
+    </li>
+    <li>
+      A link nobody has claimed is deleted {RETENTION_DAYS} days after it was last accessed.
+    </li>
+    <li>There has been no third-party security audit. Annotations are not end-to-end encrypted.</li>
+  </ol>
+
+  <h2>Every permission, and why it is there</h2>
+  <p>
+    This is the whole manifest. The Chrome build is Manifest V3 and the Firefox build is Manifest V2, with the same three
+    permissions in both.
+  </p>
+  <div class="ml-scroll-x ml-scroll-wide">
+    <table>
+      <caption>MarkLayer extension permissions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Permission</th>
+          <th scope="col">What it enables</th>
+          <th scope="col">What it does not allow</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          PERMISSIONS.map((p) => (
+            <tr>
+              <th scope="row">{p.name.includes(' ') ? p.name : <code>{p.name}</code>}</th>
+              <td>{p.enables}</td>
+              <td>{p.limits}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The manifest does not request <code>tabs</code>, <code>storage</code>, <code>cookies</code>, <code>history</code>,{' '}
+    <code>webRequest</code>, <code>downloads</code>, <code>bookmarks</code> or <code>tabCapture</code>.
+  </p>
+  <p>
+    Source: <a href={src('apps/extension/wxt.config.ts')}>wxt.config.ts</a>,{' '}
+    <a href={src('apps/extension/entrypoints/background.ts')}>background.ts</a>,{' '}
+    <a href={src('apps/extension/entrypoints/content/index.tsx')}>content/index.tsx</a>.
+  </p>
+
+  <h2>What the extension reads on a tab you activate</h2>
+  <p>Once you click, the overlay can see the page it sits on. This is what it reads, and why.</p>
+  <ul>
+    <li>
+      <strong>The element you point at.</strong> A comment, an area note, a text selection or an inspected element
+      records that element's CSS selector, tag, text, a short Markdown summary and its component name when the page
+      exposes one. That is what lets the mark find the element again and tells a coding agent what you meant.
+    </li>
+    <li>
+      <strong>A screenshot of the visible tab.</strong> Taken when you place a comment, save an area note or copy an
+      element, then cropped to that region inside the extension. A comment's crop is at most 800 by 500 CSS pixels
+      around the pin.
+    </li>
+    <li>
+      <strong>Recent page errors.</strong> The last 10 uncaught errors and <code>console.error</code> messages, each cut
+      to 300 characters, with the query string removed from script addresses. They are attached to a comment you post.
+    </li>
+    <li>
+      <strong>Page details on a comment.</strong> The page address including its query string, the viewport size, and
+      the browser and operating system names.
+    </li>
+    <li>
+      <strong>Microphone, camera or screen.</strong> Only when you record a voice or video note, and only after the
+      browser's own prompt.
+    </li>
+  </ul>
+  <p>
+    The extension has no <code>storage</code> permission. Your display name, cursor colour, a random client id and your
+    toolbar preferences are kept in the localStorage of the site you are on, and unsaved drawings in that site's
+    IndexedDB under <code>marklayer-drafts</code>. The site's own scripts can read both.
+  </p>
+  <p>
+    Source: <a href={src('apps/extension/lib/selector.ts')}>selector.ts</a>,{' '}
+    <a href={src('apps/extension/lib/pin-shot.ts')}>pin-shot.ts</a>,{' '}
+    <a href={src('apps/extension/lib/page-errors.ts')}>page-errors.ts</a>,{' '}
+    <a href={src('apps/extension/lib/comment-meta.ts')}>comment-meta.ts</a>,{' '}
+    <a href={src('apps/extension/lib/identity-store.ts')}>identity-store.ts</a>,{' '}
+    <a href={src('apps/extension/lib/drafts.ts')}>drafts.ts</a>.
+  </p>
+
+  <h2>What leaves your browser, and when</h2>
+  <p>
+    The only server the extension contacts is marklayer.app. Activating it and drawing with it send nothing. These
+    actions do:
+  </p>
+  <ul>
+    <li>
+      <strong>Opening the Share dialog.</strong> Your annotations, the page address without its fragment and your
+      viewport width are saved to the share link, and a WebSocket opens to that room. The socket carries your display
+      name, colour and client id.
+    </li>
+    <li>
+      <strong>Joining someone else's room.</strong> The same connection, to their link.
+    </li>
+    <li>
+      <strong>Clicking to place a comment.</strong> The screenshot around the pin is uploaded at the click, before you
+      press Post. If you cancel the comment, the upload has already happened. It is then an unreferenced file and is
+      removed by the retention job.
+    </li>
+    <li>
+      <strong>Saving an area note.</strong> A screenshot of the area is uploaded after the note is saved.
+    </li>
+    <li>
+      <strong>Attaching an image, a voice note or a video note.</strong> The file is uploaded. A recording's audio can
+      be transcribed, which runs the Whisper model on Cloudflare Workers AI and stores the text.
+    </li>
+  </ul>
+  <p>
+    Dictation in the comment box is different. It uses your browser's built-in speech recognizer and never reaches our
+    servers. What the browser does with that audio is up to the browser.
+  </p>
+  <p>
+    The extension sends no analytics. Its tracking hook has no transport, so every call to it is a no-op there.
+  </p>
+  <p>
+    Source: <a href={src('apps/extension/components/ShareDialog.tsx')}>ShareDialog.tsx</a>,{' '}
+    <a href={src('apps/extension/lib/share.ts')}>share.ts</a>,{' '}
+    <a href={src('apps/extension/lib/realtime.ts')}>realtime.ts</a>,{' '}
+    <a href={src('apps/extension/components/CommentLayer.tsx')}>CommentLayer.tsx</a>,{' '}
+    <a href={src('apps/extension/lib/analytics.ts')}>analytics.ts</a>.
+  </p>
+
+  <h2>Where each kind of data lives</h2>
+  <p>MarkLayer runs on Cloudflare: a Worker, a D1 database, R2 storage and one Durable Object per room.</p>
+  <div class="ml-scroll-x ml-scroll-wide">
+    <table>
+      <caption>What MarkLayer stores, where, and for how long</caption>
+      <thead>
+        <tr>
+          <th scope="col">Data</th>
+          <th scope="col">Where it lives</th>
+          <th scope="col">Kept until</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          DATA.map((d) => (
+            <tr>
+              <th scope="row">{d.what}</th>
+              <td>{d.where}</td>
+              <td>{d.until}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Source: <a href={`${REPO_URL}/tree/main/apps/worker/migrations`}>migrations</a>,{' '}
+    <a href={src('apps/worker/wrangler.jsonc')}>wrangler.jsonc</a>,{' '}
+    <a href={src('apps/worker/src/store.ts')}>store.ts</a>,{' '}
+    <a href={src('apps/worker/src/og-card.ts')}>og-card.ts</a>.
+  </p>
+
+  <h3>Retention</h3>
+  <p>
+    A job runs every day at 03:00 UTC. It deletes a link nobody has claimed once {RETENTION_DAYS} days have passed since
+    it was last accessed, and any link past the expiry date set on it. An expired link is also refused the moment it
+    expires, without waiting for the job. A link claimed by a signed-in account is not removed for inactivity. Uploaded
+    files follow the same {RETENTION_DAYS}-day rule, except while a claimed link still refers to them.
+  </p>
+  <p>
+    Source: <a href={src('apps/worker/src/cron.ts')}>cron.ts</a>,{' '}
+    <a href={src('apps/worker/src/rooms-lifecycle.ts')}>rooms-lifecycle.ts</a>,{' '}
+    <a href={src('apps/worker/src/lock/gate.ts')}>gate.ts</a>.
+  </p>
+
+  <h3>The web app fetches pages for you</h3>
+  <p>
+    When you paste a URL at marklayer.app, our server fetches that page and serves it to you inside the viewer. The
+    request carries a fixed set of headers. Your cookies are not among them, so the server sees the page a logged-out
+    visitor would see. Addresses on private and loopback networks are refused. If a site blocks Cloudflare's shared
+    addresses, the fetch can be retried through a relay we run on a fixed IP address.
+  </p>
+  <p>
+    This is the reason the extension exists. A page behind a login never passes through our server when you annotate it
+    with the extension, apart from the screenshots described above.
+  </p>
+  <p>
+    Source: <a href={src('apps/worker/src/proxy/fetch.ts')}>proxy/fetch.ts</a>,{' '}
+    <a href={src('apps/worker/src/proxy/relay.ts')}>proxy/relay.ts</a>,{' '}
+    <a href={src('packages/types/src/net.ts')}>net.ts</a>.
+  </p>
+
+  <h3>Voice and video calls</h3>
+  <p>
+    Calls in the web app are WebRTC connections between the browsers in the room. Our server passes the connection setup
+    messages from one peer to another and does not receive the audio or video. Browsers find each other through
+    public STUN servers, Google's unless a relay is configured. When a relay is configured and a direct connection is
+    not possible, the media passes through Cloudflare's TURN service.
+  </p>
+  <p>
+    Source: <a href={src('apps/worker/src/room-rtc.ts')}>room-rtc.ts</a>,{' '}
+    <a href={src('apps/worker/src/ice.ts')}>ice.ts</a>,{' '}
+    <a href={src('apps/worker/web/useVoiceRoom.ts')}>useVoiceRoom.ts</a>.
+  </p>
+
+  <h3>Analytics and logs</h3>
+  <p>
+    The web app sends page views and product events to PostHog. The extension does not. Before an event leaves the
+    browser, every address in it is cut down to origin and path, and the id in a share path is redacted. Events create
+    no person profile. Session replay masks typed text and blanks the frame that holds the page you are annotating.
+    Do Not Track is respected, and <code>localStorage.setItem('marklayer:no-analytics', '1')</code> turns it off.
+  </p>
+  <p>
+    Server events carry reason codes, status codes, durations and counts, and free text has anything shaped like a URL
+    removed. There is one exception: when a site refuses our fetch, the event records that site's registrable domain,
+    such as <code>example.com</code>, so the block can be fixed.
+  </p>
+  <p>
+    Analytics requests go through a relay on our own domain. The relay removes cookies and authorization headers and
+    forwards your IP address to PostHog, which uses it for location. Whether PostHog then stores the address is a
+    setting in PostHog that the code cannot show.
+  </p>
+  <p>
+    Request logging is turned on for the Worker. Cloudflare's{' '}
+    <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/">Workers Logs</a> record the
+    method and URL of each request, and those URLs include share ids and the address of a page loaded through the web
+    app. Cloudflare documents a maximum retention of 7 days for them.
+  </p>
+  <p>
+    Source: <a href={src('apps/worker/web/analytics.ts')}>web/analytics.ts</a>,{' '}
+    <a href={src('apps/worker/src/posthog.ts')}>posthog.ts</a>,{' '}
+    <a href={src('apps/worker/src/posthog-relay.ts')}>posthog-relay.ts</a>,{' '}
+    <a href={src('apps/worker/wrangler.jsonc')}>wrangler.jsonc</a>.
+  </p>
+
+  <h2>What a share link means</h2>
+  <p>
+    Rooms are anonymous. There is no member list and no invitation to accept. The id in the link is generated in your
+    browser, and that id is the access token.
+  </p>
+  <ul>
+    <li>Anyone who has the link can open the room and read everything in it.</li>
+    <li>By default anyone who has the link can also draw, comment and reply.</li>
+    <li>
+      The same id opens the room's API, its live socket and its MCP endpoint at <code>/s/&lt;id&gt;/mcp</code>. An AI
+      agent given the link can read the annotations, reply to them, change their status and read the page.
+    </li>
+    <li>
+      An uploaded file has its own random id. Anyone who has a file's address can fetch it, and a room password does not
+      cover it.
+    </li>
+    <li>
+      The preview card for a link shows the domain of the annotated page to anyone the link is pasted to. A
+      password-protected link gets a generic card.
+    </li>
+  </ul>
+  <p>
+    Signing in lets you claim a link and then restrict it. You can make it view-only, so only your signed-in session can
+    write. You can set a password, which every reader, socket and agent must present. You can set an expiry date. The
+    room enforces these on the server.
+  </p>
+  <p>
+    Treat a share link like a password. Send it only to people who should see the page and what was said about it.
+  </p>
+  <p>
+    Source: <a href={src('apps/worker/src/lock/gate.ts')}>lock/gate.ts</a>,{' '}
+    <a href={src('apps/worker/src/rooms.ts')}>rooms.ts</a>,{' '}
+    <a href={src('apps/worker/shared/accounts.ts')}>accounts.ts</a>,{' '}
+    <a href={src('apps/worker/src/upload-routes.ts')}>upload-routes.ts</a>.
+  </p>
+
+  <h2>What MarkLayer never does</h2>
+  <p>Each of these was checked in the source, not taken from memory.</p>
+  <ul>
+    <li>The extension never runs on a page you have not activated. It has no site permissions and no declared content scripts.</li>
+    <li>The extension never loads code from a server. Everything it executes is inside the package you installed.</li>
+    <li>The extension never sends analytics.</li>
+    <li>
+      The extension never reads your cookies, history, downloads or other tabs. It requests no permission for them, and
+      its code does not read <code>document.cookie</code>.
+    </li>
+    <li>The web app never forwards your cookies to a site it fetches for you.</li>
+    <li>Analytics never receive the full address of a page you annotate, or a share id.</li>
+    <li>Session replay never records the page you are annotating or the text you type.</li>
+    <li>A preview card never shows your annotations.</li>
+  </ul>
+
+  <h2>What this page does not claim</h2>
+  <ul>
+    <li>
+      No third-party security audit or penetration test has been done. MarkLayer holds no SOC 2, ISO 27001 or HIPAA
+      certification.
+    </li>
+    <li>
+      Annotations are not end-to-end encrypted. They are stored as readable JSON, so whoever operates the service can
+      read them.
+    </li>
+    <li>A share link is not access control. Without a password, the link alone is enough.</li>
+    <li>
+      This page describes the code in the <a href={REPO_URL}>public repository</a> on the date above. It does not prove
+      which build is running. You can read the source, or host your own copy.
+    </li>
+    <li>
+      Cloudflare, PostHog, your browser's speech recognizer and any integration you connect handle data under their own
+      terms. This page covers only what our code sends them.
+    </li>
+    <li>
+      This is a description of how the software behaves. The <a href="/privacy">privacy policy</a> is a separate page.
+    </li>
+  </ul>
+
+  <h2>Reporting a security issue</h2>
+  <p>
+    Email <a href={`mailto:${SECURITY_CONTACT}`}>{SECURITY_CONTACT}</a>. The same address is published in{' '}
+    <a href="/.well-known/security.txt">security.txt</a>. Please include the steps to reproduce and do not post a
+    working exploit in a public issue first.
+  </p>
+</ArticleLayout>

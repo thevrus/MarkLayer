@@ -61,6 +61,7 @@ export const GET: APIRoute = async () => {
     // not a page anybody is searching for.
     { path: '/support', lastmod: dates.support.modified, changefreq: 'monthly', priority: '0.4' },
     article('/about', dates.about.modified),
+    { path: '/security', lastmod: dates.security.modified, changefreq: 'monthly', priority: '0.5' },
     { path: '/privacy', lastmod: dates.privacy.modified, changefreq: 'monthly', priority: '0.3' },
     { path: '/bot', lastmod: dates.bot.modified, changefreq: 'yearly', priority: '0.2' },
   ];

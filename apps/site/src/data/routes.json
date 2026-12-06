@@ -12,7 +12,8 @@
     "/website-feedback-statistics",
     "/about",
     "/support",
-    "/privacy"
+    "/privacy",
+    "/security"
   ],
   "trees": ["/vs", "/for", "/alternatives", "/guides", "/changelog"],
   "documents": {

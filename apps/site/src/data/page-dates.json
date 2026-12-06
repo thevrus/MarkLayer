@@ -39,6 +39,10 @@
     "published": "2026-11-06",
     "modified": "2026-11-06"
   },
+  "security": {
+    "published": "2026-12-06",
+    "modified": "2026-12-06"
+  },
   "privacy": {
     "published": "2026-02-24",
     "modified": "2026-04-13"
