@@ -84,14 +84,18 @@ export function paintPageMarks({
   ops,
   pages,
 }: {
-  target: HTMLCanvasElement;
+  target: { width: number; height: number; getContext(id: '2d'): CanvasRenderingContext2D | null };
   page: number;
   ops: DrawOp[];
   pages: Map<number, PageBox>;
 }) {
   const box = pages.get(page);
   const c = target.getContext('2d');
-  if (!box || !c) return;
+  if (!box || !c) {
+    // Skipping a page is harmless for a note, not for a redaction: the page would ship bare.
+    if (ops.some((op) => op.tool === 'redact')) throw new Error('Cannot paint redactions on this page');
+    return;
+  }
   const out = { width: target.width, height: target.height };
   const { a, d, e, f } = pageTransform({ box, out });
 

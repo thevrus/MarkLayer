@@ -42,7 +42,9 @@ async function exportImage({ blob, ops, pages }: { blob: Blob; ops: DrawOp[]; pa
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No canvas to export on');
+  ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
   paintPageMarks({ target: canvas, page: 1, ops, pages });
   return canvasBlob({ canvas, type: 'image/png' });

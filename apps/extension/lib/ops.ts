@@ -5,6 +5,7 @@ import {
   isReviewOp,
   isSettled,
   resolveOpStatus,
+  scrubUnderRedactions,
   toggleReaction,
   translateOp,
 } from '@marklayer/types/ops';
@@ -179,8 +180,15 @@ export function pushOp(op: DrawOp): 'held' | 'sent' | 'refused' {
   return 'sent';
 }
 
-/** Every op this person authors carries who: ⌘Z and a rename both find their work by `authorId`. */
-const signedOp = (op: DrawOp): DrawOp => (isSigned(op) ? op : { ...op, ...signedBy() });
+/**
+ * Every op this person authors carries who: ⌘Z and a rename both find their work by
+ * `authorId`. And none carries page content from under a redaction: this is the one
+ * door both hosts' new ops pass through.
+ */
+const signedOp = (raw: DrawOp): DrawOp => {
+  const op = scrubUnderRedactions({ op: raw, redactions: redacts.peek() });
+  return isSigned(op) ? op : { ...op, ...signedBy() };
+};
 
 /** When each op landed on the shared batch clock, so ⌘Z can tell a held note from a newer stroke. */
 const committedAt = new Map<string, number>();

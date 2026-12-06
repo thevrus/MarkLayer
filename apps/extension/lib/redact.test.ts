@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { TargetElement } from '@marklayer/types/ops';
-import { redactRectsForCrop, redactTarget, shootRedacted } from './redact';
+import { redactTarget } from '@marklayer/types/ops';
+import { redactRectsForCrop, shootRedacted } from './redact';
 
 describe('redactRectsForCrop', () => {
   // A miss here uploads what the redaction was drawn to hide, and nothing on screen shows it.

@@ -1,29 +1,22 @@
-import { REDACT_FILL, type RedactOp, type TargetElement } from '@marklayer/types/ops';
+import { type PageAnchor, REDACT_FILL, type RedactOp, redactTarget, type TargetElement } from '@marklayer/types/ops';
 import { nanoid } from 'nanoid';
-import { type AnchorContext, reprojectBox } from './anchor';
+import { type AnchorContext, type AnchorStrategy, reprojectBox } from './anchor';
 import type { AreaRect } from './area-rect';
 import { redacts } from './ops';
 import type { Box } from './pin-shot';
 import { scrollOffset } from './scroller';
 
-/**
- * The element anchor a redaction may store: only what positions the box. The
- * text, markup and attributes `captureTarget` records are the very content the
- * redaction hides, and an op is readable by anyone with the link.
- */
-export function redactTarget(t: TargetElement | undefined): TargetElement | undefined {
-  if (!t) return undefined;
-  return { selector: t.selector, tag: t.tag, markdown: '', rect: t.rect, offsetX: t.offsetX, offsetY: t.offsetY };
-}
-
 /** A new redaction over `rect` (document px), anchored like an area. */
 export function redactOpFrom({
   rect: r,
   target,
+  pdf,
   captureViewport,
 }: {
   rect: AreaRect;
   target: TargetElement | undefined;
+  /** A document page's anchor, on a PDF or image the web app renders itself. */
+  pdf?: PageAnchor;
   captureViewport: { width: number; height: number };
 }): RedactOp {
   return {
@@ -37,15 +30,17 @@ export function redactOpFrom({
     endY: r.y + r.h,
     ts: Date.now(),
     target: redactTarget(target),
+    pdf,
     captureViewport,
   };
 }
 
-/** Where a redaction sits now, in document px, re-anchored and rescaled like an area. */
-export function redactDocBox({ op, ctx }: { op: RedactOp; ctx?: AnchorContext }): Box {
+/** Where a redaction sits now, in document px, re-anchored and rescaled like an area; `strategy` null when unanchored. */
+export function redactDocBox({ op, ctx }: { op: RedactOp; ctx?: AnchorContext }): Box & {
+  strategy: AnchorStrategy | null;
+} {
   const { target, startX, startY, endX, endY } = op;
-  const { x, y, width, height } = reprojectBox({ target, startX, startY, endX, endY, ctx });
-  return { x, y, width, height };
+  return reprojectBox({ target, startX, startY, endX, endY, ctx });
 }
 
 /**
@@ -117,7 +112,7 @@ export async function shootRedacted<T>({
 export function viewportRedactions(): Box[] {
   const { x: sx, y: sy } = scrollOffset(window);
   return redacts.peek().map((op) => {
-    const b = redactDocBox({ op });
-    return { ...b, x: b.x - sx, y: b.y - sy };
+    const { x, y, width, height } = redactDocBox({ op });
+    return { x: x - sx, y: y - sy, width, height };
   });
 }

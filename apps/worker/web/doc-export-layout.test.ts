@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { type PageBox, pageTransform, pinPoint } from './doc-export-layout';
+import type { DrawOp } from '@ext/lib/types';
+import { type PageBox, pageTransform, paintPageMarks, pinPoint } from './doc-export-layout';
 
 // doc.html stacks pages in a flex column with 12px margins, so 24px gutters that do not collapse.
 const stack = ({ count, width, height, left }: { count: number; width: number; height: number; left: number }) =>
@@ -57,5 +58,25 @@ describe('pinPoint', () => {
     const pages = stack({ count: 1, width: 800, height: 1000, left: 0 });
     expect(pinPoint({ op: { x: 10, y: 20 }, pages })).toEqual({ x: 10, y: 20 });
     expect(pinPoint({ op: { x: 10, y: 20, pdf: { page: 9, x: 0.5, y: 0.5 } }, pages })).toEqual({ x: 10, y: 20 });
+  });
+});
+
+describe('paintPageMarks', () => {
+  const redact: DrawOp = {
+    id: 'r1',
+    tool: 'redact',
+    color: '#111111',
+    lineWidth: 0,
+    startX: 0,
+    startY: 0,
+    endX: 10,
+    endY: 10,
+    ts: 1,
+  };
+  const target = { width: 100, height: 100, getContext: () => null };
+
+  // A page that cannot be painted would ship with what the redaction covers in plain sight.
+  test('refuses a page it cannot paint when the room holds a redaction', () => {
+    expect(() => paintPageMarks({ target, page: 1, ops: [redact], pages: new Map() })).toThrow();
   });
 });

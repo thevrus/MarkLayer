@@ -1186,3 +1186,34 @@ describe('ensureScrollTickListener', () => {
     expect(scrollTick.value).toBe(start + 1);
   });
 });
+
+describe('ops under a redaction', () => {
+  // The one door both hosts' new ops pass: a note on a redacted card must not store the card.
+  test('a comment pushed under a redaction is stored without the page text', () => {
+    operations.value = [
+      { id: 'r1', tool: 'redact', color: '#111111', lineWidth: 0, startX: 0, startY: 0, endX: 200, endY: 200, ts: 1 },
+    ];
+    pushOp({
+      id: 'c1',
+      tool: 'comment',
+      num: 1,
+      text: 'fix',
+      x: 50,
+      y: 50,
+      color: '#000000',
+      lineWidth: 2,
+      ts: 1,
+      target: {
+        selector: '#card',
+        tag: 'div',
+        markdown: 'card 4242',
+        text: 'card 4242',
+        rect: { x: 40, y: 40, width: 20, height: 20 },
+        offsetX: 0,
+        offsetY: 0,
+      },
+    });
+    expect(operations.value.map((o) => o.id)).toEqual(['r1', 'c1']);
+    expect(JSON.stringify(operations.value)).not.toContain('4242');
+  });
+});

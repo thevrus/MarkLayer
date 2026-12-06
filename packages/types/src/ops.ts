@@ -486,7 +486,11 @@ export type AreaOp = z.infer<typeof areaOpSchema>;
  * screenshot, a token on screen. Drawn and anchored like an area but owns no
  * thread, and every image the product captures paints it in (`paintRedactions`).
  * Its own tool, not a flag on `area`: a client that predates it drops the op
- * rather than drawing a translucent area that would show what it hides.
+ * rather than drawing a translucent area. Which also means a client that old
+ * neither shows it nor paints it into its own shots.
+ *
+ * Annotations made on or around it after it exists store no page content
+ * (`scrubUnderRedactions`); ones captured before it was drawn are not rewritten.
  */
 export const redactOpSchema = z.object({
   ...baseOp,
@@ -499,6 +503,15 @@ export const redactOpSchema = z.object({
   ts: z.number(),
 });
 export type RedactOp = z.infer<typeof redactOpSchema>;
+
+/**
+ * The element anchor a redaction-covered op may store: only what positions it. The
+ * text, markup and attributes a capture records are the very content being hidden.
+ */
+export function redactTarget(t: TargetElement | undefined): TargetElement | undefined {
+  if (!t) return undefined;
+  return { selector: t.selector, tag: t.tag, markdown: '', rect: t.rect, offsetX: t.offsetX, offsetY: t.offsetY };
+}
 
 /** One fill for every surface that paints a redaction, live or captured, so none can drift translucent. */
 export const REDACT_FILL = '#111111';
@@ -903,4 +916,56 @@ export function applyOpPatch({ op, patch }: { op: unknown; patch: object }): Dra
   if (typeof op !== 'object' || op === null) return null;
   const merged = drawOpSchema.safeParse({ ...op, ...patch });
   return merged.success ? merged.data : null;
+}
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** Where on the page an op reads its content from, in document px. */
+function contentRects(op: DrawOp): Rect[] {
+  const rects: Rect[] = [];
+  if ('target' in op && op.target?.rect) rects.push(op.target.rect);
+  switch (op.tool) {
+    case 'comment':
+      rects.push({ x: op.x, y: op.y, width: 0, height: 0 });
+      break;
+    case 'area':
+      rects.push({
+        x: Math.min(op.startX, op.endX),
+        y: Math.min(op.startY, op.endY),
+        width: Math.abs(op.endX - op.startX),
+        height: Math.abs(op.endY - op.startY),
+      });
+      break;
+    case 'selection':
+      rects.push(...op.rects);
+      break;
+    case 'inspect':
+      rects.push(op.rect);
+      break;
+  }
+  return rects;
+}
+
+/**
+ * `op` with the page content it captured dropped when any of it sits under a
+ * redaction: the anchor keeps only its position, an inspect loses its snapshot and
+ * a selection its quoted text. Stored coordinates are compared, so a redaction from
+ * another device can over-scrub, which costs an agent context and leaks nothing.
+ */
+export function scrubUnderRedactions({ op, redactions }: { op: DrawOp; redactions: readonly RedactOp[] }): DrawOp {
+  if (op.tool === 'redact' || !redactions.length) return op;
+  const boxes = redactions.map((r) => ({
+    x: Math.min(r.startX, r.endX),
+    y: Math.min(r.startY, r.endY),
+    width: Math.abs(r.endX - r.startX),
+    height: Math.abs(r.endY - r.startY),
+  }));
+  if (!contentRects(op).some((a) => boxes.some((b) => overlaps(a, b)))) return op;
+  const scrubbed = 'target' in op && op.target ? { ...op, target: redactTarget(op.target) } : op;
+  if (scrubbed.tool === 'inspect') return { ...scrubbed, markdown: '', details: undefined };
+  if (scrubbed.tool === 'selection') return { ...scrubbed, text: '' };
+  return scrubbed;
 }

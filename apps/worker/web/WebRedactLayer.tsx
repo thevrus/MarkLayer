@@ -10,8 +10,35 @@ import { REDACT_FILL } from '@marklayer/types/ops';
 import { useSignal, useSignalEffect } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { capture } from './analytics';
-import { captureAnchors, frameViewport, isElementNode, sameOriginWindow, useIframeOverlay } from './iframeOverlay';
+import {
+  captureAnchors,
+  frameViewport,
+  isElementNode,
+  resolveAnchors,
+  sameOriginWindow,
+  useIframeOverlay,
+} from './iframeOverlay';
+import type { Placed } from './redactions';
 import { cssScale, iframeMutationTick, iframeScrollY, pushDeviceOp } from './viewer-state';
+
+/** Places a redaction against the framed document: by its page on a rendered PDF or image, else like an area. */
+export function placeInFrame(doc: Document | null | undefined): (op: RedactOp) => Placed {
+  return (op) => {
+    if (op.pdf && doc) {
+      const at = resolveAnchors({
+        pdf: op.pdf,
+        target: op.target,
+        docX: Math.min(op.startX, op.endX),
+        docY: Math.min(op.startY, op.endY),
+        doc,
+      });
+      const width = Math.abs(op.endX - op.startX);
+      const height = Math.abs(op.endY - op.startY);
+      return { x: at.x, y: at.y, width, height, strategy: at.strategy };
+    }
+    return redactDocBox({ op, ctx: doc ? { doc, win: doc.defaultView ?? undefined } : undefined });
+  };
+}
 
 /** A saved redaction over the framed page, positioned like `WebAreaShape`. */
 export function WebRedactShape({
@@ -24,10 +51,7 @@ export function WebRedactShape({
   frameDoc?: Document | null;
 }) {
   iframeMutationTick.value;
-  const box = redactDocBox({
-    op,
-    ctx: frameDoc ? { doc: frameDoc, win: frameDoc.defaultView ?? undefined } : undefined,
-  });
+  const box = placeInFrame(frameDoc)(op);
   return (
     <div
       class="absolute pointer-events-auto"
@@ -76,13 +100,13 @@ export function WebRedactLayer({ frameRef }: { frameRef: { current: HTMLIFrameEl
       cur.value = null;
       const r = dragRect({ sx: s.x, sy: s.y, px: end.x, py: end.y, shift: e.shiftKey, alt: e.altKey });
       if (r.w < MIN_REDACT_PX || r.h < MIN_REDACT_PX) return;
-      const { target } = captureAnchors({
+      const { target, pdf } = captureAnchors({
         frame: frameRef.current,
         x: r.x + r.w / 2,
         y: r.y + r.h / 2,
         anchor: { x: r.x, y: r.y },
       });
-      pushDeviceOp(redactOpFrom({ rect: r, target, captureViewport: frameViewport(frameRef.current) }));
+      pushDeviceOp(redactOpFrom({ rect: r, target, pdf, captureViewport: frameViewport(frameRef.current) }));
       capture('redact_committed', { width: Math.round(r.w), height: Math.round(r.h) });
     };
     const onClick = (e: MouseEvent) => {

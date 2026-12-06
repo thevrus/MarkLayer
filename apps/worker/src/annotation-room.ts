@@ -81,6 +81,8 @@ function canonicalOps(raw: unknown[]): { stored: unknown[]; parsed: DrawOp[] } {
   return { stored, parsed };
 }
 
+const isRedaction = (o: unknown) => typeof o === 'object' && o !== null && 'tool' in o && o.tool === 'redact';
+
 /** Stored ops are unparsed JSON; this reads an id without trusting the shape. */
 const opIdOf = (o: unknown) =>
   typeof o === 'object' && o !== null && 'id' in o && typeof o.id === 'string' ? o.id : undefined;
@@ -544,11 +546,14 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
           if (id) before.set(id, o);
         }
         const after = new Set(change.ops.map(opIdOf).filter((id): id is string => id !== undefined));
+        // A redaction survives a replace that omits it: a client too old to parse one
+        // would otherwise uncover the page by publishing. Removal goes through `undo`.
+        const kept = ops.filter((o) => isRedaction(o) && !after.has(opIdOf(o) ?? ''));
         const { stored, parsed } = canonicalOps(change.ops);
-        ops.splice(0, ops.length, ...stored);
+        ops.splice(0, ops.length, ...stored, ...kept);
         const said: ServerMsg[] = [];
-        for (const id of before.keys()) {
-          if (!after.has(id)) said.push({ type: 'undo', opId: id });
+        for (const [id, o] of before) {
+          if (!after.has(id) && !isRedaction(o)) said.push({ type: 'undo', opId: id });
         }
         for (const op of parsed) {
           const was = before.get(op.id);
