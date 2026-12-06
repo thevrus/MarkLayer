@@ -27,3 +27,25 @@ export function redactionBoxes({
     return box;
   });
 }
+
+/**
+ * A redaction on a rendered PDF or image: its page anchor moves the corner, and the
+ * document is fit to the frame's width, so its size scales by the width it was drawn
+ * at. Without that width it is unplaceable anywhere but where it was drawn.
+ */
+export function placeOnPage({
+  op,
+  at,
+  frameWidth,
+}: {
+  op: RedactOp;
+  at: { x: number; y: number; strategy: AnchorStrategy | null };
+  frameWidth: number;
+}): Placed {
+  const width = Math.abs(op.endX - op.startX);
+  const height = Math.abs(op.endY - op.startY);
+  const drawnAt = op.captureViewport?.width;
+  if (!drawnAt || !frameWidth) return { x: at.x, y: at.y, width, height, strategy: null };
+  const k = frameWidth / drawnAt;
+  return { x: at.x, y: at.y, width: width * k, height: height * k, strategy: at.strategy };
+}

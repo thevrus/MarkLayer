@@ -2,7 +2,7 @@ import { ContextMenu } from '@ext/components/ContextMenu';
 import { Toasts } from '@ext/components/Toasts';
 import { Toolbar } from '@ext/components/Toolbar';
 import { glass } from '@ext/lib/glass';
-import { operations } from '@ext/lib/ops';
+import { operations, provideRedactionBoxes, redacts } from '@ext/lib/ops';
 import { connected, localPeerId, serverUrl, serverWidth } from '@ext/lib/realtime';
 import { scrollPageTo } from '@ext/lib/scroller';
 import { isLikelyEmbedHostile } from '@ext/lib/share';
@@ -36,6 +36,7 @@ import { useViewerKeymap } from './viewer/useViewerKeymap';
 import { compactChrome, cssScale, iframeScrollY, isReadonly, isStillFrame } from './viewer-state';
 import { FAILURE_COPY, type RenderFailure, type ViewerFrame, ViewerFrameProvider } from './viewerFrame';
 import { voiceActive } from './voiceSignals';
+import { placeInFrame } from './WebRedactLayer';
 
 // WebRTC engine lives in its own chunk — only fetched when a user joins voice/video.
 const VoiceEngine = lazy(() => import('./VoiceEngine'));
@@ -51,6 +52,10 @@ const AnnotationBoard = lazy(() => import('./AnnotationBoard').then((m) => ({ de
 
 export default function Viewer() {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  // Where the room's redactions sit in this frame now, so a new note on one stores none of what it covers.
+  useSignalEffect(() =>
+    provideRedactionBoxes(() => redacts.peek().map(placeInFrame(frameRef.current?.contentDocument))),
+  );
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);

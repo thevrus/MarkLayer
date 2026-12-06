@@ -18,7 +18,7 @@ import {
   sameOriginWindow,
   useIframeOverlay,
 } from './iframeOverlay';
-import type { Placed } from './redactions';
+import { type Placed, placeOnPage } from './redactions';
 import { cssScale, iframeMutationTick, iframeScrollY, pushDeviceOp } from './viewer-state';
 
 /** Places a redaction against the framed document: by its page on a rendered PDF or image, else like an area. */
@@ -32,9 +32,7 @@ export function placeInFrame(doc: Document | null | undefined): (op: RedactOp) =
         docY: Math.min(op.startY, op.endY),
         doc,
       });
-      const width = Math.abs(op.endX - op.startX);
-      const height = Math.abs(op.endY - op.startY);
-      return { x: at.x, y: at.y, width, height, strategy: at.strategy };
+      return placeOnPage({ op, at, frameWidth: doc.defaultView?.innerWidth ?? 0 });
     }
     return redactDocBox({ op, ctx: doc ? { doc, win: doc.defaultView ?? undefined } : undefined });
   };

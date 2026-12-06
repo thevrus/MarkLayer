@@ -112,7 +112,9 @@ export async function shootRedacted<T>({
 export function viewportRedactions(): Box[] {
   const { x: sx, y: sy } = scrollOffset(window);
   return redacts.peek().map((op) => {
-    const { x, y, width, height } = redactDocBox({ op });
+    const { x, y, width, height, strategy } = redactDocBox({ op });
+    // Unanchored, its stored box is a phone's layout, not this page's: drop the shot instead.
+    if (strategy === null && op.device && op.device !== 'desktop') throw new Error('Redaction cannot be placed here');
     return { x: x - sx, y: y - sy, width, height };
   });
 }

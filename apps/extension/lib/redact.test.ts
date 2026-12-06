@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { TargetElement } from '@marklayer/types/ops';
 import { redactTarget } from '@marklayer/types/ops';
-import { redactRectsForCrop, shootRedacted } from './redact';
+import { operations } from './ops';
+import { redactRectsForCrop, shootRedacted, viewportRedactions } from './redact';
 
 describe('redactRectsForCrop', () => {
   // A miss here uploads what the redaction was drawn to hide, and nothing on screen shows it.
@@ -70,5 +71,27 @@ describe('shootRedacted', () => {
     const redactions = () => [{ x: 0, y: y++ * 100, width: 10, height: 10 }];
     const { boxes } = await shootRedacted({ shoot: async () => 'pixels', redactions });
     expect(boxes.map((b) => b.y)).toEqual([0, 100]);
+  });
+});
+
+describe('viewportRedactions', () => {
+  // Unanchored, a phone-drawn box sits at the phone layout's coordinates: painting it there would miss.
+  test('refuses an unanchored redaction drawn on a phone', () => {
+    operations.value = [
+      {
+        id: 'r1',
+        tool: 'redact',
+        color: '#111111',
+        lineWidth: 0,
+        startX: 0,
+        startY: 0,
+        endX: 10,
+        endY: 10,
+        ts: 1,
+        device: 'mobile',
+      },
+    ];
+    expect(() => viewportRedactions()).toThrow();
+    operations.value = [];
   });
 });

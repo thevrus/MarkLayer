@@ -26,6 +26,7 @@ import {
   resolveOpStatus,
   scrubUnderRedactions,
   selectionOpSchema,
+  storedRedactionBox,
   type TargetElement,
   tallyQuestion,
   targetElementSchema,
@@ -528,7 +529,7 @@ describe('scrubUnderRedactions', () => {
   // Room JSON is served to anyone with the link and to agents: a comment on a redacted card must not carry the card.
   test('a comment pinned under a redaction keeps its place but none of the page text', () => {
     const op = { ...comment, x: 150, y: 150, target };
-    const out = JSON.stringify(scrubUnderRedactions({ op, redactions: [redaction] }));
+    const out = JSON.stringify(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] }));
     expect(out).not.toContain('4242');
     expect(out).toContain('#card');
   });
@@ -541,7 +542,9 @@ describe('scrubUnderRedactions', () => {
       rects: [{ x: 110, y: 110, width: 50, height: 10 }],
     };
     const parsed = drawOpSchema.parse(selection);
-    expect(JSON.stringify(scrubUnderRedactions({ op: parsed, redactions: [redaction] }))).not.toContain('4242');
+    expect(JSON.stringify(scrubUnderRedactions({ op: parsed, boxes: [storedRedactionBox(redaction)] }))).not.toContain(
+      '4242',
+    );
     const inspect = drawOpSchema.parse({
       ...comment,
       tool: 'inspect',
@@ -551,11 +554,13 @@ describe('scrubUnderRedactions', () => {
       rect: { x: 0, y: 0, width: 400, height: 400 },
       details: { visibleText: secret },
     });
-    expect(JSON.stringify(scrubUnderRedactions({ op: inspect, redactions: [redaction] }))).not.toContain('4242');
+    expect(JSON.stringify(scrubUnderRedactions({ op: inspect, boxes: [storedRedactionBox(redaction)] }))).not.toContain(
+      '4242',
+    );
   });
 
   test('leaves an annotation nowhere near a redaction untouched', () => {
     const op = { ...comment, x: 900, y: 900, target: { ...target, rect: { x: 900, y: 900, width: 10, height: 10 } } };
-    expect(scrubUnderRedactions({ op, redactions: [redaction] })).toBe(op);
+    expect(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] })).toBe(op);
   });
 });

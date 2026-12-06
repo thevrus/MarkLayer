@@ -490,7 +490,9 @@ export type AreaOp = z.infer<typeof areaOpSchema>;
  * neither shows it nor paints it into its own shots.
  *
  * Annotations made on or around it after it exists store no page content
- * (`scrubUnderRedactions`); ones captured before it was drawn are not rewritten.
+ * (`scrubUnderRedactions`); ones captured before it was drawn are not rewritten,
+ * and agent-created ones (built server-side) are not scrubbed: MarkLayer captured
+ * no page content for them in the first place.
  */
 export const redactOpSchema = z.object({
   ...baseOp,
@@ -512,6 +514,14 @@ export function redactTarget(t: TargetElement | undefined): TargetElement | unde
   if (!t) return undefined;
   return { selector: t.selector, tag: t.tag, markdown: '', rect: t.rect, offsetX: t.offsetX, offsetY: t.offsetY };
 }
+
+/** A redaction's stored box, in the document px of the layout it was drawn on. */
+export const storedRedactionBox = (r: RedactOp): SelectionRect => ({
+  x: Math.min(r.startX, r.endX),
+  y: Math.min(r.startY, r.endY),
+  width: Math.abs(r.endX - r.startX),
+  height: Math.abs(r.endY - r.startY),
+});
 
 /** One fill for every surface that paints a redaction, live or captured, so none can drift translucent. */
 export const REDACT_FILL = '#111111';
@@ -918,14 +928,12 @@ export function applyOpPatch({ op, patch }: { op: unknown; patch: object }): Dra
   return merged.success ? merged.data : null;
 }
 
-type Rect = { x: number; y: number; width: number; height: number };
-
-const overlaps = (a: Rect, b: Rect) =>
+const overlaps = (a: SelectionRect, b: SelectionRect) =>
   a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
 
 /** Where on the page an op reads its content from, in document px. */
-function contentRects(op: DrawOp): Rect[] {
-  const rects: Rect[] = [];
+function contentRects(op: DrawOp): SelectionRect[] {
+  const rects: SelectionRect[] = [];
   if ('target' in op && op.target?.rect) rects.push(op.target.rect);
   switch (op.tool) {
     case 'comment':
@@ -952,17 +960,12 @@ function contentRects(op: DrawOp): Rect[] {
 /**
  * `op` with the page content it captured dropped when any of it sits under a
  * redaction: the anchor keeps only its position, an inspect loses its snapshot and
- * a selection its quoted text. Stored coordinates are compared, so a redaction from
- * another device can over-scrub, which costs an agent context and leaks nothing.
+ * a selection its quoted text. `boxes` should hold each redaction both where it was
+ * stored and where it sits now: a box that followed its element through a reflow, or
+ * one drawn on another layout, overlaps the new op only at its live place.
  */
-export function scrubUnderRedactions({ op, redactions }: { op: DrawOp; redactions: readonly RedactOp[] }): DrawOp {
-  if (op.tool === 'redact' || !redactions.length) return op;
-  const boxes = redactions.map((r) => ({
-    x: Math.min(r.startX, r.endX),
-    y: Math.min(r.startY, r.endY),
-    width: Math.abs(r.endX - r.startX),
-    height: Math.abs(r.endY - r.startY),
-  }));
+export function scrubUnderRedactions({ op, boxes }: { op: DrawOp; boxes: readonly SelectionRect[] }): DrawOp {
+  if (op.tool === 'redact' || !boxes.length) return op;
   if (!contentRects(op).some((a) => boxes.some((b) => overlaps(a, b)))) return op;
   const scrubbed = 'target' in op && op.target ? { ...op, target: redactTarget(op.target) } : op;
   if (scrubbed.tool === 'inspect') return { ...scrubbed, markdown: '', details: undefined };

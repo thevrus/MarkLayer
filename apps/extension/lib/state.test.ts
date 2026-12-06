@@ -45,6 +45,7 @@ const {
   onChange,
   operations,
   placeOp,
+  provideRedactionBoxes,
   pushOp,
   pushReply,
   redo,
@@ -1214,6 +1215,37 @@ describe('ops under a redaction', () => {
       },
     });
     expect(operations.value.map((o) => o.id)).toEqual(['r1', 'c1']);
+    expect(JSON.stringify(operations.value)).not.toContain('4242');
+  });
+
+  // A redaction anchored to its element moves with it; the stored box is where it used to be.
+  test('a comment on a redaction that moved with its element is scrubbed at its live place', () => {
+    operations.value = [
+      { id: 'r1', tool: 'redact', color: '#111111', lineWidth: 0, startX: 0, startY: 0, endX: 200, endY: 100, ts: 1 },
+    ];
+    const remove = provideRedactionBoxes(() => [{ x: 0, y: 500, width: 200, height: 100 }]);
+    pushOp({
+      id: 'c2',
+      tool: 'comment',
+      num: 1,
+      text: 'fix',
+      x: 50,
+      y: 550,
+      color: '#000000',
+      lineWidth: 2,
+      ts: 1,
+      target: {
+        selector: '#card',
+        tag: 'div',
+        markdown: 'card 4242',
+        text: 'card 4242',
+        rect: { x: 40, y: 540, width: 20, height: 20 },
+        offsetX: 0,
+        offsetY: 0,
+      },
+    });
+    remove();
+    expect(operations.value.map((o) => o.id)).toEqual(['r1', 'c2']);
     expect(JSON.stringify(operations.value)).not.toContain('4242');
   });
 });
