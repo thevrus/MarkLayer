@@ -11,7 +11,7 @@ import { secondaryBtn, submitBtn, textareaCls } from '../lib/buttons';
 import { detectFrameworkComponent } from '../lib/fiber-bridge';
 import { GLYPH, geist } from '../lib/geist';
 import { glass } from '../lib/glass';
-import { stepHover } from '../lib/hover-walk';
+import { altWheelWalker, stepHover } from '../lib/hover-walk';
 import { BrandIcon, Icon } from '../lib/icons';
 import { signedBy } from '../lib/identity';
 import { buildInspectPrompt, canEditCss, inspectFields, stackMarkdown } from '../lib/inspect-note';
@@ -673,10 +673,13 @@ export function InspectorLayer() {
   const lastEl = useRef<Element | null>(null);
   const selectedElRef = useRef<Element | null>(null);
   const climbed = useRef<Element[]>([]);
+  // The element under the pointer, which a widened hover is derived from.
+  const origin = useRef<Element | null>(null);
 
   const clearHover = () => {
     hover.value = null;
     lastEl.current = null;
+    origin.current = null;
     clearTimeout(selectorTimer.current);
   };
 
@@ -705,9 +708,11 @@ export function InspectorLayer() {
       const el = e.target instanceof Element ? e.target : null;
       if (isExtensionElement(el)) {
         hover.value = null;
+        origin.current = null;
         return;
       }
-      if (!el || el === lastEl.current) return;
+      if (!el || el === origin.current) return;
+      origin.current = el;
       climbed.current = [];
       showHover(el);
     };
@@ -721,7 +726,8 @@ export function InspectorLayer() {
       e.stopPropagation();
       // The second press of a double-click belongs to in-place text editing, not a re-pick.
       if (e.detail >= 2) return;
-      pick(el);
+      // A widened hover is what the user is looking at, so it is what the click commits.
+      pick(el === origin.current ? (hover.peek()?.el ?? el) : el);
     };
 
     // Bubble phase, after SelectionLayer's capture listener has started the edit: the panel
@@ -732,17 +738,23 @@ export function InspectorLayer() {
       selectedElRef.current = null;
     };
 
-    const walk = (e: KeyboardEvent, dir: 'up' | 'down') => {
+    const canWalk = () => activeTool.value === 'inspect' && !selected.peek() && hover.peek() !== null;
+    const step = (dir: 'up' | 'down', via: 'key' | 'wheel') => {
       const cur = hover.peek();
-      if (activeTool.value !== 'inspect' || selected.peek() || !cur) return;
-      e.preventDefault();
-      e.stopPropagation();
+      if (!cur) return;
       const next = stepHover({ el: cur.el, stack: climbed.current, dir });
       if (!next) return;
       climbed.current = next.stack;
-      track('inspector_hover_walked', { dir });
+      track('inspector_hover_walked', { dir, via });
       showHover(next.el);
     };
+    const walk = (e: KeyboardEvent, dir: 'up' | 'down') => {
+      if (!canWalk()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      step(dir, 'key');
+    };
+    const onWheel = altWheelWalker({ active: canWalk, step: (dir) => step(dir, 'wheel') });
     const unbindKeys = tinykeys(window, {
       ArrowUp: (e) => walk(e, 'up'),
       ArrowDown: (e) => walk(e, 'down'),
@@ -751,8 +763,10 @@ export function InspectorLayer() {
     window.addEventListener('mousemove', onMove, true);
     window.addEventListener('click', onClick, true);
     window.addEventListener('dblclick', onDblClick);
+    window.addEventListener('wheel', onWheel, { capture: true, passive: false });
     return () => {
       unbindKeys();
+      window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('dblclick', onDblClick);
       window.removeEventListener('mousemove', onMove, true);
       window.removeEventListener('click', onClick, true);
