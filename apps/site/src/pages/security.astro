@@ -25,7 +25,7 @@ const PERMISSIONS = [
   {
     name: 'activeTab',
     enables:
-      'Access to the one tab where you clicked the toolbar icon or chose "Annotate this page". The extension uses it to put its overlay on that page and to take the screenshot that goes with a comment, an area note or a copied element.',
+      'Access to the one tab where you clicked the toolbar icon or chose "Annotate this page". The extension uses it to put its overlay on that page and to take the screenshot that goes with a comment, an area note you drew on or a copied element.',
     limits:
       'No access to any tab you have not clicked on. The grant belongs to that tab, and the extension holds no site permissions of its own to fall back on.',
   },
@@ -141,8 +141,8 @@ const DATA = [
       site permissions, so it does nothing on a page until you click its icon on that tab.
     </li>
     <li>
-      Drawings stay in your browser until you open the Share dialog. Comments are the exception: placing one uploads a
-      screenshot of the page around it straight away.
+      Drawings stay in your browser until you open the Share dialog or join a room; after that they sync live. Comments
+      are the exception: placing one uploads a screenshot of the page around it straight away.
     </li>
     <li>
       A share link is the access token. Anyone who has it can open the room, and by default can add to it.
@@ -200,9 +200,9 @@ const DATA = [
       exposes one. That is what lets the mark find the element again and tells a coding agent what you meant.
     </li>
     <li>
-      <strong>A screenshot of the visible tab.</strong> Taken when you place a comment, save an area note or copy an
-      element, then cropped to that region inside the extension. A comment's crop is at most 800 by 500 CSS pixels
-      around the pin.
+      <strong>A screenshot of the visible tab.</strong> Taken when you place a comment, save an area note you drew on
+      or copy an element, then cropped to that region inside the extension. A comment's crop is at most 800 by 500 CSS
+      pixels around the pin. The crop contains whatever was on screen there, including any personal data.
     </li>
     <li>
       <strong>Recent page errors.</strong> The last 10 uncaught errors and <code>console.error</code> messages, each cut
@@ -233,8 +233,9 @@ const DATA = [
 
   <h2>What leaves your browser, and when</h2>
   <p>
-    The only server the extension contacts is marklayer.app. Activating it and drawing with it send nothing. These
-    actions do:
+    The only server the extension contacts is marklayer.app. Activating it on an ordinary page and drawing send nothing.
+    Two exceptions: a page address that carries a MarkLayer share link joins that room on activation, and once a room is
+    open every change is sent as you make it. These actions send data:
   </p>
   <ul>
     <li>
@@ -243,7 +244,8 @@ const DATA = [
       name, colour and client id.
     </li>
     <li>
-      <strong>Joining someone else's room.</strong> The same connection, to their link.
+      <strong>Joining someone else's room.</strong> The same connection, to their link. It happens automatically when
+      the page address carries a share link, or when you join a room from Settings.
     </li>
     <li>
       <strong>Clicking to place a comment.</strong> The screenshot around the pin is uploaded at the click, before you
@@ -251,7 +253,8 @@ const DATA = [
       removed by the retention job.
     </li>
     <li>
-      <strong>Saving an area note.</strong> A screenshot of the area is uploaded after the note is saved.
+      <strong>Saving an area note you drew on.</strong> A screenshot of the area is uploaded after the note is saved.
+      An area with no markup strokes uploads nothing.
     </li>
     <li>
       <strong>Attaching an image, a voice note or a video note.</strong> The file is uploaded. A recording's audio can
@@ -415,7 +418,7 @@ const DATA = [
   </p>
 
   <h2>What MarkLayer never does</h2>
-  <p>Each of these was checked in the source, not taken from memory.</p>
+  <p>Each of these was checked in the source.</p>
   <ul>
     <li>The extension never runs on a page you have not activated. It has no site permissions and no declared content scripts.</li>
     <li>The extension never loads code from a server. Everything it executes is inside the package you installed.</li>
@@ -448,6 +451,10 @@ const DATA = [
     <li>
       Cloudflare, PostHog, your browser's speech recognizer and any integration you connect handle data under their own
       terms. This page covers only what our code sends them.
+    </li>
+    <li>
+      The embeddable widget (<code>widget.js</code>), the script a site owner adds to their own pages, is not covered by
+      this page.
     </li>
     <li>
       This is a description of how the software behaves. The <a href="/privacy">privacy policy</a> is a separate page.
