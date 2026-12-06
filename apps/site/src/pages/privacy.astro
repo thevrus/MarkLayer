@@ -11,7 +11,7 @@ import { pageOgImage, REPO_URL } from '../lib/site';
 const h1 = 'Privacy Policy';
 const title = 'Privacy Policy · MarkLayer';
 const description =
-  'MarkLayer collects no personal information. No account, email, or sign-up. Annotations are stored only when you share them, and are deleted automatically.';
+  'MarkLayer requires no account, email, or sign-up. What it stores, when annotations and screenshots leave your browser, and when they are deleted.';
 ---
 
 <html lang="en">
@@ -31,48 +31,62 @@ const description =
       <h1>{h1}</h1>
       {/* Stated review date of the policy itself. It changes when the policy
           changes, not when the page is rebuilt. */}
-      <p class="ml-meta mt-0 mb-8">Last updated: March 2026</p>
+      <p class="ml-meta mt-0 mb-8">Last updated: December 2026</p>
 
       <h2>What we collect</h2>
-      <p>MarkLayer does not collect personal information. No account, email, or sign-up is required.</p>
+      <p>MarkLayer requires no account, email, or sign-up.</p>
+      <p>
+        An account is optional. If you sign in, we store your email address and a digest of your session cookie. If you
+        invite someone by email from the share dialog, we store that address. It is not deleted when the link is. If a link has a password,
+        wrong guesses are counted against a SHA-256 digest of the guesser's IP address.
+      </p>
       <p>
         When you use the annotation tools, a randomly generated display name and cursor color are stored in your browser's
-        local storage. These are never sent to our servers except as part of real-time collaboration sessions you
-        initiate.
+        local storage. They are sent to our server, and stored with each annotation you make, once you share or join a
+        room.
       </p>
 
       <h2>Annotation data</h2>
       <p>
-        Annotations you create (drawings, comments, text) are sent to our server only when you choose to share them.
-        Shared annotations are stored temporarily and automatically deleted after their expiration period.
+        Annotations you create (drawings, comments, text) are sent to our server when you share them or join a room.
+        One exception: placing a comment uploads a screenshot of the page around it at the click, before you share.
+        A link nobody has claimed is deleted 90 days after it was last accessed, or at its expiry date if it has one. A
+        link claimed by a signed-in account is not deleted for inactivity.
       </p>
 
       <h2>Page content</h2>
       <p>
-        The extension does not read, collect, or transmit the content of any webpage you visit. It only renders its own
-        overlay on top of the page.
+        The extension does nothing on a page until you click it. On a page you activate, it reads the elements you
+        mark and uploads a screenshot around a comment or a marked-up area. The{' '}
+        <a href="/security">security page</a> lists each case.
       </p>
 
       <h2>Analytics</h2>
       <p>
         The MarkLayer web app uses <a href="https://posthog.com">PostHog</a> to count page views and a small number of
         aggregate product events, such as how many annotations a session produced and which tools were used. Our
-        marketing pages (comparisons, use cases, pricing) ship no JavaScript at all and are not tracked.
+        marketing pages (comparisons, use cases, pricing) load no analytics and are not tracked.
       </p>
-      <p>We deliberately collect as little as possible, because you point MarkLayer at pages we have no business seeing:</p>
+      <p>We collect as little as possible, because you point MarkLayer at pages we have no business seeing:</p>
       <ul>
         <li>
           Session replay records only MarkLayer's own interface, to help us fix bugs. The page you annotate is blocked
-          from recording and appears as an empty box, and anything you type is masked. No heatmaps, no autocapture of
-          clicks or keystrokes.
+          from recording and appears as an empty box, and anything you type is masked.
         </li>
         <li>
           No URLs of the pages you annotate, no share-link IDs, and no page content. Diagnostic events record a reason
-          code and a duration, nothing more.
+          code and a duration. One exception: when a site refuses our fetch, the event records that site's registrable
+          domain, such as <code>example.com</code>.
         </li>
-        <li>No cookies and no user profiles. Events are counters, so there is no per-person record to build or hand over.</li>
-        <li>IP addresses are discarded rather than stored.</li>
-        <li>The browser extension collects no analytics whatsoever.</li>
+        <li>
+          Analytics store an anonymous id in your browser and create no person profiles. Events and replays are tied to
+          that anonymous session, not to an identity. Signing in to an account sets a 30-day session cookie, which is not used for analytics.
+        </li>
+        <li>
+          Analytics requests pass through a relay on our own domain, which forwards your IP address to PostHog for
+          location. Whether PostHog then stores the address depends on its project setting.
+        </li>
+        <li>The browser extension collects no analytics.</li>
       </ul>
       <p>
         We honour <a href="https://en.wikipedia.org/wiki/Do_Not_Track">Do Not Track</a>. To opt out regardless, run{' '}
@@ -84,8 +98,26 @@ const description =
 
       <h2>Third parties</h2>
       <p>
-        We use PostHog for analytics as described above. We do not sell, share, or transfer any data to other third
-        parties.
+        We do not sell data. These third parties receive some of it:
+      </p>
+      <ul>
+        <li>Cloudflare hosts the service: the database, file storage, request logs and the relay for calls.</li>
+        <li>Cloudflare Workers AI transcribes a voice or video note when a transcript is requested.</li>
+        <li>PostHog receives the analytics described above.</li>
+        <li>Google's public STUN servers help browsers connect for voice and video calls.</li>
+        <li>
+          An integration you connect to a link (Slack, Microsoft Teams, Discord, Zapier, Linear, GitHub, Jira, Trello,
+          Notion, ClickUp or your own webhook) receives that link's new annotations.
+        </li>
+      </ul>
+      <p>
+        The <a href="/security">security page</a> describes what each one receives.
+      </p>
+
+      <h2>Permissions and storage</h2>
+      <p>
+        The <a href="/security">security page</a> lists every permission the extension requests, where each kind of data
+        is stored, and what a share link exposes.
       </p>
 
       <h2>Contact</h2>

@@ -64,6 +64,12 @@ async function buildDocsNav(): Promise<DocsNav> {
           keywords: 'mcp claude code cursor codex vs code agent setup',
         },
         { href: '/changelog', label: 'Changelog', title: "What's new in MarkLayer", keywords: 'releases versions' },
+        {
+          href: '/security',
+          label: 'Security',
+          title: 'What MarkLayer can and cannot access',
+          keywords: 'permissions data storage retention share link safe privacy',
+        },
       ],
     },
     {

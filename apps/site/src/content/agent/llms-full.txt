@@ -372,6 +372,7 @@ A: Yes. There is a public, unauthenticated POST endpoint at https://marklayer.ap
 - GitHub: https://github.com/thevrus/MarkLayer
 - MCP server (npm): https://www.npmjs.com/package/marklayer-mcp
 - MCP server (source): https://github.com/thevrus/MarkLayer/tree/main/apps/mcp
+- Security (extension permissions, where data is stored, what a share link exposes): https://marklayer.app/security
 - Privacy Policy: https://marklayer.app/privacy
 - Support the project (optional, one-off, buys nothing): https://marklayer.app/support
 

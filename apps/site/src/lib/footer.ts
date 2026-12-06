@@ -78,6 +78,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       /* Named "Support the project", not "Support": in a footer column headed
          Company, beside About and Contact, the bare word reads as a help desk. */
       { href: '/support', label: 'Support the project' },
+      { href: '/security', label: 'Security' },
       { href: '/privacy', label: 'Privacy' },
       { href: `mailto:${AUTHOR_EMAIL}`, label: 'Contact' },
     ],
