@@ -3,7 +3,7 @@ import { submitBtn } from '@ext/lib/buttons';
 import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
 import { portalContainer } from '@ext/lib/portal';
-import { CHROME_STORE_URL, POLAR_CHECKOUT_URL } from '@marklayer/brand';
+import { CHROME_STORE_URL, supportCheckoutUrl } from '@marklayer/brand';
 import { cn } from '@marklayer/ui/cn';
 import { CircleCheck, X } from 'lucide-preact';
 import { capture } from './analytics';
@@ -117,7 +117,7 @@ export function SupportDialog() {
             <PromiseList />
 
             <a
-              href={POLAR_CHECKOUT_URL}
+              href={supportCheckoutUrl(`app-${trigger ?? 'unknown'}`)}
               // A new tab, not an in-place navigation: the annotations on screen
               // are unsaved work, and Polar's own checkout already does the
               // one-tap wallet path. The alternative, Polar's embed script,

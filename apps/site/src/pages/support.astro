@@ -4,7 +4,7 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Related from '../components/Related.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { CHROME_STORE_URL, ORIGIN, POLAR_CHECKOUT_URL } from '@marklayer/brand';
+import { CHROME_STORE_URL, ORIGIN, supportCheckoutUrl } from '@marklayer/brand';
 import { AUTHOR_EMAIL, formatLastUpdated, pageOgImage, REPO_URL } from '../lib/site';
 import dates from '../data/page-dates.json';
 
@@ -86,7 +86,7 @@ const REFUSALS = [
             card: over there the tab being left behind holds unsaved
             annotations, and a checkout that behaves differently depending
             on where it was opened from is a worse thing than a new tab. */}
-        <a class="ml-cta" href={POLAR_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
+        <a class="ml-cta" href={supportCheckoutUrl('site-support')} target="_blank" rel="noopener noreferrer">
           Support MarkLayer
         </a>
       </p>
