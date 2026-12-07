@@ -433,7 +433,6 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
         place: placeInFrame(frame?.contentDocument),
       });
     },
-    upload: uploadFile,
   });
 }
 

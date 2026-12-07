@@ -24,8 +24,8 @@ interface PopoverState {
   /** Taken at the click: the page can reflow or zoom before Post, and the anchor must match what was clicked. */
   target: TargetElement | undefined;
   captureViewport: CaptureViewport;
-  /** The screenshot around the pin, taken at the click so it shows what was clicked. */
-  snapshot: Promise<string | null>;
+  /** The screenshot around the pin, taken at the click so it shows what was clicked; uploaded only on Post. */
+  snapshot: Promise<Blob | null>;
 }
 
 export function CommentLayer() {
@@ -58,7 +58,6 @@ export function CommentLayer() {
           viewport: { x: 0, y: 0, width: innerWidth, height: innerHeight },
           color: color.value,
           redactions: viewportRedactions,
-          upload: uploadFile,
         })
       : Promise.resolve(null);
     setPopover({ x, y, target, captureViewport, snapshot });
