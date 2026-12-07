@@ -5,7 +5,7 @@ import { nowInSeconds } from '../time';
  * Seconds before another mail may go to the same address, given when the last one did.
  * One window for sign-in links and invites alike, so the two cannot drift apart.
  */
-export const MAIL_THROTTLE_SECONDS = 60;
+const MAIL_THROTTLE_SECONDS = 60;
 export function throttleRemaining(lastSentAt: number | undefined): number {
   if (lastSentAt === undefined) return 0;
   const elapsed = nowInSeconds() - lastSentAt;
