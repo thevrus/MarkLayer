@@ -98,7 +98,7 @@ const DATA = [
   {
     what: 'Email addresses you invite from the share dialog',
     where: 'D1, beside the id of the link you sent.',
-    until: 'Kept. The daily job does not remove them.',
+    until: 'Kept, and we may email them about MarkLayer. The daily job does not remove them; write to us to have one removed.',
   },
   {
     what: 'A link password, if the owner sets one',
@@ -142,7 +142,7 @@ const DATA = [
     </li>
     <li>
       Drawings stay in your browser until you open the Share dialog or join a room; after that they sync live. Comments
-      are the exception: placing one uploads a screenshot of the page around it straight away.
+      are the exception: posting one uploads a screenshot of the page around it, even before you share.
     </li>
     <li>
       A share link is the access token. Anyone who has it can open the room, and by default can add to it.
@@ -248,9 +248,8 @@ const DATA = [
       the page address carries a share link, or when you join a room from Settings.
     </li>
     <li>
-      <strong>Clicking to place a comment.</strong> The screenshot around the pin is uploaded at the click, before you
-      press Post. If you cancel the comment, the upload has already happened. It is then an unreferenced file and is
-      removed by the retention job.
+      <strong>Posting a comment.</strong> The screenshot around the pin is taken at the click and kept in your browser.
+      It is uploaded when you press Post. If you cancel the comment, nothing is uploaded.
     </li>
     <li>
       <strong>Saving an area note you drew on.</strong> A screenshot of the area is uploaded after the note is saved.
@@ -355,7 +354,8 @@ const DATA = [
   <p>
     The web app sends page views and product events to PostHog. The extension does not. Before an event leaves the
     browser, every address in it is cut down to origin and path, and the id in a share path is redacted. Events create
-    no person profile. Session replay masks typed text and blanks the frame that holds the page you are annotating.
+    no person profile, and PostHog's anonymous id is kept in page memory: no cookie, nothing in browser storage, a new
+    id on every load. Heatmaps are switched off in code. Session replay masks typed text and blanks the frame that holds the page you are annotating.
     Do Not Track is respected, and <code>localStorage.setItem('marklayer:no-analytics', '1')</code> turns it off.
   </p>
   <p>

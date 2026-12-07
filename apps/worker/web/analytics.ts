@@ -208,9 +208,12 @@ export function initAnalytics({ key, surface: from }: { key?: string; surface: S
       // main.tsx's stale-chunk reload lets the failed import throw on its way out, so
       // without this every tab it rescues also files an error.
       before_send: (e: CaptureResult | null) => (e?.event === '$exception' && (reloading || isNoise(e)) ? null : e),
-      // No person records: events are counted, nobody is profiled. Also stops
-      // posthog-js writing the identity cookie, so the viewer stays cookieless.
+      // No person records, and the anonymous id lives in page memory: no cookie, nothing
+      // in storage, a new id per load. The privacy page promises both.
       person_profiles: 'never',
+      persistence: 'memory',
+      // Pinned off so a project-settings change cannot start heatmaps the privacy page rules out.
+      capture_heatmaps: false,
       respect_dnt: true,
       // Replay records the MarkLayer chrome only: the proxied page renders in a
       // same-origin iframe, so rrweb would capture other people's pages — the

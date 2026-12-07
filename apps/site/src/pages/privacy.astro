@@ -3,7 +3,7 @@ import BaseHead from '../components/BaseHead.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { ORIGIN } from '@marklayer/brand';
+import { ORIGIN, SECURITY_CONTACT } from '@marklayer/brand';
 import { pageOgImage, REPO_URL } from '../lib/site';
 
 // One string: the card is keyed by a hash of the heading, so an h1 edited
@@ -37,7 +37,8 @@ const description =
       <p>MarkLayer requires no account, email, or sign-up.</p>
       <p>
         An account is optional. If you sign in, we store your email address and a digest of your session cookie. If you
-        invite someone by email from the share dialog, we store that address. It is not deleted when the link is. If a link has a password,
+        invite someone by email from the share dialog, we store that address, and we may email that person about MarkLayer. It is not deleted when the link is;
+        write to <a href={`mailto:${SECURITY_CONTACT}`}>{SECURITY_CONTACT}</a> to have it removed. If a link has a password,
         wrong guesses are counted against a SHA-256 digest of the guesser's IP address.
       </p>
       <p>
@@ -49,7 +50,8 @@ const description =
       <h2>Annotation data</h2>
       <p>
         Annotations you create (drawings, comments, text) are sent to our server when you share them or join a room.
-        One exception: placing a comment uploads a screenshot of the page around it at the click, before you share.
+        One exception: posting a comment uploads a screenshot of the page around it, even before you share. A cancelled
+        comment uploads nothing.
         A link nobody has claimed is deleted 90 days after it was last accessed, or at its expiry date if it has one. A
         link claimed by a signed-in account is not deleted for inactivity.
       </p>
@@ -79,8 +81,9 @@ const description =
           domain, such as <code>example.com</code>.
         </li>
         <li>
-          Analytics store an anonymous id in your browser and create no person profiles. Events and replays are tied to
-          that anonymous session, not to an identity. Signing in to an account sets a 30-day session cookie, which is not used for analytics.
+          Analytics set no cookies and store nothing in your browser: the anonymous id lives in page memory, so every
+          page load starts a new anonymous session. No person profiles and no heatmaps. Signing in to an account sets a
+          30-day session cookie, which is not used for analytics.
         </li>
         <li>
           Analytics requests pass through a relay on our own domain, which forwards your IP address to PostHog for
