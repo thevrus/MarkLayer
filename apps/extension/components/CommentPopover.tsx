@@ -49,8 +49,8 @@ interface DraftProps {
       /** Transcribes a clip from the audio track recorded beside it. */
       transcribe?: (clip: { id: string; audio: Blob }) => Promise<string | null>;
     };
-    /** The upload id of a screenshot taken around the pin, already in flight when the composer opens. */
-    snapshot?: Promise<string | null>;
+    /** The screenshot taken around the pin at the click, kept local until Post uploads it. */
+    snapshot?: Promise<Blob | null>;
   };
 }
 
@@ -102,7 +102,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
     const txt = taRef.current?.value.trim();
     if (save && (txt || picker.picked || voice.id.value || video.id.value)) {
       if (recording) return;
-      posting.value = picker.uploading && !picker.capturing;
+      posting.value = picker.uploading;
       const attachments = await picker.settled();
       const id = nanoid();
       const mentioned = mentions();
@@ -114,7 +114,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
         has_priority: priority.value !== undefined,
         mentions: mentioned?.length ?? 0,
       });
-      // The screenshot lands after the comment: a Post held for a capture felt broken.
+      // The screenshot uploads after the comment lands: a Post held for it felt broken.
       picker.late().then((shot) => {
         if (shot) patchOp({ opId: id, patch: { attachments: [...attachments, shot] } });
       });

@@ -44,19 +44,16 @@ describe('snapshotPin', () => {
   const base = { pin: { x: 10, y: 1010 }, viewport: { x: 0, y: 1000, width: 1280, height: 720 }, color: '#f43f5e' };
 
   // The pixels under the box are what is uploaded if this misses, and nothing on screen would show it.
-  test('fills each redaction over the shot at device px before uploading', async () => {
+  test('fills each redaction over the shot at device px before handing it on', async () => {
     const fills = recordingCanvas();
-    const upload = mock(async () => 'id');
     const redactions = () => [{ x: 100, y: 1100, width: 50, height: 20 }];
-    expect(await snapshotPin({ ...base, shoot: shot, redactions, upload })).toBe('id');
+    expect(await snapshotPin({ ...base, shoot: shot, redactions })).toBeInstanceOf(Blob);
     expect(fills).toContainEqual([200, 200, 100, 40]);
   });
 
-  test('uploads nothing when the redactions cannot be read after the capture', async () => {
+  test('keeps no shot when the redactions cannot be read after the capture', async () => {
     recordingCanvas();
-    const upload = mock(async () => 'id');
-    expect(await snapshotPin({ ...base, shoot: shot, redactions: failingSecondRead(), upload })).toBeNull();
-    expect(upload).not.toHaveBeenCalled();
+    expect(await snapshotPin({ ...base, shoot: shot, redactions: failingSecondRead() })).toBeNull();
   });
 });
 
