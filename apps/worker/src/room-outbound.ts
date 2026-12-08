@@ -94,7 +94,7 @@ export class OutboundQueue {
       const item = notifiableFrom(op);
       return item ? [item] : [];
     });
-    const { sent } = await deliver({
+    const { sent, failed } = await deliver({
       integrations,
       event: { type: 'annotations.created', items },
       roomUrl,
@@ -102,6 +102,6 @@ export class OutboundQueue {
     });
     // One destination succeeding is enough to say the room is still wired up.
     if (sent > 0) this.delivery.succeeded();
-    else this.delivery.failed();
+    else if (failed > 0) this.delivery.failed();
   }
 }

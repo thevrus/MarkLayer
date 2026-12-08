@@ -1,7 +1,14 @@
 import { parseFetchableUrl } from '@marklayer/types/net';
-import { type Integration, roomIntegrationsSchema } from '../../shared/integrations';
+import { type Integration, type NotifyLevel, roomIntegrationsSchema } from '../../shared/integrations';
 import { providerById } from './providers';
-import { type OutboundRequest, type Provider, ROOM_EVENT_TYPES, type RoomEvent } from './types';
+import {
+  type Notifiable,
+  type OutboundRequest,
+  type Provider,
+  REPLY_KIND,
+  ROOM_EVENT_TYPES,
+  type RoomEvent,
+} from './types';
 
 /** Outbound sends give up here. A destination is not worth stalling a flush for. */
 const TIMEOUT_MS = 5000;
@@ -245,6 +252,21 @@ async function send({
   return { ok: true, provider, body };
 }
 
+const URGENT = new Set(['high', 'urgent']);
+
+/** What one automatic destination is told about a batch, per its `notify` setting. */
+export function filterForNotify({
+  items,
+  notify = 'all',
+}: {
+  items: Notifiable[];
+  notify?: NotifyLevel;
+}): Notifiable[] {
+  if (notify === 'threads') return items.filter((i) => i.kind !== REPLY_KIND);
+  if (notify === 'urgent') return items.filter((i) => i.priority != null && URGENT.has(i.priority));
+  return items;
+}
+
 /**
  * Send one event to every destination a room has.
  *
@@ -264,11 +286,17 @@ export async function deliver({
   pageUrl: string | null;
 }): Promise<{ sent: number; failed: number }> {
   const results = await Promise.all(
-    integrations.map((integration) => send({ integration, event, roomUrl, pageUrl, trigger: 'auto' })),
+    integrations.map((integration) => {
+      const items = filterForNotify({ items: event.items, notify: integration.notify });
+      // Nothing left for this one is not a failure: it must not trip the room's breaker.
+      if (items.length === 0) return null;
+      return send({ integration, event: { ...event, items }, roomUrl, pageUrl, trigger: 'auto' });
+    }),
   );
 
-  const sent = results.filter((r) => r.ok).length;
-  return { sent, failed: results.length - sent };
+  const attempted = results.filter((r) => r !== null);
+  const sent = attempted.filter((r) => r.ok).length;
+  return { sent, failed: attempted.length - sent };
 }
 
 /**

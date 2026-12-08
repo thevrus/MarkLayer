@@ -2,6 +2,9 @@ import { uploadPath } from '@marklayer/brand/links';
 import type { DrawOp } from '@marklayer/types/ops';
 import type { ConfigFieldInfo, IntegrationProvider } from '../../shared/integrations';
 
+/** The `kind` a reply carries; the notify filter keys on it, so both sides read one constant. */
+export const REPLY_KIND = 'Reply';
+
 /** One annotation, reduced to the line a destination should show for it. */
 export interface Notifiable {
   kind: string;
@@ -138,7 +141,7 @@ export function notifiableFrom(op: DrawOp): Notifiable | null {
   if (op.tool === 'comment') {
     if (!op.text.trim()) return null;
     return {
-      kind: op.parentId ? 'Reply' : 'Comment',
+      kind: op.parentId ? REPLY_KIND : 'Comment',
       author,
       text: op.text,
       priority,
