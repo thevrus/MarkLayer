@@ -1,6 +1,6 @@
 import { type AnchorDelta, applyAnchorDelta } from '@ext/lib/anchor';
 import { clearMarkPointer, setMarkPointer } from '@ext/lib/mark-hover';
-import { scrollOffset } from '@ext/lib/scroller';
+import { findPageScroller, notePageScroller, scrollOffset } from '@ext/lib/scroller';
 import { captureTarget, pickElementAtPoint } from '@ext/lib/selector';
 import type { CaptureViewport, PageAnchor, Point, TargetElement } from '@marklayer/types/ops';
 import { useSignalEffect } from '@preact/signals';
@@ -224,6 +224,27 @@ export function useIframeOverlay(
       frame.removeEventListener('load', onLoad);
     };
   }, [frameRef]);
+}
+
+/**
+ * Registers the framed page's scroller in this realm too, for the readers that still measure the
+ * frame's document directly (anchors, tools, redactions). The frame agent finds its own; this goes
+ * when those readers move behind it.
+ */
+export function useFrameScrollerMirror(frameRef: { current: HTMLIFrameElement | null }) {
+  useIframeOverlay(frameRef, ({ win, doc }) => {
+    findPageScroller(doc);
+    const onScroll = (e: Event) => notePageScroller(doc, e.target);
+    const options = { capture: true, passive: true };
+    win.addEventListener('scroll', onScroll, options);
+    return () => {
+      try {
+        win.removeEventListener('scroll', onScroll, options);
+      } catch {
+        /* the frame has navigated out of the proxy */
+      }
+    };
+  });
 }
 
 /**

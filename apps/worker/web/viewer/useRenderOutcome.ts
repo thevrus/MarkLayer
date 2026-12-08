@@ -1,14 +1,20 @@
 import { pageErrors } from '@ext/lib/page-errors';
 import { elementToolsUnavailable } from '@ext/lib/tool-state';
-import { type Signal, useSignalEffect } from '@preact/signals';
-import { useCallback, useRef } from 'preact/hooks';
-import { hasFrameMarker, isDocumentFrame } from '../../shared/frame-protocol';
-import { classifyProxyError } from '../../shared/proxy-errors';
+import { type Signal, signal, useSignalEffect } from '@preact/signals';
+import { useMemo } from 'preact/hooks';
+import { FRAME_MESSAGE, type FrameMessage, onFrameMessage, proxyFrameOrigin } from '../../shared/frame-protocol';
+import type { ProxyErrorLabel } from '../../shared/proxy-errors';
 import { capture } from '../analytics';
-import { stillFrame } from '../docSource';
 import { pageUrl } from '../projects';
-import { isStillFrame } from '../viewer-state';
 import type { RenderFailure } from '../viewerFrame';
+
+type AgentState = Extract<FrameMessage, { type: typeof FRAME_MESSAGE.agentState }>;
+
+interface RenderSignals {
+  iframeLoaded: Signal<boolean>;
+  renderFailed: Signal<RenderFailure | null>;
+  pageSlow: Signal<boolean>;
+}
 
 /**
  * When to stop reassuring and start warning, and when to give up entirely.
@@ -42,6 +48,211 @@ function hostOf(url: string): string {
 }
 
 /**
+ * The render-state machine behind `useRenderOutcome`, without the hook, so it can be driven
+ * message by message. Everything it knows about the page comes from the frame agent.
+ */
+export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: RenderSignals) {
+  let renderStart = 0;
+  /** One outcome per page, first report wins — see `settleSuccess`. */
+  let reported = false;
+  /** `ml-ready` has arrived, so any refusal from this page has too. */
+  let ready = false;
+  /** When the page came on screen, held until `ml-ready` can vouch for it. */
+  let revealedAt: number | null = null;
+  /** The agent's latest report on the page now loading or shown; null until it has spoken. */
+  let agent: AgentState | null = null;
+  /**
+   * Documents a `load` has already been settled for. A cross-origin frame's messages are not
+   * ordered against its `load`, so a late word from the page just left must not vouch for the next.
+   */
+  const settledDocs = new Set<string>();
+  /** What the proxy said went wrong, when it answered the frame with one of its own errors. */
+  let proxyErrorLabel: ProxyErrorLabel | null = null;
+  /** Bumped on reset, so a `load` decision still pending from the previous page is dropped. */
+  let generation = 0;
+  /** The page in the frame now is one the agent runs in, so commands to it land. */
+  const agentPresent = signal(false);
+
+  /** The page the state below belongs to. */
+  let currentUrl: string | null = null;
+
+  const reset = () => {
+    iframeLoaded.value = false;
+    renderFailed.value = null;
+    pageSlow.value = false;
+    reported = false;
+    ready = false;
+    revealedAt = null;
+    agent = null;
+    proxyErrorLabel = null;
+    agentPresent.value = false;
+    generation++;
+  };
+
+  /** Sets the failure and reports it together, so neither a silent screen nor an unseen event can happen. */
+  const failRender = (reason: RenderFailure, extra?: Record<string, unknown>) => {
+    renderFailed.value = reason;
+    if (reported) return;
+    reported = true;
+    capture('page_render_failed', {
+      // Still no full `url` and no `annotation_id`: the annotated page can be
+      // private and the room ID is an unlisted share credential. The host is the
+      // one part that has to be here — see `hostOf`.
+      reason,
+      host: hostOf(pageUrl.peek()),
+      duration_ms: Math.round(performance.now() - renderStart),
+      ...extra,
+    });
+  };
+
+  const settleSuccess = () => {
+    if (revealedAt === null || !ready || reported || renderFailed.peek()) return;
+    reported = true;
+    capture('page_rendered', { host: hostOf(pageUrl.peek()), duration_ms: Math.round(revealedAt - renderStart) });
+  };
+
+  /**
+   * The success half, and why it waits: a firewall challenge is served with the
+   * proxy's scripts in it, so the page looks like a clean render until its own
+   * `ml-blocked` arrives. The proxy posts `ml-ready` after that notice, so hearing
+   * it means there was none. Without the wait every blocked page would also count
+   * as a success, which is the number this event exists to be the denominator of.
+   */
+  const frameReady = () => {
+    ready = true;
+    settleSuccess();
+  };
+
+  /** Show the frame. A firewall notice can land before `load` and has to survive it; a missed agent or timer need not. */
+  const reveal = (event?: string) => {
+    const failed = renderFailed.peek();
+    if (failed === 'timeout' || failed === 'no-marker') renderFailed.value = null;
+    iframeLoaded.value = true;
+    if (event) capture(event, { host: hostOf(pageUrl.peek()) });
+    revealedAt ??= performance.now();
+    settleSuccess();
+  };
+
+  /**
+   * Why the agent and not `load`: the iframe's load event waits for every
+   * sub-resource, so a single hung font or tracking pixel routed through /px/
+   * keeps it from ever firing on a page that is already fully painted. That is
+   * the actual shape of most "render failures" here. The agent speaks during
+   * parse, but that alone only proves the response arrived — revealing there
+   * shows a blank white box. `readyState` leaving 'loading' is DOMContentLoaded:
+   * the page is genuinely on screen, without waiting on sub-resources.
+   */
+  /**
+   * Resets once per page, from whichever comes first: the effect watching `pageUrl`, or the
+   * frame itself, since a small error page can finish loading before that effect has run.
+   */
+  const syncUrl = () => {
+    const url = pageUrl.peek();
+    if (url === currentUrl) return;
+    currentUrl = url;
+    reset();
+  };
+
+  const agentState = (state: AgentState) => {
+    syncUrl();
+    const settled = settledDocs.has(state.doc);
+    // The page on screen keeps talking; one already settled while another loads is the old page.
+    if (settled && !iframeLoaded.peek()) return;
+    agent = state;
+    agentPresent.value = true;
+    // The tools and device sizes that act on an element tree come off for a document.
+    elementToolsUnavailable.value = state.isDocument;
+    if (state.isDocument) pageErrors.value = [];
+    if (!pageUrl.peek() || state.readyState === 'loading') return;
+    // A page whose agent was only heard after its `load` was ruled a failure is shown after all.
+    if (!iframeLoaded.peek()) reveal();
+    else if (!settled && renderFailed.peek() === 'no-marker') {
+      settledDocs.add(state.doc);
+      reveal();
+    }
+  };
+
+  const proxyError = (label: ProxyErrorLabel) => {
+    syncUrl();
+    proxyErrorLabel = label;
+  };
+
+  /** The frame's `load`: an agent that never spoke means an error response was served, or the frame left the proxy. */
+  const frameLoaded = () => {
+    syncUrl();
+    if (!pageUrl.peek()) {
+      iframeLoaded.value = true;
+      return;
+    }
+    // The agent posts during parse, long before `load`, but messages and `load` are separate
+    // task sources, so one more turn lets anything already queued land first.
+    const at = generation;
+    setTimeout(() => {
+      if (at !== generation) return;
+      const doc = agent?.doc;
+      if (doc !== undefined && !settledDocs.has(doc)) {
+        settledDocs.add(doc);
+        reveal();
+        return;
+      }
+      iframeLoaded.value = true;
+      agentPresent.value = false;
+      // `unreported`: no agent and no error page from the proxy, so a blank body or a frame that
+      // left the proxy, which only the frame's own document could tell apart.
+      failRender('no-marker', { proxy_error: proxyErrorLabel ?? 'unreported' });
+    }, 0);
+  };
+
+  const frameErrored = () => failRender('iframe-error');
+
+  /** Back to the loader while the frame refetches the same page; the old page's word no longer counts. */
+  const markLoading = () => {
+    iframeLoaded.value = false;
+    agent = null;
+    proxyErrorLabel = null;
+    agentPresent.value = false;
+  };
+
+  /** The two timers for a page still loading. Returns their teardown. */
+  const watch = () => {
+    renderStart = performance.now();
+    const slow = setTimeout(() => {
+      // Last resort before the loader starts lying: if the page is painted, show
+      // it, whatever `readyState` claims. A parser-blocking script routed through
+      // /px/ that never resolves pins `readyState` at 'loading' for the life of the
+      // tab, so the DOMContentLoaded gate above never opens on a page the user
+      // could have been annotating for twelve seconds.
+      if (agent?.hasBody) {
+        reveal('page_render_revealed_while_loading');
+        return;
+      }
+      pageSlow.value = true;
+      capture('page_render_slow', { host: hostOf(pageUrl.peek()) });
+    }, SLOW_AFTER_MS);
+    // An agent heard after this still reveals the page rather than stranding the
+    // failure screen over it, which is what the old single timer did.
+    const giveUp = setTimeout(() => failRender('timeout'), GIVE_UP_AFTER_MS);
+    return () => {
+      clearTimeout(slow);
+      clearTimeout(giveUp);
+    };
+  };
+
+  return {
+    syncUrl,
+    watch,
+    agentState,
+    proxyError,
+    agentPresent,
+    failRender,
+    frameLoaded,
+    frameErrored,
+    frameReady,
+    markLoading,
+  };
+}
+
+/**
  * Decide, and report, whether the proxied page actually rendered.
  *
  * The one owner of the frame's render state: the reveal, the failure screen, the two
@@ -50,159 +261,32 @@ function hostOf(url: string): string {
  */
 export function useRenderOutcome({
   frameRef,
-  iframeLoaded,
-  renderFailed,
-  pageSlow,
-}: {
-  frameRef: { current: HTMLIFrameElement | null };
-  iframeLoaded: Signal<boolean>;
-  renderFailed: Signal<RenderFailure | null>;
-  pageSlow: Signal<boolean>;
-}) {
-  const renderStartRef = useRef(0);
-  /** One outcome per page, first report wins — see `reportSuccess`. */
-  const renderReportedRef = useRef(false);
-  /** `ml-ready` has arrived, so any refusal from this page has too. */
-  const readyRef = useRef(false);
-  /** When the page came on screen, held until `ml-ready` can vouch for it. */
-  const revealedAtRef = useRef<number | null>(null);
+  ...signals
+}: RenderSignals & { frameRef: { current: HTMLIFrameElement | null } }) {
+  const outcome = useMemo(() => createRenderOutcome(signals), []);
 
   // Reset loading state when the proxied URL changes
   useSignalEffect(() => {
     pageUrl.value;
-    iframeLoaded.value = false;
-    renderFailed.value = null;
-    pageSlow.value = false;
-    renderReportedRef.current = false;
-    readyRef.current = false;
-    revealedAtRef.current = null;
+    outcome.syncUrl();
   });
-
-  /** Sets the failure and reports it together, so neither a silent screen nor an unseen event can happen. */
-  const failRender = useCallback((reason: RenderFailure, extra?: Record<string, unknown>) => {
-    renderFailed.value = reason;
-    if (renderReportedRef.current) return;
-    renderReportedRef.current = true;
-    capture('page_render_failed', {
-      // Still no full `url` and no `annotation_id`: the annotated page can be
-      // private and the room ID is an unlisted share credential. The host is the
-      // one part that has to be here — see `hostOf`.
-      reason,
-      host: hostOf(pageUrl.peek()),
-      duration_ms: Math.round(performance.now() - renderStartRef.current),
-      ...extra,
-    });
-  }, []);
-
-  const settleSuccess = useCallback(() => {
-    const at = revealedAtRef.current;
-    if (at === null || !readyRef.current || renderReportedRef.current || renderFailed.peek()) return;
-    renderReportedRef.current = true;
-    capture('page_rendered', { host: hostOf(pageUrl.peek()), duration_ms: Math.round(at - renderStartRef.current) });
-  }, []);
-
-  /**
-   * The success half, and why it waits: a firewall challenge is served with the
-   * proxy's marker on it, so the page looks like a clean render until its own
-   * `ml-blocked` arrives. The proxy posts `ml-ready` after that notice, so hearing
-   * it means there was none. Without the wait every blocked page would also count
-   * as a success, which is the number this event exists to be the denominator of.
-   */
-  const frameReady = useCallback(() => {
-    readyRef.current = true;
-    settleSuccess();
-  }, []);
-
-  /** Show the frame. Only `timeout` is recoverable: a firewall notice can land before `load` and has to survive it. */
-  const reveal = useCallback((event?: string) => {
-    if (renderFailed.peek() === 'timeout') renderFailed.value = null;
-    iframeLoaded.value = true;
-    if (event) capture(event, { host: hostOf(pageUrl.peek()) });
-    revealedAtRef.current ??= performance.now();
-    settleSuccess();
-  }, []);
-
-  /** The frame's `load`: the proxy stamps its marker on success, so a missing one means an error response was served. */
-  const frameLoaded = useCallback(() => {
-    if (!pageUrl.peek()) {
-      iframeLoaded.value = true;
-      return;
-    }
-    const doc = frameRef.current?.contentDocument;
-    // The tools and device sizes that act on an element tree come off for a document.
-    elementToolsUnavailable.value = isDocumentFrame(doc);
-    if (elementToolsUnavailable.value) pageErrors.value = [];
-    if (isStillFrame.value && doc) stillFrame(doc);
-    if (hasFrameMarker(doc)) {
-      reveal();
-      return;
-    }
-    iframeLoaded.value = true;
-    failRender('no-marker', {
-      proxy_error: classifyProxyError(doc?.body?.textContent),
-      // Tells a blank proxy body from a frame that navigated cross-origin and left the proxy;
-      // only the second is a page escaping it, which decides whether there is anything to fix.
-      doc_reachable: Boolean(doc),
-    });
-  }, []);
-
-  const frameErrored = useCallback(() => failRender('iframe-error'), []);
-
-  /** Back to the loader while the frame refetches the same page. */
-  const markLoading = useCallback(() => {
-    iframeLoaded.value = false;
-  }, []);
 
   useSignalEffect(() => {
-    const url = pageUrl.value;
-    const loaded = iframeLoaded.value;
-    if (!url || loaded) return;
-    renderStartRef.current = performance.now();
-
-    // Why poll instead of trusting `load`: the iframe's load event waits for every
-    // sub-resource, so a single hung font or tracking pixel routed through /px/
-    // keeps it from ever firing on a page that is already fully painted. That is
-    // the actual shape of most "render failures" here — the proxy had the HTML and
-    // the page was on screen, but the last request never settled. The marker the
-    // proxy injects lands during parse, so watching for it reports what the user
-    // can already see.
-    const poll = window.setInterval(() => {
-      const doc = frameRef.current?.contentDocument;
-      if (!hasFrameMarker(doc) || !doc) return;
-      // The marker is injected at the very top of <head>, so on its own it only
-      // proves the response arrived — revealing the frame there shows a blank
-      // white box. `readyState` leaving 'loading' is DOMContentLoaded: the DOM is
-      // parsed and the page is genuinely on screen, and unlike `load` it does not
-      // wait on the sub-resources that were never the point.
-      if (doc.readyState === 'loading') return;
-      reveal();
-    }, 250);
-
-    const slow = window.setTimeout(() => {
-      // Last resort before the loader starts lying: if the page is painted, show
-      // it, whatever `readyState` claims. A parser-blocking script routed through
-      // /px/ that never resolves pins `readyState` at 'loading' for the life of the
-      // tab, so the DOMContentLoaded gate above never opens on a page the user
-      // could have been annotating for twelve seconds.
-      const doc = frameRef.current?.contentDocument;
-      if (hasFrameMarker(doc) && (doc?.body?.childElementCount ?? 0) > 0) {
-        reveal('page_render_revealed_while_loading');
-        return;
-      }
-      pageSlow.value = true;
-      capture('page_render_slow', { host: hostOf(pageUrl.peek()) });
-    }, SLOW_AFTER_MS);
-    // Deliberately left running past this point: if the marker shows up at 30s the
-    // poll above still recovers the page rather than stranding the failure screen
-    // over it, which is what the old single timer did.
-    const giveUp = window.setTimeout(() => failRender('timeout'), GIVE_UP_AFTER_MS);
-
-    return () => {
-      window.clearInterval(poll);
-      clearTimeout(slow);
-      clearTimeout(giveUp);
-    };
+    if (!pageUrl.value || signals.iframeLoaded.value) return;
+    return outcome.watch();
   });
 
-  return { failRender, frameLoaded, frameErrored, frameReady, markLoading };
+  useSignalEffect(() =>
+    onFrameMessage({
+      frames: () => [frameRef.current],
+      origin: proxyFrameOrigin(),
+      handler: ({ message }) => {
+        if (message.type === FRAME_MESSAGE.agentState) outcome.agentState(message);
+        else if (message.type === FRAME_MESSAGE.proxyError) outcome.proxyError(message.label);
+      },
+    }),
+  );
+
+  const { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading } = outcome;
+  return { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading };
 }

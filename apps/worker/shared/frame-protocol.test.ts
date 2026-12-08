@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { FRAME_MESSAGE, type FrameMessage, onFrameMessage } from './frame-protocol';
 
 const framed = { name: 'framed window' };
+const FRAME_ORIGIN = 'https://frames.example';
 const frame = { contentWindow: framed };
 
 function listen() {
@@ -9,11 +10,12 @@ function listen() {
   const got: FrameMessage[] = [];
   const stop = onFrameMessage({
     frames: () => [null, frame],
+    origin: FRAME_ORIGIN,
     handler: ({ message }) => got.push(message),
     host,
   });
-  const post = ({ data, source }: { data: unknown; source: object | null }) => {
-    const event = new MessageEvent('message', { data });
+  const post = ({ data, source, origin = FRAME_ORIGIN }: { data: unknown; source: object | null; origin?: string }) => {
+    const event = new MessageEvent('message', { data, origin });
     // The constructor only takes a real Window or port as `source`.
     Object.defineProperty(event, 'source', { value: source });
     host.dispatchEvent(event);
@@ -29,6 +31,13 @@ describe('onFrameMessage', () => {
     post({ data: navigate, source: { name: 'a sibling window' } });
     post({ data: { type: FRAME_MESSAGE.ready }, source: { name: 'a sibling window' } });
     post({ data: navigate, source: null });
+    expect(got).toEqual([]);
+  });
+
+  test('the framed window is ignored once it is showing another origin', () => {
+    const { got, post } = listen();
+    post({ data: navigate, source: framed, origin: 'https://marklayer.app' });
+    post({ data: navigate, source: framed, origin: 'null' });
     expect(got).toEqual([]);
   });
 

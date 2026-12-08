@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { freezeDom, thawDom } from './freeze-dom';
 import { isInsideMarkLayer } from './overlay-mount';
 
 /**
@@ -21,11 +22,6 @@ import { isInsideMarkLayer } from './overlay-mount';
 
 export const animationsFrozen = signal(false);
 
-const STYLE_ID = 'ml-freeze-animations';
-const FREEZE_CSS = '*, *::before, *::after { animation-play-state: paused !important; }';
-
-const frozenContexts = new WeakMap<Document, Animation[]>();
-
 function isExtensionAnimation(anim: Animation): boolean {
   const target = (anim.effect as KeyframeEffect | null)?.target;
   if (!(target instanceof Element)) return false;
@@ -34,47 +30,8 @@ function isExtensionAnimation(anim: Animation): boolean {
   return isInsideMarkLayer(target);
 }
 
-export function freezeDocument(doc: Document) {
-  if (frozenContexts.has(doc)) return;
-  if (doc.head && !doc.getElementById(STYLE_ID)) {
-    const s = doc.createElement('style');
-    s.id = STYLE_ID;
-    s.textContent = FREEZE_CSS;
-    doc.head.appendChild(s);
-  }
-
-  const paused: Animation[] = [];
-  for (const anim of doc.getAnimations()) {
-    if (isExtensionAnimation(anim)) continue;
-    if (anim.playState !== 'running') continue;
-    try {
-      anim.pause();
-      paused.push(anim);
-    } catch {
-      /* animation may have finished between getAnimations() and pause() */
-    }
-  }
-
-  for (const m of doc.querySelectorAll<HTMLMediaElement>('video, audio')) {
-    if (!m.paused) m.pause();
-  }
-
-  frozenContexts.set(doc, paused);
-}
-
-export function thawDocument(doc: Document) {
-  const paused = frozenContexts.get(doc);
-  if (!paused) return;
-  doc.getElementById(STYLE_ID)?.remove();
-  for (const anim of paused) {
-    try {
-      anim.play();
-    } catch {
-      /* animation may have been removed while frozen */
-    }
-  }
-  frozenContexts.delete(doc);
-}
+export const freezeDocument = (doc: Document) => freezeDom({ doc, skip: isExtensionAnimation });
+export const thawDocument = thawDom;
 
 export function toggleAnimationsFrozen() {
   const next = !animationsFrozen.value;

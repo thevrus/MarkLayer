@@ -13,6 +13,7 @@ import {
   onFrameMessage,
   PARENT_MESSAGE,
   type ParentMessage,
+  proxyFrameOrigin,
 } from '../../shared/frame-protocol';
 import { frameSrc } from '../docSource';
 import { Logo } from '../shared';
@@ -50,6 +51,7 @@ function useScrollRelay() {
   useSignalEffect(() =>
     onFrameMessage({
       frames: () => [frames.a, frames.b],
+      origin: proxyFrameOrigin(),
       handler: ({ message, frame }) => {
         if (message.type !== FRAME_MESSAGE.scroll) return;
         tellFrame(frame === frames.a ? frames.b : frames.a, { type: PARENT_MESSAGE.scrollTo, ratio: message.ratio });

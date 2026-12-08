@@ -1,7 +1,7 @@
 // Standalone viewer hosted at /doc.html for the documents MarkLayer paginates
-// itself: a PDF, or an image. Plain TS, no framework — the host app
-// (Viewer.tsx) attaches a native `scroll` listener to this page's own window
-// and reads `window.scrollY`, so everything must sit in normal document flow.
+// itself: a PDF, or an image. Plain TS, no framework — the frame agent reports
+// this page's own `window` scroll to the viewer, so everything must sit in
+// normal document flow.
 //
 // Which kind it is comes from the response's own content type, never from the
 // url: an upload is served from `/f/{id}`, a path that says nothing about what
@@ -10,6 +10,7 @@
 import { FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
 import { DOC_PAGE_ATTR } from './docAnchor';
 import { bytesUrl } from './docSource';
+import { startFrameAgent } from './frame-agent';
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -81,9 +82,22 @@ async function main(): Promise<void> {
   await renderPdf({ bytes: await response.arrayBuffer(), root });
 }
 
+/**
+ * Who framed this page, from `?origin=`: the proxy's redirect and `frameSrc` both set it, since
+ * once documents are served from their own origin this page's is no longer the app's. Only a
+ * bare http(s) origin is taken; anything else falls back to this page's own.
+ */
+function appOrigin(): string {
+  const given = new URLSearchParams(location.search).get('origin');
+  if (!given || !URL.canParse(given)) return location.origin;
+  const { origin, protocol } = new URL(given);
+  return origin === given && (protocol === 'https:' || protocol === 'http:') ? origin : location.origin;
+}
+
 // A proxied page has these injected; this page is ours, so it says them itself.
 function speakFrameProtocol() {
-  const post = (message: FrameMessage) => window.parent.postMessage(message, location.origin);
+  const origin = appOrigin();
+  const post = (message: FrameMessage) => window.parent.postMessage(message, origin);
   const forward = (phase: 'keydown' | 'keyup') => (e: KeyboardEvent) => {
     const { key, code, metaKey, ctrlKey, shiftKey, altKey } = e;
     post({ type: FRAME_MESSAGE.key, phase, key, code, metaKey, ctrlKey, shiftKey, altKey, editable: false });
@@ -91,6 +105,7 @@ function speakFrameProtocol() {
   window.addEventListener('keydown', forward('keydown'));
   window.addEventListener('keyup', forward('keyup'));
   post({ type: FRAME_MESSAGE.ready });
+  startFrameAgent({ appOrigin: origin });
 }
 
 speakFrameProtocol();

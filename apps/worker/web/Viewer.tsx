@@ -5,7 +5,6 @@ import { Toolbar } from '@ext/components/Toolbar';
 import { glass } from '@ext/lib/glass';
 import { operations, provideRedactionBoxes, redacts } from '@ext/lib/ops';
 import { connected, localPeerId, serverUrl, serverWidth } from '@ext/lib/realtime';
-import { scrollPageTo } from '@ext/lib/scroller';
 import { isLikelyEmbedHostile } from '@ext/lib/share';
 import type { Point } from '@ext/lib/types';
 import { uiHidden } from '@ext/lib/ui-state';
@@ -14,9 +13,10 @@ import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 import { isClaudeAppUrl } from '../shared/claude-app';
-import { FRAME_MESSAGE } from '../shared/frame-protocol';
+import { AGENT_COMMAND, FRAME_MESSAGE, tellFrameAgent } from '../shared/frame-protocol';
 import type { Firewall } from '../shared/proxy-errors';
 import { isRestrictedUrl } from '../shared/restricted-hosts';
+import { useFrameScrollerMirror } from './iframeOverlay';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
 import { watchUse } from './support-ui';
@@ -81,18 +81,17 @@ export default function Viewer() {
   const chromeHidden = uiHidden.value;
 
   const scrollToAnnotation = useCallback((y: number) => {
-    try {
-      const win = frameRef.current?.contentWindow;
-      if (win) scrollPageTo(win, { top: Math.max(0, y - 200), behavior: 'smooth' });
-    } catch {
-      /* cross-origin */
-    }
+    tellFrameAgent({
+      frame: frameRef.current,
+      command: { type: AGENT_COMMAND.scrollTo, top: Math.max(0, y - 200), smooth: true },
+    });
   }, []);
 
   useRealtimeSync(annotationId.value);
   const voiceMounted = voiceActive.value;
 
   useFrameSession({ frameRef });
+  useFrameScrollerMirror(frameRef);
   useSignalEffect(watchUse);
   useViewerKeymap();
 
@@ -109,14 +108,14 @@ export default function Viewer() {
     if (pid) void openProject(pid);
   });
 
-  const { failRender, frameLoaded, frameErrored, frameReady, markLoading } = useRenderOutcome({
+  const { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading } = useRenderOutcome({
     frameRef,
     iframeLoaded,
     renderFailed,
     pageSlow,
   });
   useFrameMessages({ frameRef, blockedEgressIp, blockedFirewall, failRender, frameReady });
-  useCheckFix({ frameRef, markLoading, scrollTo: scrollToAnnotation });
+  useCheckFix({ frameRef, agentPresent, markLoading, scrollTo: scrollToAnnotation });
 
   // The landing swaps its poster for this room once there is a page to look at.
   useSignalEffect(() => {

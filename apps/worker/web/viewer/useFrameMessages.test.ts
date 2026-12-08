@@ -28,6 +28,7 @@ function bridge() {
   bindFrameMessages({
     frameRef: { current: frame },
     origin: 'https://marklayer.app',
+    frameOrigin: 'https://marklayer.app',
     frameReady: () => {},
     failRender: () => {},
     blockedEgressIp: signal(null),
@@ -35,7 +36,7 @@ function bridge() {
     host,
   });
   const post = ({ data, source = framed }: { data: unknown; source?: object }) => {
-    const event = new MessageEvent('message', { data });
+    const event = new MessageEvent('message', { data, origin: 'https://marklayer.app' });
     Object.defineProperty(event, 'source', { value: source });
     host.dispatchEvent(event);
   };

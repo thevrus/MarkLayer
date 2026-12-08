@@ -81,6 +81,8 @@ export function DemoWindow() {
   useSignalEffect(() => {
     const stop = onFrameMessage({
       frames: () => [frame.current],
+      // The demo frames the viewer itself, not a proxied page.
+      origin: location.origin,
       handler: ({ message }) => {
         if (message.type === FRAME_MESSAGE.ready) ready.value = true;
       },

@@ -1,7 +1,8 @@
 import { checkRequest, flashAnnotation } from '@ext/lib/checkFix';
 import { operations } from '@ext/lib/ops';
-import { useSignalEffect } from '@preact/signals';
+import { type Signal, useSignalEffect } from '@preact/signals';
 import type { RefObject } from 'preact';
+import { AGENT_COMMAND, tellFrameAgent } from '../shared/frame-protocol';
 import { resolveAnchors } from './iframeOverlay';
 
 /**
@@ -12,10 +13,13 @@ import { resolveAnchors } from './iframeOverlay';
  */
 export function useCheckFix({
   frameRef,
+  agentPresent,
   markLoading,
   scrollTo,
 }: {
   frameRef: RefObject<HTMLIFrameElement>;
+  /** The page in the frame runs the agent, so it can reload itself where it now is. */
+  agentPresent: Signal<boolean>;
   markLoading: () => void;
   scrollTo: (y: number) => void;
 }) {
@@ -30,6 +34,7 @@ export function useCheckFix({
       'load',
       () => {
         const op = operations.peek().find((o) => o.id === id);
+        // Step 4 of moving the page to its own origin: anchors still resolve against the frame's document.
         const doc = frame.contentDocument;
         if (op?.tool !== 'comment' || !doc) return;
         // A frame tick later, so the page has laid out before the anchor is measured.
@@ -41,11 +46,11 @@ export function useCheckFix({
       },
       { once: true },
     );
+    const present = agentPresent.peek();
     markLoading();
-    // `reload()` is blocked on a cross-origin document; reassigning `src` is not.
-    try {
-      frame.contentWindow?.location.reload();
-    } catch {
+    // Without the agent there is no one inside to ask; reassigning `src` refetches from outside.
+    if (present) tellFrameAgent({ frame, command: { type: AGENT_COMMAND.reload } });
+    else {
       const { src } = frame;
       frame.src = src;
     }

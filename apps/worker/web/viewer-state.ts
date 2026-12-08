@@ -1,4 +1,3 @@
-import { bumpAnchorGeneration } from '@ext/lib/host-mutations';
 import type { RectLike } from '@ext/lib/measure';
 import { areas, comments, placeOp, pushOp, selections } from '@ext/lib/ops';
 import { canWrite } from '@ext/lib/session-rights';
@@ -36,34 +35,9 @@ export const frameRect = signal<RectLike | null>(null);
  * Bumped (RAF-debounced) when the proxied iframe's DOM mutates so element-anchored
  * annotation components re-resolve their selectors against the new layout.
  * Subscribed by WebCommentPin / WebAreaShape / WebSelectionHighlight.
- * Wired by Viewer once the iframe is ready (see attachIframeMutationObserver).
+ * Bumped by `useFrameSession` on the frame agent's mutation message.
  */
 export const iframeMutationTick = signal(0);
-
-/**
- * Watch the iframe's document for DOM mutations and bump `iframeMutationTick`
- * once per RAF. Returns a teardown to disconnect the observer + cancel the RAF.
- * Cheap when the iframe is idle: MutationObserver is native and the RAF coalesces
- * bursts.
- */
-export function attachIframeMutationObserver(doc: Document): () => void {
-  let pending = false;
-  const flush = () => {
-    pending = false;
-    bumpAnchorGeneration();
-    iframeMutationTick.value++;
-  };
-  const obs = new MutationObserver(() => {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(flush);
-  });
-  obs.observe(doc, { subtree: true, childList: true, attributes: true, characterData: false });
-  return () => {
-    obs.disconnect();
-    pending = false;
-  };
-}
 
 /** `?still=1`: the page under review does not scroll. The landing page embeds a
  * room this way: a wheel over the window then chains to the page around it

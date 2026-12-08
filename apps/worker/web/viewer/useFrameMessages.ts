@@ -1,7 +1,7 @@
 import { ingestPageErrors } from '@ext/lib/page-errors';
 import { isHostedPagePath } from '@marklayer/brand/links';
 import { type Signal, useSignalEffect } from '@preact/signals';
-import { type FrameMessage, onFrameMessage } from '../../shared/frame-protocol';
+import { type FrameMessage, onFrameMessage, proxyFrameOrigin } from '../../shared/frame-protocol';
 import type { Firewall } from '../../shared/proxy-errors';
 import { linkTarget } from '../docSource';
 import { navigateTo, pageUrl } from '../projects';
@@ -56,14 +56,17 @@ export function bindFrameMessages({
   frameReady,
   host = window,
   origin = globalThis.location?.origin ?? '',
+  frameOrigin = proxyFrameOrigin(),
   ...refusal
 }: Bridge & {
   host?: Pick<EventTarget, 'addEventListener' | 'removeEventListener' | 'dispatchEvent'>;
   origin?: string;
+  frameOrigin?: string;
 }) {
   const moved = navigationWatch();
   return onFrameMessage({
     frames: () => [frameRef.current],
+    origin: frameOrigin,
     host,
     handler: ({ message }) => {
       switch (message.type) {
