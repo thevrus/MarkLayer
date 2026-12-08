@@ -85,6 +85,11 @@ function takeShareRef(): ShareRef | null {
   return ref;
 }
 
+/** Whether this page load came in on a shared link (`?ref=`), read once at init. */
+export function arrivedOnShareLink(): boolean {
+  return shareRef !== null;
+}
+
 /**
  * One page load reports an event at most this many times, and buffers at most
  * this many before posthog-js arrives. Both are runaway guards, not budgets: a

@@ -25,6 +25,7 @@ import { ViewerTopBar } from './ViewerChrome';
 import { AudioUnblockPrompt, FollowIndicator, VideoBubbles, ViewOnlyBadge, VoicePill } from './ViewerHud';
 import { ViewerStage } from './ViewerStage';
 import { AuthoringChrome } from './viewer/AuthoringChrome';
+import { GuestHint } from './viewer/GuestHint';
 import { PhoneBar } from './viewer/PhoneBar';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
 import { useFrameMessages } from './viewer/useFrameMessages';
@@ -185,6 +186,7 @@ export default function Viewer() {
         {/* One bar at the bottom: the phone's, or the desktop toolbar (a guest's badge in its place). */}
         {!chromeHidden && (compactChrome.value ? <PhoneBar /> : readonly ? <ViewOnlyBadge /> : <Toolbar />)}
         {!chromeHidden && !readonly && <AuthoringChrome />}
+        {!chromeHidden && <GuestHint />}
 
         {/* Call controls stay: losing the mute button behind a shortcut with no
             visible way back is a different kind of problem than a busy screen. */}
