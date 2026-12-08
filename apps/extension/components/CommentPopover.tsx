@@ -21,6 +21,7 @@ import { ModalSheet } from './BottomSheet';
 import { DictateButton } from './DictateButton';
 import { MentionTextarea, useMentions } from './MentionTextarea';
 import { PriorityPicker } from './PriorityPicker';
+import { SiteSwitch, scopeFor } from './SiteSwitch';
 import { Tooltip } from './Tooltip';
 import { useVideoNote, VideoButton, VideoDraft, VideoLive } from './VideoNote';
 import { useVoiceNote, VoiceButton, VoiceDraft } from './VoiceNote';
@@ -67,6 +68,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
   const text = useSignal('');
   const num = commentCounter.value + 1;
   const priority = useSignal<CommentPriority | undefined>(undefined);
+  const siteWide = useSignal(false);
   const { mentionProps, mentions } = useMentions();
   const picker = useAttachments({ upload: media?.upload ?? noUpload, pending: media?.snapshot });
   const slot = useSignal<RecorderKind | null>(null);
@@ -106,12 +108,15 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
       const attachments = await picker.settled();
       const id = nanoid();
       const mentioned = mentions();
+      const anchors = capture();
+      const scope = scopeFor({ siteWide: siteWide.value, anchored: Boolean(anchors.target) });
       track('comment_submitted', {
         chars: txt?.length ?? 0,
         has_attachment: attachments.length > 0,
         has_voice: voice.id.value !== null,
         has_video: video.id.value !== null,
         has_priority: priority.value !== undefined,
+        site_wide: scope === 'site',
         mentions: mentioned?.length ?? 0,
       });
       // The screenshot uploads after the comment lands: a Post held for it felt broken.
@@ -136,7 +141,8 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
         voice: voice.id.value ?? undefined,
         video: video.id.value ?? undefined,
         meta: getCommentMeta(),
-        ...capture(),
+        scope,
+        ...anchors,
       });
     }
     onClose();
@@ -147,6 +153,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
     text,
     num,
     priority,
+    siteWide,
     mentionProps,
     picker,
     media,
@@ -212,13 +219,14 @@ function ComposerRow({ children }: { children: ComponentChildren }) {
 
 /** Bare marks with tooltips, so the row never wraps into a second line. */
 function ComposerTools({ draft }: { draft: Draft }) {
-  const { taRef, priority, picker, media, voice, video } = draft;
+  const { taRef, priority, siteWide, picker, media, voice, video } = draft;
   return (
     <>
       {media && <AttachButton attachments={picker} />}
       {media?.voice && <VoiceButton voice={voice} />}
       {media?.video && <VideoButton video={video} />}
       <PriorityPicker bare value={priority.value} onChange={(p) => (priority.value = p)} class="ml-1" />
+      <SiteSwitch checked={siteWide.value} onChange={(on) => (siteWide.value = on)} />
       <BatchSwitch />
       <DictateButton field={taRef} />
     </>

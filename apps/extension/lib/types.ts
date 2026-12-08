@@ -4,6 +4,7 @@ export type {
   CommentMeta,
   CommentOp,
   CommentPriority,
+  CommentScope,
   CommentStatus,
   DeviceMode,
   DrawOp,

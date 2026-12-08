@@ -12,6 +12,7 @@ import {
   Eraser,
   Eye,
   EyeOff,
+  Globe,
   Grid3x3,
   GripVertical,
   Heart,
@@ -91,6 +92,7 @@ const iconMap = {
   alert: CircleAlert,
   info: Info,
   copy: Copy,
+  globe: Globe,
   link: Link2,
 } satisfies Record<string, typeof MousePointer2>;
 

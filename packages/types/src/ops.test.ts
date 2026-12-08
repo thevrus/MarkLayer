@@ -12,6 +12,7 @@ import {
   inspectOpSchema,
   isAnnotationOp,
   isRootAnnotation,
+  isSiteWide,
   MAX_STYLE_EDITS,
   MAX_STYLE_VALUE,
   type Mention,
@@ -562,5 +563,28 @@ describe('scrubUnderRedactions', () => {
   test('leaves an annotation nowhere near a redaction untouched', () => {
     const op = { ...comment, x: 900, y: 900, target: { ...target, rect: { x: 900, y: 900, width: 10, height: 10 } } };
     expect(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] })).toBe(op);
+  });
+});
+
+describe('comment scope', () => {
+  test('a comment stored before scope existed still parses, as page-only', () => {
+    const parsed = drawOpSchema.safeParse(comment);
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && isSiteWide(parsed.data)).toBe(false);
+  });
+
+  test('site scope survives the parse every room write goes through', () => {
+    const parsed = drawOpSchema.parse({ ...comment, scope: 'site' });
+    expect(isSiteWide(parsed)).toBe(true);
+  });
+
+  test('a patch back to page reaches peers as a value, not a dropped key', () => {
+    const patch = JSON.parse(JSON.stringify({ scope: 'page' }));
+    const merged = applyOpPatch({ op: { ...comment, scope: 'site' }, patch });
+    expect(merged && isSiteWide(merged)).toBe(false);
+  });
+
+  test('a reply is never site-wide on its own', () => {
+    expect(isSiteWide({ ...comment, scope: 'site', parentId: 'op0' })).toBe(false);
   });
 });

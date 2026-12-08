@@ -1,5 +1,5 @@
 import type { AnnotationOp, DrawOp, StyleEdit } from '@marklayer/types/ops';
-import { indexOps, isRootAnnotation, resolveOpStatus } from '@marklayer/types/ops';
+import { indexOps, isRootAnnotation, isSiteWide, resolveOpStatus } from '@marklayer/types/ops';
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -50,6 +50,7 @@ export function buildAnnotationsPrompt({ url, ops }: { url?: string; ops: DrawOp
   const blocks = items.map((op, i) => {
     const lines = [`${i + 1}. ${noteOf(op) || recordingLabel(op)}`];
     if (op.priority) lines.push(`   - Priority: ${op.priority}`);
+    if (isSiteWide(op)) lines.push('   - Scope: site-wide (an element every page shares)');
     const el = elementLine(op);
     if (el) lines.push(`   - Element: ${el}`);
     if (op.tool === 'selection') {

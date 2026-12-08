@@ -386,6 +386,14 @@ const triageable = {
   dismissReason: z.optional(z.string()),
 };
 
+/**
+ * `site` marks a comment about something every page shares (a header, a nav, a footer):
+ * it also shows on the project's other pages of that origin, wherever its anchor resolves.
+ * Absent = `page`, which is a value of its own so a patch back to it survives JSON.
+ */
+export const commentScopeSchema = z.enum(['page', 'site']);
+export type CommentScope = z.infer<typeof commentScopeSchema>;
+
 export const commentOpSchema = z.object({
   ...baseOp,
   ...anchorable,
@@ -411,6 +419,7 @@ export const commentOpSchema = z.object({
   resolved: z.optional(z.boolean()),
   parentId: z.optional(z.string()),
   meta: z.optional(commentMetaSchema),
+  scope: z.optional(commentScopeSchema),
 });
 export type CommentOp = z.infer<typeof commentOpSchema>;
 
@@ -814,6 +823,13 @@ export function isAnnotationOp(op: DrawOp): op is AnnotationOp {
 /** An annotation in its own right. Replies belong to their parent's thread, so they are not themselves one. */
 export const isRootAnnotation = (op: DrawOp): op is AnnotationOp =>
   isAnnotationOp(op) && !(op.tool === 'comment' && !!op.parentId);
+
+/** A thread marked as being about the whole site. A reply never is: it follows its parent. */
+export const isSiteWide = (op: DrawOp): op is CommentOp => op.tool === 'comment' && !op.parentId && op.scope === 'site';
+
+/** Only a thread bound to an element can follow it to another page; a point on a PDF or a bare coordinate cannot. */
+export const canBeSiteWide = (op: DrawOp): op is CommentOp =>
+  op.tool === 'comment' && !op.parentId && !!op.target?.selector;
 
 /** Every annotation kind owns a thread, since replies are indexed by `parentId` whatever the parent is. A reply does not. */
 export const canReply = isRootAnnotation;

@@ -1,6 +1,7 @@
 import { buildAnnotationsPrompt, openAnnotationCount } from '@marklayer/agent-tools/prompt';
 import {
   applyOpPatch,
+  canBeSiteWide,
   isAnnotationOp,
   isReviewOp,
   isSettled,
@@ -28,6 +29,7 @@ import type {
   AreaOp,
   CommentOp,
   CommentPriority,
+  CommentScope,
   CommentStatus,
   DrawOp,
   InspectOp,
@@ -318,6 +320,14 @@ export function setOpPriority({ opId, priority }: { opId: string; priority: Comm
   if (!op || !isAnnotationOp(op) || (op.priority ?? null) === priority) return;
   if (!applyChange({ type: 'update_op', opId, patch: { priority } }, { origin: 'local' })) return;
   track('annotation_prioritized', { priority: priority ?? 'none' });
+}
+
+/** Show a comment on every page of its site, or only its own again. It needs an element to find there. */
+export function setOpScope({ opId, scope }: { opId: string; scope: CommentScope }) {
+  const op = operations.value.find((o) => o.id === opId);
+  if (!op || !canBeSiteWide(op) || (op.scope ?? 'page') === scope) return;
+  if (!applyChange({ type: 'update_op', opId, patch: { scope } }, { origin: 'local' })) return;
+  track('comment_scope_set', { scope });
 }
 
 /** Assign the annotation's thread to a person by display name; null clears it. */
