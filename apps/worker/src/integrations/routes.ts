@@ -1,6 +1,9 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { Context } from 'hono';
+import { canEditLink } from '../../shared/accounts';
 import { type Integration, MAX_INTEGRATIONS_PER_ROOM, NOTIFY_LEVELS } from '../../shared/integrations';
 import { ErrorResponse, IdParam, jsonRes, LOCKED_RESPONSES, openApiRoom } from '../api-shared';
+import { userFromCookieHeader } from '../auth';
 import type { Env } from '../env';
 import { captureServer } from '../posthog';
 import { annotationStore } from '../store';
@@ -16,6 +19,16 @@ import { providerById } from './providers';
 import { notifiableFrom } from './types';
 
 const api = new OpenAPIHono<Env>();
+
+/** Changing where a room posts is an edit: on a view-only link only its owner may, as with ops and Slack. */
+async function mayEdit({ c, id }: { c: Context<Env>; id: string }): Promise<boolean> {
+  const meta = await annotationStore(c.env.DB).getMeta(id);
+  if (!meta) return false;
+  const user = await userFromCookieHeader({ header: c.req.header('cookie') ?? null, db: c.env.DB });
+  return canEditLink({ access: meta.access, ownerId: meta.ownerId, userId: user?.id });
+}
+
+const FORBIDDEN = { 403: jsonRes(ErrorResponse, 'View-only link: only its owner may change destinations') };
 
 /** What a client may see: which destinations exist, never their configuration. */
 const Notify = z.enum(NOTIFY_LEVELS).openapi({
@@ -105,6 +118,7 @@ const addIntegration = createRoute({
   },
   responses: {
     ...LOCKED_RESPONSES,
+    ...FORBIDDEN,
     200: jsonRes(IntegrationsResponse, 'Stored'),
     400: jsonRes(ErrorResponse, 'Destination rejected'),
     404: jsonRes(ErrorResponse, 'Not found'),
@@ -116,6 +130,7 @@ api.openapi(addIntegration, async (c) => {
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
+  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
   const incoming = c.req.valid('json');
 
   // Refuse where somebody can see it, rather than silently never delivering.
@@ -156,6 +171,7 @@ const removeIntegration = createRoute({
   request: { params: IdParam.extend({ provider: z.string() }) },
   responses: {
     ...LOCKED_RESPONSES,
+    ...FORBIDDEN,
     200: jsonRes(IntegrationsResponse, 'Removed'),
     404: jsonRes(ErrorResponse, 'Not found'),
   },
@@ -166,6 +182,7 @@ api.openapi(removeIntegration, async (c) => {
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
+  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
   const store = annotationStore(c.env.DB);
   const row = await store.getIntegrations(id);
   if (!row) return c.json({ error: 'not found' }, 404);
@@ -188,6 +205,7 @@ const setNotify = createRoute({
   },
   responses: {
     ...LOCKED_RESPONSES,
+    ...FORBIDDEN,
     200: jsonRes(IntegrationsResponse, 'Updated'),
     400: jsonRes(ErrorResponse, 'Not an automatic destination'),
     404: jsonRes(ErrorResponse, 'Not found'),
@@ -197,10 +215,11 @@ const setNotify = createRoute({
 api.openapi(setNotify, async (c) => {
   const { id, provider } = c.req.valid('param');
   const { notify } = c.req.valid('json');
-  if (providerById(provider)?.trigger !== 'auto') return c.json({ error: 'only automatic destinations filter' }, 400);
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
+  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
+  if (providerById(provider)?.trigger !== 'auto') return c.json({ error: 'only automatic destinations filter' }, 400);
   const store = annotationStore(c.env.DB);
   const row = await store.getIntegrations(id);
   if (!row) return c.json({ error: 'not found' }, 404);

@@ -209,3 +209,41 @@ describe('integration routes never expose a credential', () => {
     expect(await res.text()).not.toContain('ghp_new');
   });
 });
+
+describe('integration writes follow the link edit rule', () => {
+  const slack = JSON.stringify([{ provider: 'slack', config: { url: 'https://hooks.slack.com/services/T0/B0/x' } }]);
+  const send = ({ db, method, path, body }: { db: D1Database; method: string; path: string; body?: unknown }) =>
+    api.request(
+      path,
+      {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      fakeEnv({ DB: db }),
+      testCtx,
+    );
+  const writes = [
+    { method: 'PATCH', path: `/${ID}/integrations/slack`, body: { notify: 'urgent' } },
+    { method: 'DELETE', path: `/${ID}/integrations/slack` },
+    { method: 'POST', path: `/${ID}/integrations`, body: { provider: 'github', config: { repo: 'acme/site' } } },
+  ];
+
+  for (const w of writes) {
+    test(`${w.method} on a view-only link is refused and changes nothing`, async () => {
+      const { sqlite, db } = roomInDb(ID, { access: 'view', owner_id: 'owner-1', integrations: slack });
+      const res = await send({ db, ...w });
+      expect(res.status).toBe(403);
+      const stored = sqlite.query<{ integrations: string }, []>('SELECT integrations FROM annotations').get();
+      expect(stored?.integrations).toBe(slack);
+    });
+  }
+
+  test('an editable link may change the filter', async () => {
+    const { sqlite, db } = roomInDb(ID, { integrations: slack });
+    const res = await send({ db, ...writes[0] });
+    expect(res.status).toBe(200);
+    const stored = sqlite.query<{ integrations: string }, []>('SELECT integrations FROM annotations').get();
+    expect(stored?.integrations).toContain('"notify":"urgent"');
+  });
+});
