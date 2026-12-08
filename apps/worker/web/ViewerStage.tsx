@@ -402,7 +402,7 @@ function PageSurface() {
         }}
       >
         {deviceComments.value.map((c) => (
-          <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} frameDoc={frameDoc} />
+          <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} frameDoc={frameDoc} frame={frameRef.current} />
         ))}
       </div>
 

@@ -1,12 +1,16 @@
 import { buildAnnotationsPrompt, openAnnotationCount } from '@marklayer/agent-tools/prompt';
 import {
   applyOpPatch,
+  type CaptureViewport,
   isAnnotationOp,
   isReviewOp,
   isSettled,
+  type PageAnchor,
+  type Point,
   resolveOpStatus,
   scrubUnderRedactions,
   storedRedactionBox,
+  type TargetElement,
   toggleReaction,
   translateOp,
 } from '@marklayer/types/ops';
@@ -301,6 +305,41 @@ export function setOpStatus(opId: string, status: CommentStatus) {
 export function patchOp({ opId, patch }: { opId: string; patch: Record<string, unknown> }): boolean {
   if (patchHeld({ id: opId, patch })) return true;
   return applyChange({ type: 'update_op', opId, patch }, { origin: 'local' });
+}
+
+/**
+ * The patch that re-anchors a dropped pin. Null when the drop lost an anchor kind the
+ * pin had: an unset key never survives JSON, so peers would keep the old anchor and
+ * draw the pin back where it was.
+ */
+export function pinMovePatch({
+  op,
+  to,
+  anchors,
+  captureViewport,
+}: {
+  op: Pick<CommentOp, 'target' | 'pdf'>;
+  to: Point;
+  anchors: { target?: TargetElement; pdf?: PageAnchor };
+  captureViewport: CaptureViewport;
+}): Record<string, unknown> | null {
+  if ((op.target && !anchors.target) || (op.pdf && !anchors.pdf)) return null;
+  return { x: to.x, y: to.y, ...anchors, captureViewport };
+}
+
+/** Re-anchor a dropped pin here and on the wire. False when refused, or when the drop lost the pin's anchor. */
+export function movePin({ opId, ...drop }: { opId: string } & Omit<Parameters<typeof pinMovePatch>[0], 'op'>): boolean {
+  const op = operations.value.find((o) => o.id === opId);
+  if (op?.tool !== 'comment') return false;
+  const patch = pinMovePatch({ op, ...drop });
+  if (!patch) return false;
+  // A pin dropped onto a redaction must not carry the hidden element's text out, as a new one would not.
+  const scrubbed = scrubUnderRedactions({
+    op: { ...op, ...drop.anchors, x: drop.to.x, y: drop.to.y },
+    boxes: redactionBoxesNow(),
+  });
+  const target = 'target' in scrubbed ? scrubbed.target : undefined;
+  return patchOp({ opId, patch: target ? { ...patch, target } : patch });
 }
 
 /** Toggle the local user's emoji on a comment or reply; the whole list ships as the patch. */

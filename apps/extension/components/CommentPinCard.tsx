@@ -1,5 +1,5 @@
 import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
-import { isClosed } from '@marklayer/types/ops';
+import { isClosed, type Point } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { Check, CheckCheck, HelpCircle, Loader2 } from 'lucide-preact';
 import type { CSSProperties } from 'preact';
@@ -10,6 +10,7 @@ import { openContextMenu } from '../lib/context-menu';
 import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
 import { deleteOp, getReplies, setOpStatus } from '../lib/ops';
+import { canMovePin, usePinDrag } from '../lib/pin-drag';
 import { type ParsedInspectorComment, parseInspectorComment } from '../lib/selector';
 import { canTriage } from '../lib/session-rights';
 import { getCommentStatus, STATUS_LABELS, STATUS_STYLES } from '../lib/status-ui';
@@ -95,6 +96,7 @@ export function CommentPinCard({
   cardClass,
   pinStyle,
   onPinClick,
+  move,
   upload,
   resolveUrl,
 }: {
@@ -110,6 +112,8 @@ export function CommentPinCard({
   pinStyle?: CSSProperties;
   /** For a host with no hover: the pin takes the click and no card opens. */
   onPinClick?: (e: MouseEvent) => void;
+  /** Lets the author drag the pin. `scale` is layer px per client px; `drop` gets the move in layer px. */
+  move?: { scale: number; drop: (delta: Point) => void };
   upload: (file: File | Blob) => Promise<string | null>;
   resolveUrl: (id: string) => string;
 }) {
@@ -122,6 +126,8 @@ export function CommentPinCard({
   const replies = getReplies(op.id);
   const hold = useHoldLatch();
   const triage = canTriage();
+  const drag = usePinDrag({ scale: move?.scale ?? 1, onDrop: move && canMovePin(op) ? move.drop : undefined });
+  const offset = drag.offset.value;
 
   const onContextMenu = (e: MouseEvent) =>
     openContextMenu(e, [
@@ -146,16 +152,24 @@ export function CommentPinCard({
   return (
     <CardHold value={hold.report}>
       <div
-        class={cn('absolute pointer-events-auto cursor-pointer hover:z-50', hold.rootCls, 'group/pin', glass.font)}
-        style={{ left, top }}
+        class={cn(
+          'absolute pointer-events-auto cursor-pointer hover:z-50',
+          hold.rootCls,
+          offset && 'z-50 cursor-grabbing',
+          'group/pin',
+          glass.font,
+        )}
+        style={{ left: left + (offset?.x ?? 0), top: top + (offset?.y ?? 0) }}
         data-anchor-drift={drifted ? 'text' : undefined}
         data-marker
         data-held={hold.held || undefined}
         onContextMenu={onContextMenu}
         onClick={onPinClick}
+        onClickCapture={drag.onClickCapture}
       >
         <div class="relative -translate-x-1/2 -translate-y-1/2">
           <div
+            onPointerDown={drag.onPointerDown}
             // A marker on someone else's page: flat fill, a surface-coloured ring
             // to separate it from whatever is behind, and one tight shadow. The
             // ring thickens on hover instead of the pin growing.
@@ -164,7 +178,15 @@ export function CommentPinCard({
                  shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
                  transition-[box-shadow] duration-150 ease-out
                  group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
-            style={{ background: op.color, opacity: styles.pinOpacity, ...pinStyle, ...flashRing(op) }}
+            style={{
+              background: op.color,
+              opacity: styles.pinOpacity,
+              // A finger on a movable pin drags it instead of scrolling the page.
+              touchAction: drag.onPointerDown ? 'none' : undefined,
+              userSelect: drag.onPointerDown ? 'none' : undefined,
+              ...pinStyle,
+              ...flashRing(op),
+            }}
           >
             {op.num}
             {status !== 'open' && (
@@ -199,6 +221,8 @@ export function CommentPinCard({
                 flipH ? 'right-full pr-2.5' : 'left-full pl-2.5',
                 'pointer-events-none group-hover/pin:pointer-events-auto',
                 hold.wrapCls,
+                // Hidden, not unmounted: a half-written reply must survive the drag.
+                offset && 'invisible',
               )}
             >
               <div

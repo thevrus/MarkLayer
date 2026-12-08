@@ -1,10 +1,12 @@
 import { CommentPinCard } from '@ext/components/CommentPinCard';
 import { threadCard } from '@ext/components/ThreadCard';
+import { movePin } from '@ext/lib/ops';
+import { captureTarget } from '@ext/lib/selector';
 import { fileUrl, uploadFile } from '@ext/lib/share';
 import type { CommentOp } from '@ext/lib/types';
 import { canReply } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
-import { cardFlip, resolveAnchors } from './iframeOverlay';
+import { captureAnchors, cardFlip, frameViewport, resolveAnchors } from './iframeOverlay';
 import { openAnnotation } from './viewer-actions';
 import { compactChrome, cssScale, hoverless, iframeMutationTick } from './viewer-state';
 
@@ -13,9 +15,11 @@ interface Props {
   scrollY: number;
   /** Iframe contentDocument so element selectors resolve against the proxied page. */
   frameDoc?: Document | null;
+  /** The frame a dragged pin re-anchors in; without one (the landing) pins stay put. */
+  frame?: HTMLIFrameElement | null;
 }
 
-export function WebCommentPin({ op, scrollY, frameDoc }: Props) {
+export function WebCommentPin({ op, scrollY, frameDoc, frame }: Props) {
   // Subscribe to iframe DOM mutations so we re-resolve the anchor when the
   // proxied page lazy-loads or reflows. No-op for ops without a target.
   iframeMutationTick.value;
@@ -53,6 +57,22 @@ export function WebCommentPin({ op, scrollY, frameDoc }: Props) {
               // The overlay under the pin places a new comment on a tap.
               e.stopPropagation();
               openAnnotation(op.id);
+            }
+          : undefined
+      }
+      move={
+        frame
+          ? {
+              scale: cssScale.value,
+              drop: (d) => {
+                const to = { x: docX + d.x, y: docY + d.y };
+                const anchors = captureAnchors({ frame, ...to });
+                const body = frame.contentDocument?.body;
+                // Bound exactly as a new pin is; an empty spot binds to the body rather than losing the anchor.
+                const target =
+                  anchors.target ?? (body && !anchors.pdf ? captureTarget({ el: body, anchor: to }) : undefined);
+                movePin({ opId: op.id, to, anchors: { ...anchors, target }, captureViewport: frameViewport(frame) });
+              },
             }
           : undefined
       }

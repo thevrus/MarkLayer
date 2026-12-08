@@ -2,6 +2,7 @@ import { cn } from '@marklayer/ui/cn';
 import { applyAnchorDelta } from '../lib/anchor';
 import { geist } from '../lib/geist';
 import { hostMutationTick, scrollTick } from '../lib/host-mutations';
+import { dropPinOnPage } from '../lib/pin-drag';
 import { toClient } from '../lib/scroller';
 import { fileUrl, uploadFile } from '../lib/share';
 import type { CommentOp } from '../lib/types';
@@ -24,6 +25,7 @@ export function CommentPin({ op }: { op: CommentOp }) {
       flipV={top > window.innerHeight / 2}
       drifted={strategy === 'text'}
       cardClass={cn(geist.surfaceSmall, 'max-h-[70vh] overscroll-contain')}
+      move={{ scale: 1, drop: (delta) => dropPinOnPage({ opId: op.id, from: { x: docX, y: docY }, delta }) }}
       upload={uploadFile}
       resolveUrl={fileUrl}
     />
