@@ -1,5 +1,5 @@
 import { cn } from '@marklayer/ui/cn';
-import { Replace } from 'lucide-preact';
+import { PencilLine } from 'lucide-preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { track } from '../lib/analytics';
 import { textareaCls } from '../lib/buttons';
@@ -56,9 +56,11 @@ export function SelectionEdit({ text, suggestion, onChange, onSubmit }: Props) {
             title="Propose replacement text for this selection"
             class="inline-flex items-center gap-1.5 mt-2 -ml-1.5 rounded-lg px-1.5 py-1
                    text-meta font-medium text-(--ds-gray-900) bg-transparent border-none cursor-pointer
-                   transition-colors hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)"
+                   transition-colors hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)
+                   focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
+                   focus-visible:outline-(--ds-focus-color)"
           >
-            <Replace size={14} strokeWidth={2.25} />
+            <PencilLine size={14} strokeWidth={2} aria-hidden="true" />
             Suggest an edit
           </button>
         )}
