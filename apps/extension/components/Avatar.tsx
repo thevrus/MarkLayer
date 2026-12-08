@@ -1,5 +1,6 @@
+import { agentLabel } from '@marklayer/types/agents';
 import { cn } from '@marklayer/ui/cn';
-import type { ComponentChildren } from 'preact';
+import { AgentMark } from '../lib/agents';
 
 /** Up to two initials, the most a 24px circle can hold legibly. */
 export function initials(name: string): string {
@@ -25,7 +26,7 @@ const SIZES = {
 export function Avatar({
   name,
   color,
-  glyph,
+  agent,
   size = 'lg',
   stacked,
   dim,
@@ -37,8 +38,8 @@ export function Avatar({
   name: string;
   /** The person's assigned colour — becomes the ring. */
   color: string;
-  /** Rendered instead of initials. For peers with no name to reduce — an agent's mark. */
-  glyph?: ComponentChildren;
+  /** An agent's id: drawn as its app icon — a disc in `color` with the white mark — instead of initials. */
+  agent?: string;
   size?: keyof typeof SIZES;
   stacked?: boolean;
   /** Present but idle (no live cursor). */
@@ -53,23 +54,32 @@ export function Avatar({
   // translucent avatar shows the one behind it straight through itself. Mixing
   // toward the fill keeps every disc opaque.
   const edge = dim ? `color-mix(in oklab, ${color} 40%, var(--ds-gray-100))` : color;
+  // An idle agent drops back to the neutral disc: white on a washed-out brand tint has no contrast.
+  const filled = agent && !dim;
   const ring = stacked ? `0 0 0 1.5px ${edge}, 0 0 0 3px var(--ds-background-100)` : `0 0 0 1.5px ${edge}`;
   return (
     <div
       class={cn(
         'ml-avatar rounded-full grid place-items-center shrink-0 select-none',
         // Opaque fill, not the alpha token — same reason as the ring.
-        'bg-(--ds-gray-100) font-medium tabular-nums',
-        dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)',
+        'font-medium tabular-nums',
+        filled ? 'text-white' : ['bg-(--ds-gray-100)', dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)'],
         onClick && !dim ? 'cursor-pointer' : 'cursor-default',
         'transition-[color,box-shadow] duration-200',
       )}
-      style={{ width: box, height: box, fontSize: text, boxShadow: ring, ...style }}
-      title={title ?? name}
+      style={{
+        width: box,
+        height: box,
+        fontSize: text,
+        boxShadow: ring,
+        background: filled ? color : undefined,
+        ...style,
+      }}
+      title={title ?? (agent ? agentLabel(agent) : name)}
       onMouseEnter={onMouseEnter}
       onClick={onClick}
     >
-      {glyph ?? initials(name)}
+      {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : initials(name)}
     </div>
   );
 }

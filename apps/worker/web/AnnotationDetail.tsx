@@ -25,6 +25,7 @@ import { getCommentStatus, STATUS_LABELS } from '@ext/lib/status-ui';
 import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
 import type { AnnotationOp, CommentPriority, DrawOp } from '@ext/lib/types';
+import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
 import { canBeSiteWide, isAnchorableOp, isAnnotationOp, isSiteWide } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { useSignalEffect } from '@preact/signals';
@@ -294,25 +295,30 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
           {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
         </span>
       )}
-      {replies.map((reply) => (
-        <div key={reply.id} class="flex gap-2 py-2">
-          <Avatar name={reply.author || '?'} color={reply.color} size="sm" style={{ marginTop: 2 }} />
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="text-meta text-(--ds-gray-1000) font-semibold truncate">{reply.author || 'Anonymous'}</span>
-              <span class="text-meta text-(--ds-gray-900) tabular-nums">{timeAgo(reply.ts)}</span>
+      {replies.map((reply) => {
+        const agent = isAgentAuthored(reply) ? reply.author : undefined;
+        return (
+          <div key={reply.id} class="flex gap-2 py-2">
+            <Avatar name={reply.author || '?'} color={reply.color} agent={agent} size="sm" style={{ marginTop: 2 }} />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-meta text-(--ds-gray-1000) font-semibold truncate">
+                  {agent ? agentLabel(agent) : reply.author || 'Anonymous'}
+                </span>
+                <span class="text-meta text-(--ds-gray-900) tabular-nums">{timeAgo(reply.ts)}</span>
+              </div>
+              <p
+                class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-0.5"
+                style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}
+              >
+                <MentionText text={reply.text} mentions={reply.mentions} />
+              </p>
+              {reply.attachments && <AttachmentGallery ids={reply.attachments} resolveUrl={fileUrl} />}
+              <Reactions class="mt-1.5" opId={reply.id} reactions={reply.reactions} />
             </div>
-            <p
-              class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-0.5"
-              style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}
-            >
-              <MentionText text={reply.text} mentions={reply.mentions} />
-            </p>
-            {reply.attachments && <AttachmentGallery ids={reply.attachments} resolveUrl={fileUrl} />}
-            <Reactions class="mt-1.5" opId={reply.id} reactions={reply.reactions} />
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {isReadonly.value ? null : replying ? (
         <div class="flex gap-2 mt-1">
@@ -605,6 +611,7 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
   const { op } = item;
   const annotation = isAnnotationOp(op) ? op : null;
   const author = 'author' in op ? op.author : undefined;
+  const agent = 'assignedAgent' in op && isAgentAuthored(op) ? op.author : undefined;
   const ts = 'ts' in op ? op.ts : undefined;
   const anchor = itemAnchor(item);
 
@@ -621,10 +628,12 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
               {item.op.num}
             </div>
           ) : (
-            <Avatar name={author || '?'} color={op.color} />
+            <Avatar name={author || '?'} color={op.color} agent={agent} />
           )}
           <div class="min-w-0 flex-1">
-            <span class="text-ui text-(--ds-gray-1000) font-semibold block truncate">{author || 'Anonymous'}</span>
+            <span class="text-ui text-(--ds-gray-1000) font-semibold block truncate">
+              {agent ? agentLabel(agent) : author || 'Anonymous'}
+            </span>
             {ts !== undefined && <span class="text-meta text-(--ds-gray-900) block">{stamp(ts)}</span>}
           </div>
           <button

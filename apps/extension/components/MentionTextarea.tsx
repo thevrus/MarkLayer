@@ -1,4 +1,5 @@
 import { Popover } from '@base-ui/react/popover';
+import { agentLabel } from '@marklayer/types/agents';
 import { type Mention, mentionSegments } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import type { ComponentChildren, ComponentProps, Ref } from 'preact';
@@ -86,8 +87,14 @@ export function MentionTextarea({ taRef, onMentionsChange, onKeyDown, onInput, o
           },
           node: (
             <>
-              <Avatar name={entry.name} color={entry.color} size="sm" dim={!entry.online} />
-              <span class="truncate">{entry.name}</span>
+              <Avatar
+                name={entry.name}
+                color={entry.color}
+                agent={entry.agent ? entry.id : undefined}
+                size="sm"
+                dim={!entry.online}
+              />
+              <span class="truncate">{entry.agent ? agentLabel(entry.id) : entry.name}</span>
               {entry.self && <span class="text-meta text-(--ds-gray-900) shrink-0">you</span>}
             </>
           ),

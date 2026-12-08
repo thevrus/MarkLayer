@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { classifyProxyError, identifyFirewall, PROXY_ERRORS } from '../../shared/proxy-errors';
+import { isRestrictedUrl } from '../../shared/restricted-hosts';
 import { FakeExecutionContext, fakeEnv } from '../test-env';
 import { isChallenged, isRefusedSubResource } from './challenge';
 import { fetchPage, peekBody } from './fetch';
@@ -650,5 +651,54 @@ describe('/px paths carry the scheme', () => {
     expect(body).toContain('src="http://localhost/px/http/plain.example/a.png"');
     expect(body).toContain('src="http://localhost/px/plain.example/b.png"');
     expect(body).toContain('url(http://localhost/px/http/plain.example/c.png)');
+  });
+});
+
+describe('restricted sites', () => {
+  afterEach(() => {
+    globalThis.fetch = realFetchForRoutes;
+  });
+
+  const html = () => new Response('<!doctype html><html></html>', { headers: { 'content-type': 'text/html' } });
+
+  test('/proxy refuses them without ever fetching', async () => {
+    let fetched = false;
+    const res = await getProxy({
+      query: `url=${encodeURIComponent('https://m.youtube.com/watch?v=1')}`,
+      respond: () => {
+        fetched = true;
+        return html();
+      },
+    });
+    expect(res.status).toBe(422);
+    expect(classifyProxyError(await res.text())).toBe('restricted-site');
+    expect(fetched).toBe(false);
+  });
+
+  test('/px cannot be used to step around the /proxy refusal', async () => {
+    let fetched = false;
+    globalThis.fetch = Object.assign(
+      async () => {
+        fetched = true;
+        return html();
+      },
+      { preconnect: realFetchForRoutes.preconnect },
+    );
+    for (const path of ['/px/https/www.pornhub.com/', '/px/poki.com/', '/px/https/site.xxx/']) {
+      const res = await proxy.request(path, {}, fakeEnv(), new FakeExecutionContext());
+      expect(res.status).toBe(422);
+    }
+    expect(fetched).toBe(false);
+  });
+
+  test('lookalike hosts still load', () => {
+    for (const url of [
+      'https://notyoutube.com/',
+      'https://youtube.com.example.org/',
+      'https://example.com/?u=tiktok.com',
+    ])
+      expect(isRestrictedUrl(url)).toBe(false);
+    for (const url of ['https://YouTube.com', 'https://www.tiktok.com./', 'https://TikTok.com/?docs.google.com/'])
+      expect(isRestrictedUrl(url)).toBe(true);
   });
 });

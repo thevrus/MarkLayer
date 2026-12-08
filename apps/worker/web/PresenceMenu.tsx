@@ -1,6 +1,5 @@
 import { Popover } from '@base-ui/react/popover';
 import { Avatar } from '@ext/components/Avatar';
-import { AgentMark } from '@ext/lib/agents';
 import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
 import { localUser } from '@ext/lib/identity';
@@ -47,13 +46,7 @@ function Row({
   const shown = label ?? (agent ? agentLabel(name) : name);
   return (
     <div class="flex items-center gap-2.5 px-3.5 py-1.5">
-      <Avatar
-        name={name}
-        color={color}
-        size="md"
-        dim={dim}
-        glyph={agent ? <AgentMark id={name} size={11} /> : undefined}
-      />
+      <Avatar name={name} color={color} size="md" dim={dim} agent={agent ? name : undefined} />
       <span
         class={cn(
           'text-ui tracking-ui min-w-0 flex-1 truncate font-medium',

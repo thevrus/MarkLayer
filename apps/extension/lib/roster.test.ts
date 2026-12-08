@@ -45,7 +45,7 @@ describe('roster', () => {
   test('always includes you, marked as yourself', () => {
     seed();
     expect(roster.value).toEqual([
-      { id: localUser.id, name: localUser.name, color: localUser.color, online: true, self: true },
+      { id: localUser.id, name: localUser.name, color: localUser.color, online: true, self: true, agent: false },
     ]);
   });
 
@@ -59,7 +59,24 @@ describe('roster', () => {
       color: OFFLINE_COLOR,
       online: false,
       self: false,
+      agent: false,
     });
+  });
+
+  test('marks an agent that was tagged before it wrote anything', () => {
+    // The mention is seen first and cannot tell an agent apart; its own op must still win.
+    seed({
+      ops: [
+        comment({ id: 'c1', mentions: [{ id: 'claude-code', name: 'claude-code' }] }),
+        comment({ id: 'c2', author: 'claude-code', authorId: 'claude-code', assignedAgent: 'claude-code' }),
+      ],
+    });
+    expect(roster.value.find((e) => e.id === 'claude-code')?.agent).toBe(true);
+  });
+
+  test('marks a connected agent peer', () => {
+    seed({ present: [peer({ id: 'mcp-claude-code-s1', uid: 'claude-code', name: 'claude-code' })] });
+    expect(roster.value.find((e) => e.id === 'claude-code')?.agent).toBe(true);
   });
 
   test('includes people who were only ever tagged', () => {
@@ -163,7 +180,7 @@ describe('matchRoster', () => {
 
 describe('asMention', () => {
   test('stores the stable id alongside the name the text was written with', () => {
-    expect(asMention({ id: 'ada', name: 'Ada', color: '#000', online: true, self: false })).toEqual({
+    expect(asMention({ id: 'ada', name: 'Ada', color: '#000', online: true, self: false, agent: false })).toEqual({
       id: 'ada',
       name: 'Ada',
     });

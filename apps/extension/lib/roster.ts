@@ -1,3 +1,4 @@
+import { isAgentAuthored, isAgentPeer } from '@marklayer/types/agents';
 import type { Mention } from '@marklayer/types/ops';
 import { computed } from '@preact/signals';
 import { localUser } from './identity';
@@ -16,6 +17,8 @@ export interface RosterEntry {
   online: boolean;
   /** You — rendered as "you" and sorted first. */
   self: boolean;
+  /** An AI agent, whose `id` is its agent id: drawn with its mark and label. */
+  agent: boolean;
 }
 
 /** Present wins: a connected peer carries a real colour and a current name. */
@@ -43,7 +46,8 @@ const sameEntries = (previous: RosterEntry[], next: RosterEntry[]) =>
       before.id === entry.id &&
       before.name === entry.name &&
       before.color === entry.color &&
-      before.online === entry.online
+      before.online === entry.online &&
+      before.agent === entry.agent
     );
   });
 
@@ -58,12 +62,18 @@ const namedInOps = stableComputed({
     // Deduped here, not at the merge: a second comment by the same author must
     // produce the identical list, or the cache below misses on every stroke.
     const byId = new Map<string, RosterEntry>();
-    const add = (id: string, name: string) => {
-      if (!byId.has(id)) byId.set(id, { id, name, color: OFFLINE_COLOR, online: false, self: false });
+    const add = ({ id, name, agent }: { id: string; name: string; agent: boolean }) => {
+      const existing = byId.get(id);
+      // A mention cannot tell an agent apart; the op it authored can, whichever comes first.
+      if (existing) existing.agent ||= agent;
+      else byId.set(id, { id, name, color: OFFLINE_COLOR, online: false, self: false, agent });
     };
     for (const op of operations.value) {
-      if ('authorId' in op && op.authorId && op.author) add(op.authorId, op.author);
-      if ('mentions' in op) for (const mention of op.mentions ?? []) add(mention.id, mention.name);
+      if ('authorId' in op && op.authorId && op.author) {
+        add({ id: op.authorId, name: op.author, agent: 'assignedAgent' in op && isAgentAuthored(op) });
+      }
+      if ('mentions' in op)
+        for (const mention of op.mentions ?? []) add({ id: mention.id, name: mention.name, agent: false });
     }
     return [...byId.values()];
   },
@@ -81,11 +91,18 @@ const namedInOps = stableComputed({
 const present = stableComputed({
   compute: (): RosterEntry[] => {
     const entries: RosterEntry[] = [
-      { id: localUser.id, name: localUser.name, color: localUser.color, online: true, self: true },
+      { id: localUser.id, name: localUser.name, color: localUser.color, online: true, self: true, agent: false },
     ];
     for (const [peerId, peer] of peers.value) {
       if (!peer.name) continue;
-      entries.push({ id: peer.uid || peerId, name: peer.name, color: peer.color, online: true, self: false });
+      entries.push({
+        id: peer.uid || peerId,
+        name: peer.name,
+        color: peer.color,
+        online: true,
+        self: false,
+        agent: isAgentPeer(peerId),
+      });
     }
     return entries;
   },

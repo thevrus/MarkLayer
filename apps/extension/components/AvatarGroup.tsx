@@ -1,5 +1,4 @@
 import { cn } from '@marklayer/ui/cn';
-import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Avatar } from './Avatar';
 
@@ -40,8 +39,8 @@ export interface AvatarGroupItem {
   key: string;
   name: string;
   color: string;
-  /** Rendered instead of initials. */
-  glyph?: ComponentChildren;
+  /** An agent's id — see `Avatar`. */
+  agent?: string;
   /** Present but inactive — dimmed ring. */
   dim?: boolean;
   title?: string;
@@ -79,7 +78,7 @@ export function AvatarGroup({ items, max, className }: { items: AvatarGroupItem[
           key={item.key}
           name={item.name}
           color={item.color}
-          glyph={item.glyph}
+          agent={item.agent}
           stacked
           dim={item.dim}
           title={item.title}

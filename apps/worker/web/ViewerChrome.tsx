@@ -4,7 +4,6 @@ import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { AvatarGroup } from '@ext/components/AvatarGroup';
 import { IdentityCard } from '@ext/components/IdentityCard';
 import { Tooltip } from '@ext/components/Tooltip';
-import { AgentMark } from '@ext/lib/agents';
 import { geist } from '@ext/lib/geist';
 import { cycleTheme, theme } from '@ext/lib/prefs';
 import { peerCount, peers } from '@ext/lib/presence';
@@ -326,7 +325,7 @@ function PresenceGroup() {
       key: p.id,
       name: p.name,
       color: p.color,
-      glyph: agent ? <AgentMark id={p.name} size={11} /> : undefined,
+      agent: agent ? p.name : undefined,
       dim: !agent && p.cursor == null,
       title: agent ? `${label} (connected)` : p.cursor != null ? label : `${label} (inactive)`,
       onClick: () => {

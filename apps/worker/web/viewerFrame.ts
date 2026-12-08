@@ -4,6 +4,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import { CLAUDE_APP_ADVICE } from '../shared/claude-app';
 import type { Firewall } from '../shared/proxy-errors';
+import { RESTRICTED_SITE_MESSAGE } from '../shared/restricted-hosts';
 
 /** Why the page never rendered. One list: the signal holds it, telemetry reports it. */
 export type RenderFailure = 'timeout' | 'no-marker' | 'iframe-error' | 'firewall' | 'upstream-error';
@@ -24,6 +25,10 @@ export const FAILURE_COPY = {
   claude: {
     title: 'Claude artifacts only open inside claude.ai',
     body: `Claude loads an artifact with your claude.ai login, so there is nothing we can fetch. ${CLAUDE_APP_ADVICE}`,
+  },
+  restricted: {
+    title: "This site can't be opened here",
+    body: `${RESTRICTED_SITE_MESSAGE} The annotations are saved.`,
   },
   'upstream-error': {
     // Distinct from `firewall` on purpose: telling someone a firewall blocked us
