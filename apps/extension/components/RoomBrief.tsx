@@ -10,7 +10,8 @@ import { signedBy } from '../lib/identity';
 import { operations, pushOp } from '../lib/ops';
 import { color, lineWidth } from '../lib/prefs';
 import { canWrite } from '../lib/session-rights';
-import { lsGet, lsSet } from '../lib/storage';
+import { lsGet, lsSet, onHydrate } from '../lib/storage';
+import { MentionText } from './MentionText';
 
 export const brief = computed(() => currentBrief(operations.value));
 
@@ -19,32 +20,10 @@ export const briefEditing = signal(false);
 
 /** Per viewer and per version, so a rewritten brief opens again for someone who hid the last one. */
 const HIDDEN_KEY = 'ml-brief-hidden';
-const hiddenId = signal(lsGet(HIDDEN_KEY));
-
-const URL_RE = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g;
-
-/** Plain text with its http(s) URLs made into links; nothing else in it is markup. */
-function Linked({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(URL_RE).map((part, i) =>
-        i % 2 === 1 ? (
-          <a
-            key={i}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 break-all"
-          >
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
-}
+const hiddenId = signal<string | null>(null);
+onHydrate(() => {
+  hiddenId.value = lsGet(HIDDEN_KEY);
+});
 
 function BriefEditor({ initial }: { initial: string }) {
   const text = useSignal(initial);
@@ -103,7 +82,8 @@ export function RoomBrief({ class: position }: { class?: string }) {
   const current = brief.value;
   const editing = briefEditing.value && canWrite.value;
   if (!current && !editing) return null;
-  const hidden = !editing && current !== null && hiddenId.value === current.id;
+  const viewing = current !== null && !editing;
+  const hidden = viewing && hiddenId.value === current.id;
   const setHidden = (next: boolean) => {
     if (!current) return;
     hiddenId.value = next ? current.id : null;
@@ -133,7 +113,7 @@ export function RoomBrief({ class: position }: { class?: string }) {
       <div class="flex items-center gap-1">
         <ClipboardList size={14} strokeWidth={1.5} aria-hidden="true" class="text-(--ds-gray-900)" />
         <p class="m-0 flex-1 text-ui font-semibold text-(--ds-gray-1000)">Brief for reviewers</p>
-        {current && !editing && canWrite.value && (
+        {viewing && canWrite.value && (
           <button
             type="button"
             aria-label="Edit the brief"
@@ -144,7 +124,7 @@ export function RoomBrief({ class: position }: { class?: string }) {
             <Pencil size={13} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
-        {current && !editing && (
+        {viewing && (
           <button
             type="button"
             aria-label="Hide the brief"
@@ -161,7 +141,7 @@ export function RoomBrief({ class: position }: { class?: string }) {
           <BriefEditor initial={current?.text ?? ''} />
         ) : (
           <p class="m-0 max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-ui leading-snug text-(--ds-gray-1000)">
-            {current && <Linked text={current.text} />}
+            {current && <MentionText text={current.text} />}
           </p>
         )}
       </div>

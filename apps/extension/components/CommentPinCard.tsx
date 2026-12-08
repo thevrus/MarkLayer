@@ -84,7 +84,7 @@ function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComme
 }
 
 /** The corner badge of a site-wide pin, opposite the status badge and under the priority one. */
-export function SiteMark() {
+function SiteMark() {
   return (
     <div
       role="img"

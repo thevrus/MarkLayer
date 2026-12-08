@@ -66,8 +66,6 @@ export interface SiteComment {
   replies: number;
 }
 
-const BARE_PAGE = new Set(['body', 'html']);
-
 /**
  * The open site-wide comments the rest of the project left for page `current`. Each still lives in
  * its own page's room, so lists count it once; a closed one stays on the page that owns it.
@@ -83,12 +81,12 @@ export function siteCommentsFor({
   if (!here) return [];
   return pages.flatMap((page, pageIdx) => {
     if (pageIdx === current || !sameSite({ a: page.url, b: here.url })) return [];
+    const replies = new Map<string, number>();
+    for (const o of page.ops)
+      if (o.tool === 'comment' && o.parentId) replies.set(o.parentId, (replies.get(o.parentId) ?? 0) + 1);
     return page.ops.flatMap((op) => {
-      // A pin dropped on bare page binds to <body>, which every page has: that is no shared element.
-      if (!isSiteWide(op) || !op.target || BARE_PAGE.has(op.target.selector) || isClosed(resolveOpStatus(op)))
-        return [];
-      const replies = page.ops.filter((o) => o.tool === 'comment' && o.parentId === op.id).length;
-      return [{ op, pageIdx, replies }];
+      if (!isSiteWide(op) || isClosed(resolveOpStatus(op))) return [];
+      return [{ op, pageIdx, replies: replies.get(op.id) ?? 0 }];
     });
   });
 }

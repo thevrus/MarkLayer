@@ -1,9 +1,6 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
-import { canEditLink } from '../../shared/accounts';
 import { type Integration, MAX_INTEGRATIONS_PER_ROOM, NOTIFY_LEVELS } from '../../shared/integrations';
 import { ErrorResponse, IdParam, jsonRes, LOCKED_RESPONSES, openApiRoom } from '../api-shared';
-import { userFromCookieHeader } from '../auth';
 import type { Env } from '../env';
 import { captureServer } from '../posthog';
 import { annotationStore } from '../store';
@@ -15,18 +12,11 @@ import {
   validateIntegration,
   withSecrets,
 } from './deliver';
+import { editRights } from './edit-rights';
 import { providerById } from './providers';
 import { notifiableFrom } from './types';
 
 const api = new OpenAPIHono<Env>();
-
-/** Changing where a room posts is an edit: on a view-only link only its owner may, as with ops and Slack. */
-async function mayEdit({ c, id }: { c: Context<Env>; id: string }): Promise<boolean> {
-  const meta = await annotationStore(c.env.DB).getMeta(id);
-  if (!meta) return false;
-  const user = await userFromCookieHeader({ header: c.req.header('cookie') ?? null, db: c.env.DB });
-  return canEditLink({ access: meta.access, ownerId: meta.ownerId, userId: user?.id });
-}
 
 const FORBIDDEN = { 403: jsonRes(ErrorResponse, 'View-only link: only its owner may change destinations') };
 
@@ -52,15 +42,14 @@ const IntegrationsResponse = z.object({ integrations: z.array(IntegrationSummary
 function summarizeIntegration(i: Integration) {
   const fields = providerById(i.provider)?.fields ?? [];
   const value = (name: string) => (typeof i.config[name] === 'string' ? i.config[name] : '');
-  const notify = i.notify ? { notify: i.notify } : {};
 
   const named = fields.find((f) => f.type === 'text' && value(f.name).trim());
-  if (named) return { provider: i.provider, hint: value(named.name).slice(0, 40), ...notify };
+  if (named) return { provider: i.provider, hint: value(named.name).slice(0, 40), notify: i.notify };
 
   // The field the manifest declares, not a key name this function assumes.
   const urlField = fields.find((f) => f.type === 'url');
   const tail = (urlField ? value(urlField.name) : '').split(/[/?#]/).filter(Boolean).pop() ?? '';
-  return { provider: i.provider, hint: tail ? `…${tail.slice(-4)}` : null, ...notify };
+  return { provider: i.provider, hint: tail ? `…${tail.slice(-4)}` : null, notify: i.notify };
 }
 
 const getIntegrations = createRoute({
@@ -130,7 +119,7 @@ api.openapi(addIntegration, async (c) => {
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
-  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
+  if (!(await editRights({ c, roomId: id }))?.canEdit) return c.json({ error: 'view-only link' }, 403);
   const incoming = c.req.valid('json');
 
   // Refuse where somebody can see it, rather than silently never delivering.
@@ -182,7 +171,7 @@ api.openapi(removeIntegration, async (c) => {
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
-  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
+  if (!(await editRights({ c, roomId: id }))?.canEdit) return c.json({ error: 'view-only link' }, 403);
   const store = annotationStore(c.env.DB);
   const row = await store.getIntegrations(id);
   if (!row) return c.json({ error: 'not found' }, 404);
@@ -218,7 +207,7 @@ api.openapi(setNotify, async (c) => {
   const { room, refused } = await openApiRoom({ c, id });
   if (refused) return c.json({ error: refused.error }, refused.status);
   if (!room.exists) return c.json({ error: 'not found' }, 404);
-  if (!(await mayEdit({ c, id }))) return c.json({ error: 'view-only link' }, 403);
+  if (!(await editRights({ c, roomId: id }))?.canEdit) return c.json({ error: 'view-only link' }, 403);
   if (providerById(provider)?.trigger !== 'auto') return c.json({ error: 'only automatic destinations filter' }, 400);
   const store = annotationStore(c.env.DB);
   const row = await store.getIntegrations(id);

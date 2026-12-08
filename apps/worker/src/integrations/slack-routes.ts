@@ -2,11 +2,9 @@ import type { Context } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { Hono } from 'hono/tiny';
 import { nanoid } from 'nanoid';
-import { canEditLink } from '../../shared/accounts';
-import { userFromCookieHeader } from '../auth';
 import type { Env } from '../env';
 import { roomAccess } from '../lock/gate';
-import { annotationStore } from '../store';
+import { editRights } from './edit-rights';
 import { authorizeUrl, exchangeCode, joinChannel } from './slack-api';
 import { slackConfig } from './slack-config';
 import { encryptToken, signInstallState, verifyInstallState, verifySlackSignature } from './slack-crypto';
@@ -26,19 +24,15 @@ const COOKIE_PATH = '/integrations/slack';
 
 const redirectUri = (c: Context<Env>) => `${new URL(c.req.url).origin}${COOKIE_PATH}/callback`;
 
-/**
- * Who may connect or disconnect a room's Slack: anyone who may edit it, which
- * on a view-only link means its owner. The same rule the room's own gate uses.
- */
+/** Who may connect or disconnect a room's Slack: an editor (`editRights`) holding an open link. */
 async function editor({ c, roomId }: { c: Context<Env>; roomId: string }) {
-  const access = await annotationStore(c.env.DB).getMeta(roomId);
-  if (!access) return { ok: false, status: 404 } as const;
+  const rights = await editRights({ c, roomId });
+  if (!rights) return { ok: false, status: 404 } as const;
   if (!(await roomAccess({ db: c.env.DB, id: roomId, headers: c.req.raw.headers })).open) {
     return { ok: false, status: 401 } as const;
   }
-  const user = await userFromCookieHeader({ header: c.req.header('cookie') ?? null, db: c.env.DB });
-  if (!canEditLink({ ...access, userId: user?.id })) return { ok: false, status: 403 } as const;
-  return { ok: true, userId: user?.id ?? null } as const;
+  if (!rights.canEdit) return { ok: false, status: 403 } as const;
+  return { ok: true, userId: rights.userId } as const;
 }
 
 /** What the settings panel shows. Never the token, and nothing at all about a locked room's workspace. */

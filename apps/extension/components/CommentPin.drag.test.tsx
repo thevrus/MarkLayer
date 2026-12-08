@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test';
 import type { CommentOp } from '@marklayer/types/ops';
 import { render } from 'preact';
 import * as compat from 'preact/compat';
@@ -16,7 +16,12 @@ mock.module(fromBaseUi('react/jsx-runtime'), () => jsxRuntime);
 const { CommentPin } = await import('./CommentPin');
 
 // happy-dom has no hit-testing; an empty stack is a drop on bare page, which binds to the body.
+const realElementsFromPoint = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
 Object.defineProperty(document, 'elementsFromPoint', { value: () => [], configurable: true, writable: true });
+afterAll(() => {
+  if (realElementsFromPoint) Object.defineProperty(document, 'elementsFromPoint', realElementsFromPoint);
+  else Reflect.deleteProperty(document, 'elementsFromPoint');
+});
 
 /** happy-dom's KeyboardEvent lacks `getModifierState`, which tinykeys calls. */
 function pressEscape() {

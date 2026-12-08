@@ -2,7 +2,7 @@ import type { Point } from '@marklayer/types/ops';
 import { type Signal, useSignal, useSignalEffect } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
-import { localUser } from './identity';
+import { isOwnOp } from './identity';
 import { movePin } from './ops';
 import { capturePointer, isPrimaryPress } from './pointer';
 import { toClient } from './scroller';
@@ -11,13 +11,13 @@ import { canWrite } from './session-rights';
 import type { CommentOp } from './types';
 
 /** Client px a press may wander and still count as a click: a hand on a trackpad is never still. */
-export const PIN_DRAG_THRESHOLD = 4;
+const PIN_DRAG_THRESHOLD = 4;
 
-export const isPinDrag = ({ x, y }: Point) => Math.hypot(x, y) > PIN_DRAG_THRESHOLD;
+const isPinDrag = ({ x, y }: Point) => Math.hypot(x, y) > PIN_DRAG_THRESHOLD;
 
 /** Only the author moves a pin, and only where they may write at all. Replies have no pin of their own. */
 export function canMovePin(op: CommentOp): boolean {
-  return canWrite.value && !op.parentId && Boolean(op.authorId) && op.authorId === localUser.id;
+  return canWrite.value && !op.parentId && isOwnOp(op);
 }
 
 /**

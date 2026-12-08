@@ -569,25 +569,34 @@ describe('scrubUnderRedactions', () => {
 });
 
 describe('comment scope', () => {
+  const anchored = (selector: string): CommentOp => ({
+    ...comment,
+    target: { selector, tag: 'nav', markdown: '', offsetX: 0, offsetY: 0 },
+  });
+
   test('a comment stored before scope existed still parses, as page-only', () => {
-    const parsed = drawOpSchema.safeParse(comment);
+    const parsed = drawOpSchema.safeParse(anchored('header nav'));
     expect(parsed.success).toBe(true);
     expect(parsed.success && isSiteWide(parsed.data)).toBe(false);
   });
 
   test('site scope survives the parse every room write goes through', () => {
-    const parsed = drawOpSchema.parse({ ...comment, scope: 'site' });
+    const parsed = drawOpSchema.parse({ ...anchored('header nav'), scope: 'site' });
     expect(isSiteWide(parsed)).toBe(true);
   });
 
   test('a patch back to page reaches peers as a value, not a dropped key', () => {
     const patch = JSON.parse(JSON.stringify({ scope: 'page' }));
-    const merged = applyOpPatch({ op: { ...comment, scope: 'site' }, patch });
+    const merged = applyOpPatch({ op: { ...anchored('header nav'), scope: 'site' }, patch });
     expect(merged && isSiteWide(merged)).toBe(false);
   });
 
   test('a reply is never site-wide on its own', () => {
-    expect(isSiteWide({ ...comment, scope: 'site', parentId: 'op0' })).toBe(false);
+    expect(isSiteWide({ ...anchored('header nav'), scope: 'site', parentId: 'op0' })).toBe(false);
+  });
+
+  test('a pin bound to the bare page is never site-wide: every page has a <body>', () => {
+    expect(isSiteWide({ ...anchored('body'), scope: 'site' })).toBe(false);
   });
 });
 

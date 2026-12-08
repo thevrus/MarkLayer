@@ -116,6 +116,10 @@ export const localUser = {
  */
 export const signedBy = () => ({ author: localUser.name, authorId: localUser.id });
 
+/** Made in this browser. An op with no `authorId` is nobody's. */
+export const isOwnOp = (op: object): boolean =>
+  'authorId' in op && typeof op.authorId === 'string' && op.authorId === localUser.id;
+
 let store: IdentityStore | undefined;
 
 /** Picks up who this is, where the host keeps that. Without a store the identity lasts the page load. */

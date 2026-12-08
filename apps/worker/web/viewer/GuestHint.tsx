@@ -1,7 +1,7 @@
 import { geist } from '@ext/lib/geist';
-import { localUser } from '@ext/lib/identity';
+import { isOwnOp } from '@ext/lib/identity';
 import { operations } from '@ext/lib/ops';
-import { lsGet, lsSet } from '@ext/lib/storage';
+import { persistedFlag } from '@ext/lib/storage';
 import { SHORTCUTS } from '@ext/lib/tools';
 import { TOOL_CATALOG } from '@marklayer/types/tools';
 import { cn } from '@marklayer/ui/cn';
@@ -13,12 +13,12 @@ import { annotationId } from '../projects';
 import { compactChrome, isReadonly, isStillFrame } from '../viewer-state';
 
 const SEEN_KEY = 'ml-guest-hint-seen';
-const dismissed = signal(lsGet(SEEN_KEY) === '1');
+const [dismissed, toggleDismissed] = persistedFlag({ key: SEEN_KEY, fallback: false });
 /** Shown this load, so a first post only counts as the hint working when the hint was there. */
 const shown = signal(false);
 
 /** Nothing in the room is ours: the nearest the client gets to "not the creator" without accounts. */
-const authoredHere = computed(() => operations.value.some((op) => 'authorId' in op && op.authorId === localUser.id));
+const authoredHere = computed(() => operations.value.some(isOwnOp));
 
 const visible = computed(
   () =>
@@ -32,8 +32,7 @@ const visible = computed(
 const variant = () => (isReadonly.peek() ? 'readonly' : 'edit');
 
 function dismiss(how: 'closed' | 'posted') {
-  dismissed.value = true;
-  lsSet(SEEN_KEY, '1');
+  if (!dismissed.value) toggleDismissed();
   capture('guest_hint_dismissed', { how, variant: variant() });
 }
 

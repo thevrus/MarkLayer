@@ -852,11 +852,14 @@ export const isRootAnnotation = (op: DrawOp): op is AnnotationOp =>
   isAnnotationOp(op) && !(op.tool === 'comment' && !!op.parentId);
 
 /** A thread marked as being about the whole site. A reply never is: it follows its parent. */
-export const isSiteWide = (op: DrawOp): op is CommentOp => op.tool === 'comment' && !op.parentId && op.scope === 'site';
+/** A pin dropped on bare page binds to <body>, which every page has: that is no shared element. */
+const BARE_PAGE = new Set(['body', 'html']);
 
 /** Only a thread bound to an element can follow it to another page; a point on a PDF or a bare coordinate cannot. */
 export const canBeSiteWide = (op: DrawOp): op is CommentOp =>
-  op.tool === 'comment' && !op.parentId && !!op.target?.selector;
+  op.tool === 'comment' && !op.parentId && !!op.target?.selector && !BARE_PAGE.has(op.target.selector);
+
+export const isSiteWide = (op: DrawOp): op is CommentOp => canBeSiteWide(op) && op.scope === 'site';
 
 /** Every annotation kind owns a thread, since replies are indexed by `parentId` whatever the parent is. A reply does not. */
 export const canReply = isRootAnnotation;
