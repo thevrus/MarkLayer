@@ -10,6 +10,7 @@ import { transcribeResponseSchema } from '@marklayer/types/uploads';
 import { batch, computed, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
 import { CLAUDE_APP_ADVICE, isClaudeAppUrl } from '../shared/claude-app';
+import { isRestrictedUrl, RESTRICTED_SITE_MESSAGE } from '../shared/restricted-hosts';
 import { unwrapSafeLink } from '../shared/safe-link';
 import { capture } from './analytics';
 import { findPageIndex, normalizePageUrl, siteCommentsFor } from './pageMatch';
@@ -182,10 +183,19 @@ export async function removeProjectPage(i: number): Promise<boolean> {
   return ok;
 }
 
+/** Toasts and reports a URL the proxy will refuse, before a room is ever created for it. */
+function refuseRestricted({ url, source }: { url: string; source: string }): boolean {
+  if (!isRestrictedUrl(url)) return false;
+  capture('page_open_refused', { reason: 'restricted-site', source });
+  showToast(RESTRICTED_SITE_MESSAGE, { type: 'error', duration: 8000 });
+  return true;
+}
+
 /** Append `url` to the open project and show it, or show the page that already has it. Null on failure. */
 export async function addProjectPage(url: string): Promise<'added' | 'existing' | null> {
   const pid = projectId.value;
   if (!pid || projectLoading.value) return null;
+  if (refuseRestricted({ url, source: 'project_tabs' })) return null;
   // The same page twice would split its annotations across two rooms.
   const existing = findPageIndex({ pages: projectPages.value, url });
   if (existing !== -1) {
@@ -236,6 +246,7 @@ export async function navigateTo({
     showToast(`Claude artifacts only open inside claude.ai. ${CLAUDE_APP_ADVICE}`, { type: 'error', duration: 8000 });
     return;
   }
+  if (refuseRestricted({ url, source })) return;
   const pid = projectId.value;
   const currentUrl = pageUrl.value;
   if (!pid && currentUrl && normalizePageUrl(currentUrl) === normalizePageUrl(url)) {

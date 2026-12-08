@@ -1,8 +1,10 @@
 import { parseFetchableUrl } from '@marklayer/types/net';
+import { RELAY_HEADERS } from '@marklayer/types/relay';
 import type { HonoRequest } from 'hono';
 import { Hono } from 'hono/tiny';
 import { isClaudeAppUrl } from '../../shared/claude-app';
 import { PROXY_ERRORS } from '../../shared/proxy-errors';
+import { isRestrictedUrl } from '../../shared/restricted-hosts';
 import type { Env } from '../env';
 import { captureBlockedSite, captureServer } from '../posthog';
 import { overRateLimit } from '../rate-limit';
@@ -16,6 +18,11 @@ import { pageRewriter, proxyRouting, rewriteCssUrls } from './rewrite';
 /** Fetch time (relay fallback included) for the network panel; Workers clocks only advance across I/O. */
 function serverTiming({ start, desc }: { start: number; desc: string }): string {
   return `fetch;dur=${Date.now() - start};desc="${desc}"`;
+}
+
+/** Where a followed redirect (direct or relayed) actually landed, checked against the restricted list. */
+function landedOnRestricted(resp: Response): boolean {
+  return isRestrictedUrl(resp.headers.get(RELAY_HEADERS.finalUrl) || resp.url);
 }
 
 /** The shared gate's failure reasons, in the proxy's own error vocabulary. */
@@ -70,9 +77,20 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
       return c.text(PROXY_ERRORS.claudeApp.message, 422);
     }
 
+    if (isRestrictedUrl(gate.url)) {
+      captureServer(c.env, c.executionCtx, 'proxy_render_failed', { reason: PROXY_ERRORS.restricted.label });
+      return c.text(PROXY_ERRORS.restricted.message, 422);
+    }
+
     const fetchStart = Date.now();
     try {
       const resp = await fetchPage({ url, env: c.env, breaker });
+      // A shortener or open redirect would otherwise land on a restricted host past the check above.
+      if (isRestrictedUrl(resp.finalUrl)) {
+        void resp.stream?.cancel();
+        captureServer(c.env, c.executionCtx, 'proxy_render_failed', { reason: PROXY_ERRORS.restricted.label });
+        return c.text(PROXY_ERRORS.restricted.message, 422);
+      }
 
       // Every fetch outcome in one event: the denominator the failure rates never
       // had, the relay's rescue rate (`via: 'relay'` means the direct fetch was
@@ -185,6 +203,8 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
       if (gate.reason === 'blocked') captureServer(c.env, c.executionCtx, 'proxy_render_failed', { reason: label });
       return c.text(message, 400);
     }
+    // Refused here too, or /px/https/<host>/ would serve the same page with the gate on /proxy stepped around.
+    if (isRestrictedUrl(gate.url)) return c.text(PROXY_ERRORS.restricted.message, 422);
 
     const fetchStart = Date.now();
     try {
@@ -213,6 +233,10 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
           void direct.body?.cancel(); // the direct body lost; do not hold its connection open
           resp = relayed;
         }
+      }
+      if (landedOnRestricted(resp)) {
+        void resp.body?.cancel();
+        return c.text(PROXY_ERRORS.restricted.message, 422);
       }
 
       const headers = new Headers();
@@ -243,12 +267,16 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
 
     try {
       const gate = parseFetchableUrl(decodeURIComponent(match[1]));
-      if (!gate.ok) return c.env.ASSETS.fetch(c.req.raw);
+      if (!gate.ok || isRestrictedUrl(gate.url)) return c.env.ASSETS.fetch(c.req.raw);
       const origin = gate.url.origin;
       const reqUrl = new URL(c.req.url);
       const target = `${origin}${reqUrl.pathname}${reqUrl.search}`;
 
       const resp = await upstreamRequest({ url: target, ...forwarded(c.req) });
+      if (landedOnRestricted(resp)) {
+        void resp.body?.cancel();
+        return c.env.ASSETS.fetch(c.req.raw);
+      }
 
       const headers = new Headers();
       const ct = resp.headers.get('content-type');
