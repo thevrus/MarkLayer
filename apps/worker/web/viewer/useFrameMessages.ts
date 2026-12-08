@@ -1,9 +1,10 @@
 import { ingestPageErrors } from '@ext/lib/page-errors';
+import { isHostedPagePath } from '@marklayer/brand/links';
 import { type Signal, useSignalEffect } from '@preact/signals';
 import { type FrameMessage, onFrameMessage } from '../../shared/frame-protocol';
 import type { Firewall } from '../../shared/proxy-errors';
 import { linkTarget } from '../docSource';
-import { navigateTo } from '../projects';
+import { navigateTo, pageUrl } from '../projects';
 import type { RenderFailure } from '../viewerFrame';
 import { forwardFrameKey } from './forwardFrameKey';
 
@@ -32,6 +33,23 @@ interface Bridge extends Refusal {
   frameReady: () => void;
 }
 
+/**
+ * Whether the frame left the room's page on its own, by a script's `location` or a form. The first
+ * `ml-ready` for a room is its page as rendered; a later, different one needs a room of its own.
+ */
+function navigationWatch() {
+  let seen: { room: string; at: string } | null = null;
+  return ({ room, at }: { room: string; at: string }): boolean => {
+    if (seen?.room !== room) {
+      seen = { room, at };
+      return false;
+    }
+    const moved = seen.at !== at;
+    seen.at = at;
+    return moved;
+  };
+}
+
 /** What the framed page says to the viewer, which `onFrameMessage` takes from that page alone. */
 export function bindFrameMessages({
   frameRef,
@@ -43,6 +61,7 @@ export function bindFrameMessages({
   host?: Pick<EventTarget, 'addEventListener' | 'removeEventListener' | 'dispatchEvent'>;
   origin?: string;
 }) {
+  const moved = navigationWatch();
   return onFrameMessage({
     frames: () => [frameRef.current],
     host,
@@ -57,9 +76,15 @@ export function bindFrameMessages({
         case 'ml-blocked':
           recordRefusal({ message, ...refusal });
           break;
-        case 'ml-ready':
+        case 'ml-ready': {
           frameReady();
+          // Uploads only: a proxied site's script redirect on load would split one share into a project.
+          const room = pageUrl.peek();
+          if (!message.url || !isHostedPagePath(room)) break;
+          const at = linkTarget({ url: message.url, origin });
+          if (moved({ room, at })) navigateTo({ url: at, source: 'page_script' });
           break;
+        }
         case 'ml-key':
           forwardFrameKey({ message, host });
           break;

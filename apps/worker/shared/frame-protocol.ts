@@ -68,7 +68,8 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
   // Items stay unknown: `ingestPageErrors` validates each one, since the page controls them.
   z.object({ type: z.literal(FRAME_MESSAGE.errors), errors: z.array(z.unknown()) }),
   z.object({ type: z.literal(FRAME_MESSAGE.scroll), ratio: z.number() }),
-  z.object({ type: z.literal(FRAME_MESSAGE.ready) }),
+  // `url` is the page the frame now holds; absent from pages rendered before it was sent.
+  z.object({ type: z.literal(FRAME_MESSAGE.ready), url: z.optional(z.string()) }),
   keySchema,
 ]);
 

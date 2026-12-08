@@ -32,6 +32,6 @@ export function injectedHead({
     scrollBridgeScript({ selfOrigin }),
     keysScript({ selfOrigin }),
     blockedNotice({ resp, env, selfOrigin }),
-    readyScript({ selfOrigin }),
+    readyScript({ selfOrigin, url: resp.finalUrl }),
   ].join('');
 }
