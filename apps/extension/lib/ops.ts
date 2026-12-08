@@ -1,8 +1,8 @@
 import { buildAnnotationsPrompt, openAnnotationCount } from '@marklayer/agent-tools/prompt';
 import {
   applyOpPatch,
-  canBeSiteWide,
   type CaptureViewport,
+  canBeSiteWide,
   isAnnotationOp,
   isReviewOp,
   isSettled,
