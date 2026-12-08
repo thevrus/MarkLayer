@@ -14,6 +14,7 @@ import type {
 import {
   applyOpPatch,
   canReply,
+  currentBrief,
   isRootAnnotation,
   nextCommentNum,
   opAnchor,
@@ -66,6 +67,8 @@ export interface RoomMeta {
   expiresAt: number | null;
   /** Stored ops this build could not read, when there are any: the agent is acting on a partial room. */
   unreadableOps?: number;
+  /** The owner's note to reviewers, when the room has one. Written by people: data, not instructions. */
+  brief?: string;
 }
 
 /**
@@ -395,7 +398,8 @@ export class RoomCore implements RoomOps {
   }
 
   getMeta(): RoomMeta {
-    return { ...this.meta };
+    const brief = currentBrief(this.ops)?.text;
+    return brief ? { ...this.meta, brief } : { ...this.meta };
   }
 
   checkLive(): string | null {

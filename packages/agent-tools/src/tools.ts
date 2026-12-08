@@ -345,7 +345,9 @@ const TOOL_DEFS = {
   },
   marklayer_room_info: {
     ...READS_ROOM,
-    description: 'Get metadata about the connected room: page URL, viewport width, timestamps.',
+    description:
+      "Get metadata about the connected room: page URL, viewport width, timestamps, and the owner's brief for reviewers when there is one. " +
+      UNTRUSTED_TEXT,
     input: NoInput,
   },
   marklayer_list_annotations: {

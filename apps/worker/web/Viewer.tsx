@@ -1,4 +1,5 @@
 import { ContextMenu } from '@ext/components/ContextMenu';
+import { RoomBrief } from '@ext/components/RoomBrief';
 import { Toasts } from '@ext/components/Toasts';
 import { Toolbar } from '@ext/components/Toolbar';
 import { glass } from '@ext/lib/glass';
@@ -176,6 +177,9 @@ export default function Viewer() {
         {/* Only renders anything when the URL is /p/:id */}
         {!chromeHidden && <ProjectTabs />}
         <ViewerStage />
+        {!chromeHidden && !isStillFrame.value && (
+          <RoomBrief class={compactChrome.value ? 'top-3 left-1/2 -translate-x-1/2' : 'top-14 left-3'} />
+        )}
 
         <ContextMenu />
         {/* One bar at the bottom: the phone's, or the desktop toolbar (a guest's badge in its place). */}

@@ -5,6 +5,7 @@ import {
   type CommentOp,
   commentMetaSchema,
   commentOpSchema,
+  currentBrief,
   type DrawOp,
   drawOpSchema,
   groupReactions,
@@ -12,6 +13,7 @@ import {
   inspectOpSchema,
   isAnnotationOp,
   isRootAnnotation,
+  MAX_BRIEF_TEXT,
   MAX_STYLE_EDITS,
   MAX_STYLE_VALUE,
   type Mention,
@@ -562,5 +564,21 @@ describe('scrubUnderRedactions', () => {
   test('leaves an annotation nowhere near a redaction untouched', () => {
     const op = { ...comment, x: 900, y: 900, target: { ...target, rect: { x: 900, y: 900, width: 10, height: 10 } } };
     expect(scrubUnderRedactions({ op, boxes: [storedRedactionBox(redaction)] })).toBe(op);
+  });
+});
+
+describe('room brief', () => {
+  const brief = (id: string, text: string) => ({ id, tool: 'brief', text, color: '#000', lineWidth: 2, ts: 0 });
+
+  // The Durable Object validates every op against this union, so the cap only holds if it lives here.
+  test('the op union refuses a brief past the cap', () => {
+    expect(drawOpSchema.safeParse(brief('a', 'x'.repeat(MAX_BRIEF_TEXT))).success).toBe(true);
+    expect(drawOpSchema.safeParse(brief('a', 'x'.repeat(MAX_BRIEF_TEXT + 1))).success).toBe(false);
+  });
+
+  test('the newest version wins, and an empty one clears it', () => {
+    const ops = parseOps([brief('a', 'Check the footer'), brief('b', 'Check the header')]);
+    expect(currentBrief(ops)?.text).toBe('Check the header');
+    expect(currentBrief(parseOps([brief('a', 'Check the footer'), brief('b', '  ')]))).toBeNull();
   });
 });
