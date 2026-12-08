@@ -16,7 +16,6 @@ import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 import { isClaudeAppUrl } from '../shared/claude-app';
 import { FRAME_MESSAGE } from '../shared/frame-protocol';
 import type { Firewall } from '../shared/proxy-errors';
-import { isRestrictedUrl } from '../shared/restricted-hosts';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
 import { watchUse } from './support-ui';
@@ -73,7 +72,6 @@ export default function Viewer() {
     const cause = renderFailed.value;
     if (cause === 'firewall' || cause === 'upstream-error') return FAILURE_COPY[cause];
     if (isClaudeAppUrl(pageUrl.value)) return FAILURE_COPY.claude;
-    if (isRestrictedUrl(pageUrl.value)) return FAILURE_COPY.restricted;
     return FAILURE_COPY[isLikelyEmbedHostile(pageUrl.value) ? 'hostile' : 'generic'];
   });
 
