@@ -1,5 +1,5 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import { MAX_INTEGRATIONS_PER_ROOM } from '../../shared/integrations';
+import { type Integration, MAX_INTEGRATIONS_PER_ROOM, NOTIFY_LEVELS } from '../../shared/integrations';
 import { ErrorResponse, IdParam, jsonRes, LOCKED_RESPONSES, openApiRoom } from '../api-shared';
 import type { Env } from '../env';
 import { captureServer } from '../posthog';
@@ -18,8 +18,12 @@ import { notifiableFrom } from './types';
 const api = new OpenAPIHono<Env>();
 
 /** What a client may see: which destinations exist, never their configuration. */
+const Notify = z.enum(NOTIFY_LEVELS).openapi({
+  description: 'Automatic destinations only: `all` (default), `threads` (no replies), or `urgent` (high and urgent).',
+});
+
 const IntegrationSummary = z
-  .object({ provider: z.string(), hint: z.string().nullable() })
+  .object({ provider: z.string(), hint: z.string().nullable(), notify: Notify.optional() })
   .openapi('IntegrationSummary');
 
 const IntegrationsResponse = z.object({ integrations: z.array(IntegrationSummary) }).openapi('Integrations');
@@ -32,17 +36,18 @@ const IntegrationsResponse = z.object({ integrations: z.array(IntegrationSummary
  * (`owner/repo`, a project key) and shows whole, a `url` carries its credential
  * in the path and shows only its tail, and a `secret` is never shown at all.
  */
-function summarizeIntegration(i: { provider: string; config: Record<string, unknown> }) {
+function summarizeIntegration(i: Integration) {
   const fields = providerById(i.provider)?.fields ?? [];
   const value = (name: string) => (typeof i.config[name] === 'string' ? i.config[name] : '');
+  const notify = i.notify ? { notify: i.notify } : {};
 
   const named = fields.find((f) => f.type === 'text' && value(f.name).trim());
-  if (named) return { provider: i.provider, hint: value(named.name).slice(0, 40) };
+  if (named) return { provider: i.provider, hint: value(named.name).slice(0, 40), ...notify };
 
   // The field the manifest declares, not a key name this function assumes.
   const urlField = fields.find((f) => f.type === 'url');
   const tail = (urlField ? value(urlField.name) : '').split(/[/?#]/).filter(Boolean).pop() ?? '';
-  return { provider: i.provider, hint: tail ? `…${tail.slice(-4)}` : null };
+  return { provider: i.provider, hint: tail ? `…${tail.slice(-4)}` : null, ...notify };
 }
 
 const getIntegrations = createRoute({
@@ -76,7 +81,7 @@ api.openapi(getIntegrations, async (c) => {
  * `validateIntegration`, so the loose string here costs nothing.
  */
 const AddIntegrationBody = z
-  .object({ provider: z.string(), config: z.record(z.string(), z.unknown()) })
+  .object({ provider: z.string(), config: z.record(z.string(), z.unknown()), notify: Notify.optional() })
   .openapi('AddIntegration');
 
 /**
@@ -122,7 +127,9 @@ api.openapi(addIntegration, async (c) => {
   const row = await store.getIntegrations(id);
   if (!row) return c.json({ error: 'not found' }, 404);
 
-  const existing = parseIntegrations(row.integrations).filter((i) => i.provider !== incoming.provider);
+  const all = parseIntegrations(row.integrations);
+  const previous = all.find((i) => i.provider === incoming.provider);
+  const existing = all.filter((i) => i.provider !== incoming.provider);
   if (existing.length + 1 > MAX_INTEGRATIONS_PER_ROOM) {
     return c.json({ error: `at most ${MAX_INTEGRATIONS_PER_ROOM} destinations per room` }, 400);
   }
@@ -130,7 +137,13 @@ api.openapi(addIntegration, async (c) => {
   // write the raw config: `validateIntegration` already resolved the provider,
   // so there is no miss to fall back from. A room stores where to file, never
   // what authorises it.
-  const stored = { ...incoming, config: publicConfig({ provider: verdict.provider, config: incoming.config }) };
+  // Re-entering a URL keeps the filter it had unless a new one was sent.
+  const notify = incoming.notify ?? previous?.notify;
+  const stored: Integration = {
+    provider: verdict.provider.id,
+    config: publicConfig({ provider: verdict.provider, config: incoming.config }),
+    ...(notify && notify !== 'all' && { notify }),
+  };
   const next = [...existing, stored];
   await store.setIntegrations({ id, json: JSON.stringify(next) });
   return c.json({ integrations: next.map(summarizeIntegration) }, 200);
@@ -159,6 +172,48 @@ api.openapi(removeIntegration, async (c) => {
 
   const next = parseIntegrations(row.integrations).filter((i) => i.provider !== provider);
   await store.setIntegrations({ id, json: next.length > 0 ? JSON.stringify(next) : null });
+  return c.json({ integrations: next.map(summarizeIntegration) }, 200);
+});
+
+const NotifyBody = z.object({ notify: Notify }).openapi('IntegrationNotify');
+
+/** Change what an automatic destination is told, without re-entering the URL the client never gets back. */
+const setNotify = createRoute({
+  method: 'patch',
+  path: '/{id}/integrations/{provider}',
+  summary: 'Filter what an automatic destination posts',
+  request: {
+    params: IdParam.extend({ provider: z.string() }),
+    body: { required: true, content: { 'application/json': { schema: NotifyBody } } },
+  },
+  responses: {
+    ...LOCKED_RESPONSES,
+    200: jsonRes(IntegrationsResponse, 'Updated'),
+    400: jsonRes(ErrorResponse, 'Not an automatic destination'),
+    404: jsonRes(ErrorResponse, 'Not found'),
+  },
+});
+
+api.openapi(setNotify, async (c) => {
+  const { id, provider } = c.req.valid('param');
+  const { notify } = c.req.valid('json');
+  if (providerById(provider)?.trigger !== 'auto') return c.json({ error: 'only automatic destinations filter' }, 400);
+  const { room, refused } = await openApiRoom({ c, id });
+  if (refused) return c.json({ error: refused.error }, refused.status);
+  if (!room.exists) return c.json({ error: 'not found' }, 404);
+  const store = annotationStore(c.env.DB);
+  const row = await store.getIntegrations(id);
+  if (!row) return c.json({ error: 'not found' }, 404);
+
+  const current = parseIntegrations(row.integrations);
+  if (!current.some((i) => i.provider === provider)) return c.json({ error: 'not found' }, 404);
+  // `all` is stored as absence, the same shape every config written before the field had.
+  const next = current.map((i) => {
+    if (i.provider !== provider) return i;
+    const { notify: _previous, ...rest } = i;
+    return notify === 'all' ? rest : { ...rest, notify };
+  });
+  await store.setIntegrations({ id, json: JSON.stringify(next) });
   return c.json({ integrations: next.map(summarizeIntegration) }, 200);
 });
 

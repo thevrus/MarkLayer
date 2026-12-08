@@ -25,6 +25,7 @@ import { MultiInspectLayer } from './MultiInspectLayer';
 import { PanLayer } from './PanLayer';
 import { QuickGrabLayer } from './QuickGrabLayer';
 import { RedactLayer } from './RedactLayer';
+import { RoomBrief } from './RoomBrief';
 import { SelectionLayer } from './SelectionLayer';
 import { ShareDialog } from './ShareDialog';
 import { TextLayer } from './TextLayer';
@@ -177,6 +178,7 @@ export function App() {
         <div class="fixed bottom-20 left-1/2 -translate-x-1/2 z-2147483646">
           <BatchSend />
         </div>
+        <RoomBrief class="top-3 right-3" />
       </div>
       <HeldPins />
       <ShareDialog />

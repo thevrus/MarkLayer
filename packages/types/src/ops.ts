@@ -601,6 +601,31 @@ export const introOpSchema = z.object({
   ts: z.number(),
 });
 export type IntroOp = z.infer<typeof introOpSchema>;
+
+/** Room brief cap: a note for reviewers, not a spec. Enforced by the Durable Object like every op bound. */
+export const MAX_BRIEF_TEXT = 2000;
+
+/**
+ * The room's brief for reviewers: what to check, links, who reviews what. Like
+ * the intro it is placed nowhere; every edit appends a version and the newest
+ * wins, so an empty `text` is how it is cleared.
+ */
+export const briefOpSchema = z.object({
+  ...baseOp,
+  tool: z.literal('brief'),
+  text: z.string().check(z.maxLength(MAX_BRIEF_TEXT)),
+  ts: z.number(),
+});
+export type BriefOp = z.infer<typeof briefOpSchema>;
+
+/** The brief in force: the last one in append order, or null when there is none or it was cleared. */
+export function currentBrief(ops: readonly DrawOp[]): BriefOp | null {
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i];
+    if (op?.tool === 'brief') return op.text.trim() ? op : null;
+  }
+  return null;
+}
 /** Bounds on a poll. Validated by the Durable Object, so a crafted op cannot carry a 500-option ballot. */
 export const MIN_QUESTION_OPTIONS = 2;
 export const MAX_QUESTION_OPTIONS = 6;
@@ -673,6 +698,7 @@ export const drawOpSchema = z.discriminatedUnion('tool', [
   inspectOpSchema,
   guideOpSchema,
   introOpSchema,
+  briefOpSchema,
   questionOpSchema,
   voteOpSchema,
   stepOpSchema,
@@ -796,6 +822,7 @@ export function translateOp({ op, dx, dy }: { op: DrawOp; dx: number; dy: number
     case 'inspect':
     case 'guide':
     case 'intro':
+    case 'brief':
     case 'question':
     case 'vote':
     case 'step':

@@ -1,4 +1,5 @@
 import { ContextMenu } from '@ext/components/ContextMenu';
+import { RoomBrief } from '@ext/components/RoomBrief';
 import { Toasts } from '@ext/components/Toasts';
 import { Toolbar } from '@ext/components/Toolbar';
 import { glass } from '@ext/lib/glass';
@@ -24,6 +25,7 @@ import { ViewerTopBar } from './ViewerChrome';
 import { AudioUnblockPrompt, FollowIndicator, VideoBubbles, ViewOnlyBadge, VoicePill } from './ViewerHud';
 import { ViewerStage } from './ViewerStage';
 import { AuthoringChrome } from './viewer/AuthoringChrome';
+import { GuestHint } from './viewer/GuestHint';
 import { PhoneBar } from './viewer/PhoneBar';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
 import { useFrameMessages } from './viewer/useFrameMessages';
@@ -176,11 +178,15 @@ export default function Viewer() {
         {/* Only renders anything when the URL is /p/:id */}
         {!chromeHidden && <ProjectTabs />}
         <ViewerStage />
+        {!chromeHidden && !isStillFrame.value && (
+          <RoomBrief class={compactChrome.value ? 'top-3 left-1/2 -translate-x-1/2' : 'top-14 left-3'} />
+        )}
 
         <ContextMenu />
         {/* One bar at the bottom: the phone's, or the desktop toolbar (a guest's badge in its place). */}
         {!chromeHidden && (compactChrome.value ? <PhoneBar /> : readonly ? <ViewOnlyBadge /> : <Toolbar />)}
         {!chromeHidden && !readonly && <AuthoringChrome />}
+        {!chromeHidden && <GuestHint />}
 
         {/* Call controls stay: losing the mute button behind a shortcut with no
             visible way back is a different kind of problem than a busy screen. */}

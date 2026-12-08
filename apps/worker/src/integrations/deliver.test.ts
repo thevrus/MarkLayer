@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { commentOpSchema } from '@marklayer/types/ops';
 import {
+  deliver,
   deliverOne,
+  filterForNotify,
   hasAllSecrets,
   isAllowedUrl,
   parseIntegrations,
@@ -9,6 +12,7 @@ import {
   withSecrets,
 } from './deliver';
 import { PROVIDERS, providerById } from './providers';
+import { notifiableFrom } from './types';
 
 const SLACK_HOSTS = PROVIDERS.slack.allowedHosts;
 
@@ -142,6 +146,73 @@ describe('parseIntegrations', () => {
     expect(parseIntegrations('not json')).toEqual([]);
     expect(parseIntegrations('{"not":"an array"}')).toEqual([]);
     expect(parseIntegrations('[{"provider":"nope","config":{}}]')).toEqual([]);
+  });
+});
+
+describe('parseIntegrations and the notify filter', () => {
+  test('a config stored before `notify` existed still parses, and means all', () => {
+    const raw = JSON.stringify([{ provider: 'slack', config: { url: 'https://hooks.slack.com/services/T/B/x' } }]);
+    const [slack] = parseIntegrations(raw);
+    expect(slack?.notify).toBeUndefined();
+  });
+
+  // One bad value must not take every destination in the room down with it.
+  test('an unknown level falls back to all instead of dropping the list', () => {
+    const raw = JSON.stringify([
+      { provider: 'slack', config: { url: 'https://hooks.slack.com/services/T/B/x' }, notify: 'mentions' },
+      { provider: 'discord', config: { url: 'https://discord.com/api/webhooks/1/x' }, notify: 'threads' },
+    ]);
+    expect(parseIntegrations(raw).map((i) => i.notify)).toEqual(['all', 'threads']);
+  });
+});
+
+describe('filterForNotify', () => {
+  const base = { tool: 'comment', color: '#000', lineWidth: 2, author: 'Ada', num: 1, text: 'hi', x: 0, y: 0, ts: 0 };
+  const fromOp = (op: { id: string; parentId?: string; priority?: string }) => {
+    const item = notifiableFrom(commentOpSchema.parse({ ...base, ...op }));
+    if (!item) throw new Error('not notifiable');
+    return item;
+  };
+  const thread = fromOp({ id: 't', priority: 'low' });
+  const reply = fromOp({ id: 'r', parentId: 't', priority: 'urgent' });
+  const high = fromOp({ id: 'h', priority: 'high' });
+  const none = fromOp({ id: 'n' });
+  const items = [thread, reply, high, none];
+
+  test('all, or no setting at all, passes everything through', () => {
+    expect(filterForNotify({ items })).toEqual(items);
+    expect(filterForNotify({ items, notify: 'all' })).toEqual(items);
+  });
+
+  // Keyed on what `notifiableFrom` produces for a reply, so a renamed kind fails here, not in a channel.
+  test('threads drops replies and keeps every top-level annotation', () => {
+    expect(filterForNotify({ items, notify: 'threads' })).toEqual([thread, high, none]);
+  });
+
+  test('urgent keeps high and urgent only, replies included', () => {
+    expect(filterForNotify({ items, notify: 'urgent' })).toEqual([reply, high]);
+  });
+
+  test('a destination left with nothing is skipped, not counted as a failure', async () => {
+    let calls = 0;
+    await withFetch(
+      () => {
+        calls++;
+        return json({});
+      },
+      async () => {
+        const result = await deliver({
+          integrations: [
+            { provider: 'slack', config: { url: 'https://hooks.slack.com/services/T/B/x' }, notify: 'urgent' },
+          ],
+          event: { type: 'annotations.created', items: [thread] },
+          roomUrl: 'https://marklayer.app/s/abc',
+          pageUrl: null,
+        });
+        expect(result).toEqual({ sent: 0, failed: 0 });
+        expect(calls).toBe(0);
+      },
+    );
   });
 });
 

@@ -20,6 +20,17 @@ export const integrationProviderSchema = z.enum([
 export type IntegrationProvider = z.infer<typeof integrationProviderSchema>;
 
 /**
+ * Which of a batch an automatic destination posts: everything, new threads only
+ * (no replies), or only high and urgent annotations. Absent means `all`, which is
+ * what every config stored before this field existed gets.
+ */
+export const NOTIFY_LEVELS = ['all', 'threads', 'urgent'] as const;
+export const notifyLevelSchema = z.enum(NOTIFY_LEVELS);
+export type NotifyLevel = z.infer<typeof notifyLevelSchema>;
+/** Read leniently: a level this build does not know falls back to `all` rather than failing the whole list. */
+const storedNotifySchema = z.optional(z.catch(notifyLevelSchema, 'all'));
+
+/**
  * One configured destination. `config` stays unknown here on purpose: its shape
  * belongs to the provider, which parses it with its own schema at the delivery
  * boundary, so adding a provider needs no change to this file.
@@ -27,6 +38,7 @@ export type IntegrationProvider = z.infer<typeof integrationProviderSchema>;
 export const integrationSchema = z.object({
   provider: integrationProviderSchema,
   config: z.record(z.string(), z.unknown()),
+  notify: storedNotifySchema,
 });
 export type Integration = z.infer<typeof integrationSchema>;
 
@@ -78,7 +90,11 @@ export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 export const providerCatalogueSchema = z.object({ providers: z.array(providerInfoSchema) });
 
 /** A configured destination as the server describes it — never its credentials. */
-export const destinationSummarySchema = z.object({ provider: z.string(), hint: z.nullable(z.string()) });
+export const destinationSummarySchema = z.object({
+  provider: z.string(),
+  hint: z.nullable(z.string()),
+  notify: storedNotifySchema,
+});
 export type DestinationSummary = z.infer<typeof destinationSummarySchema>;
 
 export const destinationListSchema = z.object({ integrations: z.array(destinationSummarySchema) });

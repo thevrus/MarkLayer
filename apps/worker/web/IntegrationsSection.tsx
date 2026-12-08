@@ -1,11 +1,18 @@
 import { Menu } from '@base-ui/react/menu';
+import { CheckMark } from '@ext/components/CommentTriage';
 import { PanelSection } from '@ext/components/PanelSection';
 import { geist } from '@ext/lib/geist';
 import { toast } from '@ext/lib/toasts';
 import { cn } from '@marklayer/ui/cn';
 import { Check, Ellipsis, Send } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import { MAX_INTEGRATIONS_PER_ROOM, slackAppStatusSchema } from '../shared/integrations';
+import {
+  MAX_INTEGRATIONS_PER_ROOM,
+  NOTIFY_LEVELS,
+  type NotifyLevel,
+  notifyLevelSchema,
+  slackAppStatusSchema,
+} from '../shared/integrations';
 import { capture } from './analytics';
 import { Help, helpFor, Input, LabelledField } from './IntegrationFields';
 import {
@@ -43,6 +50,13 @@ const GROUPS = [
 
 const menuItem =
   'flex w-full items-center px-2.5 py-2 rounded-md text-ui cursor-pointer outline-none data-highlighted:bg-(--ds-gray-alpha-100)';
+
+/** What each filter posts, in the words the menu and the connected line use. */
+const NOTIFY_LABELS: Record<NotifyLevel, string> = {
+  all: 'Everything',
+  threads: 'New threads, no replies',
+  urgent: 'High and urgent only',
+};
 
 /**
  * One destination per row, every one visible at once, set up in place.
@@ -137,6 +151,17 @@ export function IntegrationsSection({ id }: { id: string }) {
       providerId,
     );
 
+  const setNotify = (providerId: string, notify: NotifyLevel) =>
+    void send(
+      {
+        url: `${API_BASE}${id}/integrations/${encodeURIComponent(providerId)}`,
+        method: 'PATCH',
+        body: JSON.stringify({ notify }),
+      },
+      'integration_filtered',
+      providerId,
+    );
+
   const full = configured.length >= MAX_INTEGRATIONS_PER_ROOM;
 
   return (
@@ -163,6 +188,7 @@ export function IntegrationsSection({ id }: { id: string }) {
                     onInput={set}
                     onConnect={() => void connect(provider)}
                     onDisconnect={() => disconnect(provider.id)}
+                    onNotify={(level) => setNotify(provider.id, level)}
                   />
                 ))}
               </ul>
@@ -192,6 +218,7 @@ function ProviderRow({
   onInput,
   onConnect,
   onDisconnect,
+  onNotify,
 }: {
   provider: ProviderInfo;
   connection: DestinationSummary | null;
@@ -203,8 +230,10 @@ function ProviderRow({
   onInput: (name: string, value: string) => void;
   onConnect: () => void;
   onDisconnect: () => void;
+  onNotify: (level: NotifyLevel) => void;
 }) {
   const formId = `integration-${provider.id}`;
+  const notify = connection?.notify ?? 'all';
   return (
     <li class="flex flex-col border-b border-(--ds-gray-alpha-400) py-2 last:border-b-0">
       <div class="flex items-center gap-2">
@@ -216,6 +245,7 @@ function ProviderRow({
               <span class="truncate">
                 Connected
                 {connection.hint && <span class="text-(--ds-gray-900)"> · {connection.hint}</span>}
+                {notify !== 'all' && <span class="text-(--ds-gray-900)"> · {NOTIFY_LABELS[notify]}</span>}
               </span>
             </span>
           ) : (
@@ -237,7 +267,27 @@ function ProviderRow({
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-2147483647">
-                <Menu.Popup className={cn(geist.surface, 'min-w-40 p-1 text-(--ds-gray-1000)')}>
+                <Menu.Popup className={cn(geist.surface, 'min-w-52 p-1 text-(--ds-gray-1000)')}>
+                  {provider.trigger === 'auto' && (
+                    <Menu.Group>
+                      <Menu.GroupLabel className={cn(geist.sectionLabel, 'px-2.5 pt-2 pb-1')}>Post</Menu.GroupLabel>
+                      <Menu.RadioGroup
+                        value={notify}
+                        onValueChange={(value: string) => {
+                          const parsed = notifyLevelSchema.safeParse(value);
+                          if (parsed.success && parsed.data !== notify) onNotify(parsed.data);
+                        }}
+                      >
+                        {NOTIFY_LEVELS.map((level) => (
+                          <Menu.RadioItem key={level} value={level} closeOnClick className={cn(menuItem, 'gap-2')}>
+                            <span class="flex-1">{NOTIFY_LABELS[level]}</span>
+                            <CheckMark />
+                          </Menu.RadioItem>
+                        ))}
+                      </Menu.RadioGroup>
+                      <Menu.Separator className={cn(geist.divider, 'my-1 -mx-1')} />
+                    </Menu.Group>
+                  )}
                   <Menu.Item className={menuItem} onClick={onToggle}>
                     Change settings
                   </Menu.Item>

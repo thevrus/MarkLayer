@@ -5,6 +5,7 @@ import {
   type CommentOp,
   commentMetaSchema,
   commentOpSchema,
+  currentBrief,
   type DrawOp,
   drawOpSchema,
   groupReactions,
@@ -13,6 +14,7 @@ import {
   isAnnotationOp,
   isRootAnnotation,
   isSiteWide,
+  MAX_BRIEF_TEXT,
   MAX_STYLE_EDITS,
   MAX_STYLE_VALUE,
   type Mention,
@@ -586,5 +588,21 @@ describe('comment scope', () => {
 
   test('a reply is never site-wide on its own', () => {
     expect(isSiteWide({ ...comment, scope: 'site', parentId: 'op0' })).toBe(false);
+  });
+});
+
+describe('room brief', () => {
+  const brief = (id: string, text: string) => ({ id, tool: 'brief', text, color: '#000', lineWidth: 2, ts: 0 });
+
+  // The Durable Object validates every op against this union, so the cap only holds if it lives here.
+  test('the op union refuses a brief past the cap', () => {
+    expect(drawOpSchema.safeParse(brief('a', 'x'.repeat(MAX_BRIEF_TEXT))).success).toBe(true);
+    expect(drawOpSchema.safeParse(brief('a', 'x'.repeat(MAX_BRIEF_TEXT + 1))).success).toBe(false);
+  });
+
+  test('the newest version wins, and an empty one clears it', () => {
+    const ops = parseOps([brief('a', 'Check the footer'), brief('b', 'Check the header')]);
+    expect(currentBrief(ops)?.text).toBe('Check the header');
+    expect(currentBrief(parseOps([brief('a', 'Check the footer'), brief('b', '  ')]))).toBeNull();
   });
 });

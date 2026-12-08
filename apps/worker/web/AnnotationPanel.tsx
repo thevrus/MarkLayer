@@ -2,6 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { PeekSheet } from '@ext/components/BottomSheet';
 import { MentionText } from '@ext/components/MentionText';
 import { PriorityBadge } from '@ext/components/PriorityPicker';
+import { brief, briefEditing } from '@ext/components/RoomBrief';
 import { SuggestionDiff } from '@ext/components/SelectionEdit';
 import { SiteLabel } from '@ext/components/SiteSwitch';
 import { StatusDot } from '@ext/components/StatusDot';
@@ -380,6 +381,11 @@ function PanelMenu({
               </Menu.Item>
             )}
             <Menu.Separator className={cn(geist.divider, 'my-1 -mx-1')} />
+            {!isReadonly.value && (
+              <Menu.Item className={menuItem} onClick={() => (briefEditing.value = true)}>
+                {brief.value ? 'Edit the brief for reviewers' : 'Write a brief for reviewers'}
+              </Menu.Item>
+            )}
             {!isReadonly.value && (
               <Menu.Item className={menuItem} onClick={() => (introComposerOpen.value = true)}>
                 {intros.value.length ? 'Record a new intro version' : 'Pin an intro video'}
