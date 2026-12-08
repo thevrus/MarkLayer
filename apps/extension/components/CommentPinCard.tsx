@@ -161,7 +161,7 @@ export function CommentPinCard({
         ? [{ label: 'Copy task', icon: 'copy' as const, onClick: () => copyText(inspector.task ?? '', 'Task copied') }]
         : []),
       { label: 'Copy text', icon: 'copy', onClick: () => copyText(op.text, 'Comment copied') },
-      ...(host.capabilities.siteScope && canBeSiteWide(op)
+      ...(host.capabilities.siteScope() && canBeSiteWide(op)
         ? [
             {
               label: siteWide ? 'Show on this page only' : 'Show on every page',

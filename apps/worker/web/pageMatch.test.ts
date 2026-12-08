@@ -75,6 +75,15 @@ describe('siteCommentsFor', () => {
     expect(ids(pages, 2)).toEqual([]);
   });
 
+  it('leaves behind a pin dropped on bare page, since every page has a <body>', () => {
+    const bare = { selector: 'body', tag: 'body', markdown: '' };
+    const pages = [
+      { url: 'https://a.com/', ops: [comment({ id: 'bare', target: bare })] },
+      { url: 'https://a.com/pricing', ops: [] },
+    ];
+    expect(ids(pages, 1)).toEqual([]);
+  });
+
   it('leaves behind what is page-only, unanchored, a reply or already closed', () => {
     const pages = [
       {

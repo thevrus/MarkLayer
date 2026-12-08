@@ -36,8 +36,8 @@ export interface HostCapabilities {
   /** Whether this person may delete annotations and change their status. */
   triage: boolean;
   batch: boolean;
-  /** Whether this host has other pages for a site-wide comment to show on. Only a project does. */
-  siteScope: boolean;
+  /** Whether this host has other pages for a site-wide comment to show on. Only a project does; read in render, so it may be a signal. */
+  siteScope: () => boolean;
   drafts?: (options: DraftStoreOptions) => DraftStore;
   capture?: (crop: { x: number; y: number; width: number; height: number }) => Promise<ImageBitmap>;
   identity?: IdentityStore;
@@ -57,7 +57,7 @@ const DEFAULT_CAPABILITIES: HostCapabilities = {
   contextMenu: true,
   triage: true,
   batch: false,
-  siteScope: false,
+  siteScope: () => false,
 };
 
 /** Set once by `initHost`, before anything renders, and never read as reactive state. */

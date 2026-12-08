@@ -8,11 +8,11 @@ import { presenceFx } from '@ext/lib/presence-fx';
  */
 export const webHost = ({
   share = false,
-  siteScope = false,
+  siteScope = () => false,
   actions,
 }: {
   share?: boolean;
-  siteScope?: boolean;
+  siteScope?: () => boolean;
   actions?: HostActions;
 } = {}) => ({
   origin: location.origin,

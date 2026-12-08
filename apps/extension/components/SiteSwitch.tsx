@@ -8,7 +8,7 @@ import { Tooltip } from './Tooltip';
 
 /** Marks a new comment as being about something every page shares. Hidden where there are no other pages. */
 export function SiteSwitch({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
-  if (!host.capabilities.siteScope) return null;
+  if (!host.capabilities.siteScope()) return null;
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the switch as a button inside the label.
     <label class="inline-flex items-center gap-1.5 h-7 px-1 text-meta text-(--ds-gray-900) select-none">

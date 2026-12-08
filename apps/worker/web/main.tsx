@@ -5,6 +5,7 @@ import { initAnalytics, markReloading } from './analytics';
 import { applyTheme } from './applyTheme';
 import { bootFromUrl } from './boot';
 import { webHost } from './host';
+import { projectId } from './projects';
 import { shareRoom } from './share-room';
 import { noteOpMade } from './support-ui';
 import { isLanding, isStillFrame } from './viewer-state';
@@ -14,7 +15,12 @@ bootFromUrl();
 // After `bootFromUrl`, which is what knows this is a room: the marketing page has none to share.
 const inRoom = !isLanding.peek();
 initHost(
-  webHost({ share: inRoom, siteScope: inRoom, actions: { onShare: () => void shareRoom(), onOpMade: noteOpMade } }),
+  webHost({
+    share: inRoom,
+    // Only a project has other pages for a site-wide comment to follow onto.
+    siteScope: () => inRoom && projectId.value !== null,
+    actions: { onShare: () => void shareRoom(), onOpMade: noteOpMade },
+  }),
 );
 
 // A deploy deletes the last build's chunks, so a tab opened before it fails its next lazy

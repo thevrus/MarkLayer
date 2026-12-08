@@ -184,7 +184,7 @@ function PriorityRow({ op }: { op: AnnotationOp }) {
 
 /** Whether a comment follows its element to the project's other pages. Offered only where it could. */
 function ScopeRow({ op }: { op: AnnotationOp }) {
-  if (!host.capabilities.siteScope || !canBeSiteWide(op)) return null;
+  if (!host.capabilities.siteScope() || !canBeSiteWide(op)) return null;
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the switch as a button inside the label.
     <label class="px-4 py-3 border-b border-(--ds-gray-alpha-400) flex items-center justify-between gap-3">
