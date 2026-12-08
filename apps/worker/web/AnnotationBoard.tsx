@@ -3,6 +3,7 @@ import { Avatar } from '@ext/components/Avatar';
 import { CheckMark } from '@ext/components/CommentTriage';
 import { MentionText } from '@ext/components/MentionText';
 import { PriorityBadge } from '@ext/components/PriorityPicker';
+import { SiteLabel } from '@ext/components/SiteSwitch';
 import { StatusDot } from '@ext/components/StatusDot';
 import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
@@ -20,6 +21,7 @@ import {
   commentStatusSchema,
   type DeviceMode,
   deviceModeSchema,
+  isSiteWide,
 } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { signal } from '@preact/signals';
@@ -302,6 +304,7 @@ function Card({
     op.tool === 'selection' && op.suggestion && `Replace "${op.text}" with "${op.suggestion}"`,
     STATUS_LABELS[card.status],
     op.priority && `${op.priority} priority`,
+    isSiteWide(op) && 'Site-wide',
     op.assignee && `Assigned to ${op.assignee}`,
     card.replies > 0 && `${card.replies} repl${card.replies === 1 ? 'y' : 'ies'}`,
     op.tool === 'comment' && op.voice && 'Voice note',
@@ -394,6 +397,7 @@ function Card({
 
         <div aria-hidden="true" class="mt-2.5 flex h-4 items-center gap-3 text-meta text-(--ds-gray-900)">
           <span class="shrink-0">{card.label}</span>
+          {isSiteWide(op) && <SiteLabel class="shrink-0" />}
           {op.priority && <PriorityBadge priority={op.priority} class="shrink-0" />}
           {card.replies > 0 && (
             <span class="flex shrink-0 items-center gap-1 tabular-nums">

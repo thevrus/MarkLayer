@@ -58,6 +58,7 @@ import { WebMultiInspectLayer } from './WebMultiInspectLayer';
 import { placeInFrame, WebRedactLayer, WebRedactShape } from './WebRedactLayer';
 import { WebSelectionHighlight } from './WebSelectionHighlight';
 import { WebSelectionPopover } from './WebSelectionPopover';
+import { WebSitePins } from './WebSitePin';
 
 /**
  * The page scrolls inside the iframe, but a live tool overlay sits on top of it in
@@ -404,6 +405,7 @@ function PageSurface() {
         {deviceComments.value.map((c) => (
           <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} frameDoc={frameDoc} frame={frameRef.current} />
         ))}
+        <WebSitePins scrollY={iframeScrollY.value} frameDoc={frameDoc} />
       </div>
 
       <AnchoredOps frameDoc={frameDoc} />

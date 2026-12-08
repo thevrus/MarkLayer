@@ -7,12 +7,12 @@ import type { DrawOp } from '@ext/lib/types';
 import { DEFAULT_WIDTH, uploadPath } from '@marklayer/brand/links';
 import { postBody, postJson } from '@marklayer/types/http';
 import { transcribeResponseSchema } from '@marklayer/types/uploads';
-import { batch, signal } from '@preact/signals';
+import { batch, computed, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
 import { CLAUDE_APP_ADVICE, isClaudeAppUrl } from '../shared/claude-app';
 import { unwrapSafeLink } from '../shared/safe-link';
 import { capture } from './analytics';
-import { findPageIndex, normalizePageUrl } from './pageMatch';
+import { findPageIndex, normalizePageUrl, siteCommentsFor } from './pageMatch';
 import { iframeScrollY } from './viewer-state';
 
 export type UploadKind = 'pdf' | 'image' | 'html';
@@ -35,6 +35,14 @@ export const projectPages = signal<ProjectPage[]>([]);
 export const currentPageIdx = signal(0);
 /** True while the project is loading or a page is being added. */
 export const projectLoading = signal(false);
+
+/**
+ * Site-wide comments from the project's other pages. Read from each page's cached ops, so one a
+ * peer leaves elsewhere while this page is open arrives with the next load, not live.
+ */
+export const siteComments = computed(() =>
+  projectId.value ? siteCommentsFor({ pages: projectPages.value, current: currentPageIdx.value }) : [],
+);
 
 /** Single-page share state — set when on `/s/:id`. */
 export const annotationId = signal('');

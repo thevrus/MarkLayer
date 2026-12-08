@@ -1,3 +1,4 @@
+import { isSiteWide } from '@marklayer/types/ops';
 import { getCommentStatus, STATUS_LABELS } from './status-ui';
 import type { CommentOp, DrawOp, SelectionOp, TextOp } from './types';
 
@@ -74,7 +75,7 @@ function renderSection({
     for (const c of roots) {
       const status = getCommentStatus(c);
       const author = c.author || 'Anonymous';
-      out.push(`${sub} #${c.num} — ${author} _(${STATUS_LABELS[status]})_`);
+      out.push(`${sub} #${c.num} — ${author} _(${STATUS_LABELS[status]}${isSiteWide(c) ? ', site-wide' : ''})_`);
       if (c.meta) {
         const metaParts = [
           c.meta.browser,

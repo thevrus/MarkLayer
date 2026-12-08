@@ -1,7 +1,7 @@
 import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
-import { isClosed, type Point } from '@marklayer/types/ops';
+import { canBeSiteWide, isClosed, isSiteWide, type Point } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
-import { Check, CheckCheck, HelpCircle, Loader2 } from 'lucide-preact';
+import { Check, CheckCheck, Globe, HelpCircle, Loader2 } from 'lucide-preact';
 import type { CSSProperties } from 'preact';
 import { AgentMark } from '../lib/agents';
 import { CardHold, useHoldLatch } from '../lib/card-hold';
@@ -9,7 +9,8 @@ import { flashRing } from '../lib/checkFix';
 import { openContextMenu } from '../lib/context-menu';
 import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
-import { deleteOp, getReplies, setOpStatus } from '../lib/ops';
+import { host } from '../lib/host-config';
+import { deleteOp, getReplies, setOpScope, setOpStatus } from '../lib/ops';
 import { canMovePin, usePinDrag } from '../lib/pin-drag';
 import { type ParsedInspectorComment, parseInspectorComment } from '../lib/selector';
 import { canTriage } from '../lib/session-rights';
@@ -82,6 +83,19 @@ function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComme
   );
 }
 
+/** The corner badge of a site-wide pin, opposite the status badge and under the priority one. */
+export function SiteMark() {
+  return (
+    <div
+      role="img"
+      aria-label="Site-wide"
+      class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-(--ds-background-100) text-(--ds-gray-1000) grid place-items-center [box-shadow:0_0_0_1.5px_var(--ds-background-100)]"
+    >
+      <Globe size={10} strokeWidth={2.25} aria-hidden="true" />
+    </div>
+  );
+}
+
 /**
  * A comment on the page: the pin and its hover card. Hosts own where it sits and how
  * it reaches files; everything a person sees or does here is the same on both.
@@ -128,6 +142,7 @@ export function CommentPinCard({
   const triage = canTriage();
   const drag = usePinDrag({ scale: move?.scale ?? 1, onDrop: move && canMovePin(op) ? move.drop : undefined });
   const offset = drag.offset.value;
+  const siteWide = isSiteWide(op);
 
   const onContextMenu = (e: MouseEvent) =>
     openContextMenu(e, [
@@ -146,6 +161,16 @@ export function CommentPinCard({
         ? [{ label: 'Copy task', icon: 'copy' as const, onClick: () => copyText(inspector.task ?? '', 'Task copied') }]
         : []),
       { label: 'Copy text', icon: 'copy', onClick: () => copyText(op.text, 'Comment copied') },
+      ...(host.capabilities.siteScope && canBeSiteWide(op)
+        ? [
+            {
+              label: siteWide ? 'Show on this page only' : 'Show on every page',
+              icon: 'globe' as const,
+              triage: true,
+              onClick: () => setOpScope({ opId: op.id, scope: siteWide ? 'page' : 'site' }),
+            },
+          ]
+        : []),
       { label: 'Delete', icon: 'clear', danger: true, triage: true, onClick: () => deleteOp(op.id) },
     ]);
 
@@ -208,6 +233,7 @@ export function CommentPinCard({
               </div>
             )}
             {op.priority && <PriorityPin priority={op.priority} />}
+            {siteWide && <SiteMark />}
           </div>
 
           {/* Hover card. The pin-to-card gap is padding on this wrapper, not a

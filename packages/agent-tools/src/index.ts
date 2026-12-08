@@ -82,6 +82,8 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       text: op.text,
       position: { x: op.x, y: op.y },
       url: op.meta?.url ?? null,
+      // `site`: about an element every page shares, so `url` is only where it was noticed.
+      scope: op.scope ?? 'page',
       // Console output the page had when this was written; often the bug itself.
       pageErrors: op.meta?.errors ?? [],
       target: op.target ?? null,

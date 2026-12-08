@@ -3,6 +3,7 @@ import { PeekSheet } from '@ext/components/BottomSheet';
 import { MentionText } from '@ext/components/MentionText';
 import { PriorityBadge } from '@ext/components/PriorityPicker';
 import { SuggestionDiff } from '@ext/components/SelectionEdit';
+import { SiteLabel } from '@ext/components/SiteSwitch';
 import { StatusDot } from '@ext/components/StatusDot';
 import { buildMarkdownExport, defaultExportFilename, downloadMarkdown } from '@ext/lib/export-text';
 import { geist } from '@ext/lib/geist';
@@ -22,7 +23,7 @@ import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
 import type { CommentOp, CommentStatus, DeviceMode, DrawOp } from '@ext/lib/types';
 import { isUploadPath } from '@marklayer/brand/links';
-import { isClosed } from '@marklayer/types/ops';
+import { isClosed, isSiteWide } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { signal } from '@preact/signals';
 import {
@@ -202,6 +203,7 @@ function CommentRow({ op, onOpen }: { op: CommentOp; onOpen: () => void }) {
           </div>
           <span class="text-meta text-(--ds-gray-1000) font-semibold flex-1 truncate">{op.author || 'Anonymous'}</span>
           <span class={rowMeta}>
+            {isSiteWide(op) && <SiteLabel />}
             {op.priority && <PriorityBadge priority={op.priority} />}
             <DeviceBadge device={op.device} />
             {/* Open is the resting state; only a change from it is news. */}

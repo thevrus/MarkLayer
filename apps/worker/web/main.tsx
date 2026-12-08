@@ -12,7 +12,10 @@ import './style.css';
 
 bootFromUrl();
 // After `bootFromUrl`, which is what knows this is a room: the marketing page has none to share.
-initHost(webHost({ share: !isLanding.peek(), actions: { onShare: () => void shareRoom(), onOpMade: noteOpMade } }));
+const inRoom = !isLanding.peek();
+initHost(
+  webHost({ share: inRoom, siteScope: inRoom, actions: { onShare: () => void shareRoom(), onOpMade: noteOpMade } }),
+);
 
 // A deploy deletes the last build's chunks, so a tab opened before it fails its next lazy
 // import. Reload into the new build, at most once a minute so a chunk that is genuinely
