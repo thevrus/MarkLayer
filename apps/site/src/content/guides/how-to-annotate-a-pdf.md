@@ -7,7 +7,7 @@ nav: "Annotate a PDF"
 intro: "You can write on a PDF for free right now, with software already installed, and no account. Preview does it on a Mac. Edge does it on Windows. Acrobat Reader does it on both. Where all three fall over is the second person: each one saves your marks into a file, and a file cannot hold a reply. Here is each route, and what to use when the review is a conversation rather than a note to yourself."
 bottomLine: "Annotating a PDF alone is a solved problem and has been for years. Use Preview's Markup on a Mac, the PDF reader in Microsoft Edge on Windows, or the free Adobe Acrobat Reader on either. None costs anything, none needs a login, and all three write the marks into the file. Annotating a PDF with other people is the part that is still broken, because emailing a marked-up file produces two forks and no thread. For that, open the PDF behind a link with an annotation layer over it and send the link, so every comment and its answer stay pinned to the page they are about."
 published: 2026-09-17
-modified: 2026-10-21
+modified: 2026-12-08
 faq:
   - q: "How do I annotate a PDF for free without an account?"
     a: "Use the reader you already have. On a Mac, open the PDF in Preview and click the Markup button for pen, shapes, text, highlighting and notes. On Windows, Microsoft Edge is the default PDF reader and its toolbar has highlight, freehand draw and text notes. On either platform, Adobe Acrobat Reader is free and its comment tools cost nothing; only editing the PDF's own text is paid. None of the three asks you to sign in."
@@ -70,7 +70,7 @@ One copy of the review exists and everybody is looking at it, because the annota
 
 Worth knowing before you pick it, because it decides whether this is the right tool:
 
-No annotated file comes out. The marks are a layer over the PDF, not edits to it, so there is nothing to download and attach.
+The marks are a layer over the PDF, not edits to it. When you need a file to attach, "Download annotated file" in the annotations menu returns the PDF with every mark drawn on it, at its original resolution.
 
 Three tools switch off. The element inspector, the measure tool and multi-select all read a page's HTML, and a PDF has none, so pointing at one would return the whole page rather than a heading or a button. They are hidden rather than left there to disappoint you.
 
@@ -78,7 +78,7 @@ A scanned PDF takes no text highlights, for the reason above. Everything else st
 
 Uploads cap at 25MB, and an uploaded file is deleted 90 days after the link was last opened.
 
-Annotating needs a pointer, so it is desktop only. Reading a link someone sent you works anywhere.
+Drawing works with a mouse, a trackpad, or a finger or Apple Pencil on an iPad. On a phone the viewer offers two tools, Move and Comment, which is enough to read a link someone sent you and reply.
 
 ## The same path handles images
 

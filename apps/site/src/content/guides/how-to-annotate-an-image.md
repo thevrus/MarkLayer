@@ -7,7 +7,7 @@ nav: "Annotate an image"
 intro: "An arrow on a screenshot is the fastest feedback there is, and every operating system draws one for free. What none of them carry is the reply. The annotated PNG lands in a chat, someone answers three messages later, and by the second round nobody can tell which version of the image the comment belongs to. Here are the free ways to mark up an image, and what to do when the image needs a thread attached to it."
 bottomLine: "For one arrow on a screenshot, use what took the screenshot: Snipping Tool on Windows, Markup on a Mac or an iPhone. Free, no account, and the marks save into the file. For an image several people have to discuss, a mockup, a chart, a bug screenshot, a proof, the file is the wrong container, because a PNG cannot hold a reply. Upload the image behind a link with an annotation layer instead, so every comment and its answer stay pinned to the pixel they are about."
 published: 2026-09-17
-modified: 2026-10-21
+modified: 2026-12-08
 faq:
   - q: "How do I annotate a screenshot for free?"
     a: "With the tool that took it. On Windows, Snipping Tool opens the capture straight into a pen, highlighter, shapes and a text tool. On a Mac, click the screenshot thumbnail before it fades, or open the file in Preview and use the Markup toolbar. On an iPhone or iPad, tap the screenshot preview and Markup opens on it. All three are free and none asks for an account."
@@ -64,7 +64,7 @@ Each mark records where it sat on the image rather than where it sat on your scr
 
 ## The honest limits
 
-No annotated image comes out, because the marks live in the link and not in the file.
+The marks live in the link, not in the file. "Download annotated file" in the annotations menu returns the image with every mark drawn on it, at its original resolution.
 
 No text highlights on an image, since there is no text layer to bind one to. A PDF with real text behaves differently, which is covered in [how to annotate a PDF](/guides/how-to-annotate-a-pdf).
 
@@ -72,4 +72,4 @@ The element inspector, measure and multi-select are hidden, because they read a 
 
 Uploads cap at 25MB, and the file is deleted 90 days after the last time the link was opened.
 
-Annotating is desktop only. Opening a shared link to read works anywhere.
+Drawing works with a mouse, a trackpad, or a finger or Apple Pencil on an iPad. On a phone the viewer offers Move and Comment, enough to read a shared link and reply.

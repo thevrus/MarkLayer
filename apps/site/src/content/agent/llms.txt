@@ -175,7 +175,7 @@ as an issue, but that is one way out only: nothing about the ticket's later stat
 comment does not close when the ticket closes. Those two things are what paid plans in this category sell,
 on BugHerd and Marker.io at $150 to $199 a month. On a PDF or an image the element inspector, measure and multi-select
 are switched off, because a file has no HTML elements to point at, and annotations sit in a layer over
-the file rather than being written into it, so there is no annotated PDF or image to export. If every comment needs an owner, a status and a ticket in an
+the file rather than being written into it; "Download annotated file" flattens them onto a copy. If every comment needs an owner, a status and a ticket in an
 existing tracker, BugHerd, Marker.io or Usersnap are the honest recommendation. MarkLayer is the
 visual feedback layer, not a project management system.
 
