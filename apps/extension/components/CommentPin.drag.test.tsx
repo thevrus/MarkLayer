@@ -16,7 +16,7 @@ mock.module(fromBaseUi('react/jsx-runtime'), () => jsxRuntime);
 const { CommentPin } = await import('./CommentPin');
 
 // happy-dom has no hit-testing; an empty stack is a drop on bare page, which binds to the body.
-document.elementsFromPoint = () => [];
+Object.defineProperty(document, 'elementsFromPoint', { value: () => [], configurable: true, writable: true });
 
 /** happy-dom's KeyboardEvent lacks `getModifierState`, which tinykeys calls. */
 function pressEscape() {
