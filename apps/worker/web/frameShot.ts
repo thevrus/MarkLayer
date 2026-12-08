@@ -24,9 +24,31 @@ export async function shootFrame({
     width: root.clientWidth,
     height: crop.height,
     scale,
-    backgroundColor: '#ffffff',
+    backgroundColor: pageBackdrop(root.ownerDocument),
     style: { transform: `translateY(${-crop.y}px)` },
     timeout: 5000,
   });
   return createImageBitmap(canvas, crop.x * scale, 0, crop.width * scale, crop.height * scale);
+}
+
+const isTransparent = (color: string): boolean => color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
+
+/**
+ * What the page is painted on. modern-screenshot sets `backgroundColor` on the cloned root
+ * with `!important`, so a fixed white erased a dark page's own background and left its
+ * light text invisible.
+ */
+export function pageBackdrop(doc: Document): string {
+  const view = doc.defaultView;
+  if (!view) return '#ffffff';
+  for (const el of [doc.documentElement, doc.body]) {
+    const color = el ? view.getComputedStyle(el).backgroundColor : '';
+    if (color && !isTransparent(color)) return color;
+  }
+  // Nothing painted: the canvas shows through, dark when the page opts into a dark scheme and the viewer is in one.
+  const scheme = `${view.getComputedStyle(doc.documentElement).colorScheme} ${
+    doc.querySelector('meta[name="color-scheme"]')?.getAttribute('content') ?? ''
+  }`;
+  const dark = scheme.includes('dark') && view.matchMedia('(prefers-color-scheme: dark)').matches;
+  return dark ? '#121212' : '#ffffff';
 }
