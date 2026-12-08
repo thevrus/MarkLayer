@@ -6,9 +6,10 @@ import { portalContainer } from '@ext/lib/portal';
 import { CHROME_STORE_URL, supportCheckoutUrl } from '@marklayer/brand';
 import { cn } from '@marklayer/ui/cn';
 import { CircleCheck, X } from 'lucide-preact';
+import { useRef } from 'preact/hooks';
 import { capture } from './analytics';
 import { isLastAsk, MONTHLY_COST_USD, NOTES_BEFORE_ASKING, noteSupportSignal, readSupportRecord } from './support';
-import { isUnprompted, showSupportDialog } from './ui-state';
+import { isUnprompted, type SupportTrigger, showSupportDialog } from './ui-state';
 
 /**
  * Web-app only, deliberately. In the extension this renders inside a content
@@ -35,6 +36,11 @@ export function SupportDialog() {
   // Read as it opens, before this showing's answer lands in it.
   const record = trigger === null ? null : readSupportRecord();
   const notes = record && record.notes >= NOTES_BEFORE_ASKING ? record.notes : 0;
+  // Latched, so a closing card keeps its place for the frames it stays mounted after `trigger` clears.
+  const shown = useRef<SupportTrigger | null>(null);
+  if (trigger !== null) shown.current = trigger;
+  // Asked for, it is a dialog. Offered unasked, it waits in a corner, takes no focus, and any click away answers it.
+  const offered = isUnprompted(shown.current);
 
   // Any close is an answer, even on a card they opened themselves: they have seen
   // it, and the bar and settings entries keep the door open.
@@ -43,10 +49,17 @@ export function SupportDialog() {
     noteSupportSignal(choice === 'never' ? 'optedOut' : 'answered');
     capture('support_card_dismissed', { trigger, answer: choice });
   };
+  // Helping ends the ask, so the card goes with it instead of waiting to be dismissed on their return.
+  const helped = (event: 'support_checkout_opened' | 'support_review_clicked') => {
+    showSupportDialog.value = null;
+    noteSupportSignal('supported');
+    capture(event, { trigger });
+  };
 
   return (
     <Dialog.Root
       open={trigger !== null}
+      modal={!offered}
       onOpenChange={(open: boolean) => {
         if (!open) answer('later');
       }}
@@ -59,12 +72,18 @@ export function SupportDialog() {
             there is no step above the panels to take: this matches them and wins
             on paint order instead, which is sound because the dialog portals to
             document.body and so is always the later element. */}
-        <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/50 animate-[fadeInDown_0.15s_ease-out]" />
+        {!offered && (
+          <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/50 animate-[fadeInDown_0.15s_ease-out]" />
+        )}
         <Dialog.Popup
+          initialFocus={!offered}
           className={cn(
             geist.surface,
             glass.font,
-            'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-2147483647',
+            // The corner sits above the bottom toolbar row, which would otherwise overlap it below ~1300px.
+            offered
+              ? 'fixed bottom-20 left-5 z-2147483647'
+              : 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-2147483647',
             // No padding on the shell: the image runs to its edges and takes the
             // shell's own 12px radius from `overflow-hidden`. The copy carries
             // its own gutter instead.
@@ -125,12 +144,8 @@ export function SupportDialog() {
               // that it collects nothing.
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                noteSupportSignal('supported');
-                // Where the funnel ends client-side: whether they actually paid
-                // is only knowable from Polar's webhook, server-side.
-                capture('support_checkout_opened', { trigger });
-              }}
+              // Where the funnel ends client-side: whether they paid is only Polar's to know.
+              onClick={() => helped('support_checkout_opened')}
               // The shared primary, not a second copy of it: same inverted fill,
               // same focus ring, one place to change.
               class={cn(submitBtn, 'mt-5 h-10 w-full rounded-lg text-ui-lg no-underline')}
@@ -146,11 +161,8 @@ export function SupportDialog() {
                 href={CHROME_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => {
-                  // The card says a review helps just as much, so it ends the ask just as a payment does.
-                  noteSupportSignal('supported');
-                  capture('support_review_clicked', { trigger });
-                }}
+                // The card says a review helps just as much, so it ends the ask just as a payment does.
+                onClick={() => helped('support_review_clicked')}
                 class="text-(--ds-gray-1000) underline underline-offset-2 decoration-(--ds-gray-alpha-400) hover:decoration-(--ds-gray-1000)"
               >
                 Web Store review
@@ -159,7 +171,7 @@ export function SupportDialog() {
             </p>
 
             {/* A promise `shouldOfferSupport` keeps, and what makes this three asks rather than a campaign. */}
-            {isUnprompted(trigger) && record ? (
+            {offered && record ? (
               <p class="mt-2 mb-0 text-meta leading-snug text-(--ds-gray-900)">
                 {!isLastAsk(record) ? (
                   <>

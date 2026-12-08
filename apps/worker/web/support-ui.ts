@@ -20,8 +20,6 @@ import { isReadonly, isStillFrame } from './viewer-state';
 
 /** Quiet time after the last thing an agent settles, so the card follows a batch instead of interrupting it. */
 const AGENT_QUIET_MS = 4000;
-/** Quiet time after the last note, so the card lands between notes rather than on one. */
-const NOTE_QUIET_MS = 10_000;
 
 /** Open the card and count it. The only place `support_card_shown` is emitted. */
 export function openSupportCard(trigger: SupportTrigger): void {
@@ -37,7 +35,7 @@ export function openSupportCard(trigger: SupportTrigger): void {
  * as you like: the record decides, and an answer moves it past each ask.
  */
 export function maybeOfferSupport(trigger: UnpromptedTrigger = 'auto'): void {
-  // The landing page's demo is a playground, and a modal in its hero the worst place to ask.
+  // The landing page's demo is a playground, and a card in its hero the worst place to ask.
   if (isStillFrame.value) return;
   // The answer is only written on dismissal, so a second call while the card is
   // up would pass the record and count the same showing twice.
@@ -85,37 +83,17 @@ let noteWatcher: ((op: DrawOp) => void) | null = null;
 export const noteOpMade = (op: DrawOp) => noteWatcher?.(op);
 
 /**
- * Count this person's notes, and offer the card at the first real pause once
- * they qualify. Returns its disposer, which also drops an offer still waiting.
+ * Count this person's notes, which the card shows back and later asks wait on. Counting
+ * never opens the card: offered mid-review it interrupted 265 times for 4 clicks.
  */
 export function watchNotes(): () => void {
-  let timer: number | undefined;
   // Pen strokes and labels are marks, not notes; a reply is a note.
   noteWatcher = (op) => {
-    if (!isAnnotationOp(op)) return;
-    noteSupportSignal('noted');
-    window.clearTimeout(timer);
-    // Still typing is not a pause. The next note re-arms this, so a skipped offer is only postponed.
-    timer = window.setTimeout(() => {
-      if (!isTyping()) maybeOfferSupport('notes');
-    }, NOTE_QUIET_MS);
+    if (isAnnotationOp(op)) noteSupportSignal('noted');
   };
   return () => {
     noteWatcher = null;
-    window.clearTimeout(timer);
   };
-}
-
-function isTyping(): boolean {
-  let el = document.activeElement;
-  // Focus inside the framed page reads as the <iframe> itself. The proxy serves
-  // it same-origin, so look inside it.
-  while (el instanceof HTMLIFrameElement) el = el.contentDocument?.activeElement ?? null;
-  if (!el) return false;
-  // Not `instanceof HTMLElement`: an element from the frame belongs to the frame's realm.
-  return (
-    el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || ('isContentEditable' in el && el.isContentEditable === true)
-  );
 }
 
 /**

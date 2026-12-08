@@ -6,6 +6,7 @@
   "type": "module",
   "license": "MIT",
   "homepage": "https://marklayer.app",
+  "funding": "https://marklayer.app/support",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/thevrus/MarkLayer.git",

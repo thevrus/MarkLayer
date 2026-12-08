@@ -37,9 +37,8 @@ const DAYS_BEFORE_ASKING = 1;
  */
 const SHARES_BEFORE_ASKING = 1;
 /**
- * Annotations that qualify somebody who never shares — about 80% of authors,
- * whom the share bar can never reach. Was 20 across two days; at 10 the card lands
- * after the first real review, and the quiet timer still keeps it off a note.
+ * Annotations that qualify somebody for an agent-work ask without a share, and the
+ * count the card starts quoting back. Notes alone no longer open the card.
  */
 export const NOTES_BEFORE_ASKING = 10;
 /** Answers that end the unprompted ask for good: the first, and two more a fortnight apart. */
@@ -120,9 +119,9 @@ export function parseSupportRecord(raw: string | null): SupportRecord {
  *
  * The first ask has three independent qualifications, any one enough: they wired
  * up MCP (a developer using this at work), sent someone a share link (using it
- * with other people), or left a first real batch of notes (using it alone). All
- * require a day of authoring, so a read-only visitor looking at someone else's
- * page is never asked.
+ * with other people), or left a first real batch of notes. Notes only qualify: the
+ * card opens after a share or an agent's work, never on a note. All require a day
+ * of authoring, so a read-only visitor looking at someone else's page is never asked.
  *
  * The second and third asks are for whoever is still at it: a fortnight after the
  * last answer, and with real use since.
