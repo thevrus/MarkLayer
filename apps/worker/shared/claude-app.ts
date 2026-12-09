@@ -1,5 +1,6 @@
-// Every claude.ai page is a login-bound app shell: proxied, it renders Claude's own 404, never the artifact.
-const CLAUDE_APP_HOSTS = ['claude.ai', 'claude.site'];
+// The artifact API sits behind a bot challenge, so proxied claude.ai renders its own 404;
+// claudeusercontent.com is the blank frame the shell posts the artifact into.
+const CLAUDE_APP_HOSTS = ['claude.ai', 'claude.site', 'claudeusercontent.com'];
 
 export function isClaudeAppUrl(url: string | URL): boolean {
   try {
