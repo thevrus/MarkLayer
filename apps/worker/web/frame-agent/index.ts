@@ -1,5 +1,12 @@
 import { freezeDom, thawDom } from '@ext/lib/freeze-dom';
-import { findPageScroller, notePageScroller, scrollOffset, scrollPageBy, scrollPageTo } from '@ext/lib/scroller';
+import {
+  findPageScroller,
+  notePageScroller,
+  scrollOffset,
+  scrollPageBy,
+  scrollPageTo,
+  watchFrameScrolls,
+} from '@ext/lib/scroller';
 import { AGENT_COMMAND, FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AgentCommand, FrameMessage } from '../../shared/frame-protocol';
 import { anchorKeeper, resolveJob } from './anchors';
@@ -78,6 +85,13 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
     },
     { capture: true, passive: true },
   );
+  watchFrameScrolls({
+    doc,
+    onScroll: () => {
+      sendScroll();
+      replace();
+    },
+  });
 
   const sendPointer = (kind: 'move' | 'down' | 'wheel', e: MouseEvent) =>
     post({

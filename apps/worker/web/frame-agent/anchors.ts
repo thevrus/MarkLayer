@@ -1,6 +1,6 @@
 import { applyAnchorDelta } from '@ext/lib/anchor';
 import { bumpAnchorGeneration } from '@ext/lib/anchor-generation';
-import { scrollOffset } from '@ext/lib/scroller';
+import { frameScroller, scrollOffset } from '@ext/lib/scroller';
 import { captureTarget, pickElementAtPoint } from '@ext/lib/selector';
 import { FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AnchorJob, AnchorResult, FrameMessage, FrameViewport } from '../../shared/frame-protocol';
@@ -8,7 +8,8 @@ import { capturePageAnchorIn, isPagedDocument, resolvePageAnchor } from '../docA
 
 /** A page anchor first, since it names its page; otherwise the element, falling back to the stored point. */
 export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): AnchorResult {
-  const { id, target, pdf, docX, docY } = job;
+  const { id, pdf, docX, docY } = job;
+  const target = anchoredOutsideFrame({ doc, target: job.target }) ? undefined : job.target;
   const page = pdf ? resolvePageAnchor({ doc, anchor: pdf }) : undefined;
   if (page) {
     return { id, x: page.x, y: page.y, dx: page.x - docX, dy: page.y - docY, scaleX: 1, scaleY: 1, strategy: 'page' };
@@ -19,6 +20,20 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
     { doc, win: doc.defaultView ?? undefined },
   );
   return { id, x, y, dx, dy, scaleX, scaleY, strategy };
+}
+
+/**
+ * Whether the target sits on or around the iframe the page scrolls in: that element never moves, so
+ * anchoring to it would pin the mark to the screen while the content scrolls under it.
+ */
+function anchoredOutsideFrame({ doc, target }: { doc: Document; target: AnchorJob['target'] }): boolean {
+  const frame = frameScroller(doc);
+  if (!frame || !target?.selector) return false;
+  try {
+    return !!doc.querySelector(target.selector)?.contains(frame);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -72,7 +87,11 @@ export function anchorKeeper({
     const at = anchor ?? { x, y };
     if (isPagedDocument(doc)) return { pdf: capturePageAnchorIn({ doc, ...at }) };
     const o = scrollOffset(window);
-    const el = pickElementAtPoint(x - o.x, y - o.y, doc) ?? (orBody ? doc.body : null);
+    const frame = frameScroller(doc);
+    const picked = pickElementAtPoint(x - o.x, y - o.y, doc);
+    // Over the frame the page scrolls in, the stored point is the only anchor that scrolls with it.
+    if (frame && (!picked || picked.contains(frame))) return { target: undefined };
+    const el = picked ?? (orBody ? doc.body : null);
     return { target: el ? captureTarget({ el, anchor: at }) : undefined };
   };
 

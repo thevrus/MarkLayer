@@ -20,8 +20,18 @@
  */
 const SCROLLERS = new WeakMap<Document, Element>();
 
+/** A same-origin iframe's window; null for anything else, a cross-origin frame included. */
+function frameWindow(el: Element): Window | null {
+  const Frame = el.ownerDocument.defaultView?.HTMLIFrameElement;
+  if (!Frame || !(el instanceof Frame) || !el.contentDocument) return null;
+  return el.contentWindow;
+}
+
 /** Covers most of the viewport and actually has somewhere to scroll to. */
 function isPageScroller(el: Element, win: Window): boolean {
+  // A page that renders itself in a full-size iframe (a design export's device switcher) scrolls in there.
+  const inner = frameWindow(el);
+  if (inner) return el.clientHeight >= win.innerHeight * 0.6 && documentScrolls(inner.document, inner);
   if (el.scrollHeight <= el.clientHeight + 1) return false;
   if (el.clientHeight < win.innerHeight * 0.6) return false;
   const { overflowY } = win.getComputedStyle(el);
@@ -43,7 +53,7 @@ export function findPageScroller(doc: Document): Element | null {
   SCROLLERS.delete(doc);
   if (documentScrolls(doc, win)) return null;
   let best: Element | null = null;
-  for (const el of doc.querySelectorAll('div, main, section, article')) {
+  for (const el of doc.querySelectorAll('div, main, section, article, iframe')) {
     if (!isPageScroller(el, win)) continue;
     if (!best || el.clientHeight > best.clientHeight) best = el;
   }
@@ -69,10 +79,41 @@ export function notePageScroller(doc: Document, target: EventTarget | null): voi
 /** The page's scroll offset: the document's own plus its scroller's, if any. */
 export function scrollOffset(win: Window): { x: number; y: number } {
   const el = SCROLLERS.get(win.document);
+  const inner = el && frameWindow(el);
   return {
-    x: (win.scrollX || 0) + (el?.scrollLeft ?? 0),
-    y: (win.scrollY || 0) + (el?.scrollTop ?? 0),
+    x: (win.scrollX || 0) + (inner ? inner.scrollX : (el?.scrollLeft ?? 0)),
+    y: (win.scrollY || 0) + (inner ? inner.scrollY : (el?.scrollTop ?? 0)),
   };
+}
+
+/** The page's scroller when it is an iframe: nothing outside that frame moves when the page scrolls. */
+export function frameScroller(doc: Document): Element | null {
+  const el = SCROLLERS.get(doc);
+  return el && frameWindow(el) ? el : null;
+}
+
+/**
+ * A scroll inside an iframe never reaches this window, so each same-origin frame gets its own
+ * listener, re-attached on load because a new document (a `srcdoc` swap) brings a new window.
+ */
+export function watchFrameScrolls({ doc, onScroll }: { doc: Document; onScroll: () => void }): void {
+  const watched = new WeakSet<Document>();
+  const attach = (el: Element) => {
+    const inner = frameWindow(el);
+    if (!inner || watched.has(inner.document)) return;
+    watched.add(inner.document);
+    inner.addEventListener(
+      'scroll',
+      () => {
+        notePageScroller(doc, el);
+        onScroll();
+      },
+      { passive: true },
+    );
+  };
+  for (const el of doc.querySelectorAll('iframe')) attach(el);
+  // An iframe's `load` does not bubble, but the capture phase sees it.
+  doc.addEventListener('load', (e) => e.target instanceof Element && attach(e.target), { capture: true });
 }
 
 /** A viewport point in document coordinates. */
@@ -103,12 +144,16 @@ export function trackPageScroller(): void {
 
 export function scrollPageBy(win: Window, dx: number, dy: number): void {
   const el = SCROLLERS.get(win.document);
-  if (el) el.scrollBy(dx, dy);
+  const inner = el && frameWindow(el);
+  if (inner) inner.scrollBy(dx, dy);
+  else if (el) el.scrollBy(dx, dy);
   else win.scrollBy(dx, dy);
 }
 
 export function scrollPageTo(win: Window, options: ScrollToOptions): void {
   const el = SCROLLERS.get(win.document);
-  if (el) el.scrollTo(options);
+  const inner = el && frameWindow(el);
+  if (inner) inner.scrollTo(options);
+  else if (el) el.scrollTo(options);
   else win.scrollTo(options);
 }
