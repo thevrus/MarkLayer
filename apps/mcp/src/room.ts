@@ -1,4 +1,4 @@
-import type { PageReading, RoomTransport } from '@marklayer/agent-tools';
+import type { PageReading, RoomTransport, WatchEvent } from '@marklayer/agent-tools';
 import { pageReadingSchema, RoomCore } from '@marklayer/agent-tools';
 import { agentPresence } from '@marklayer/types/agents';
 import type { ClientMsg, ServerMsg } from '@marklayer/types/wire';
@@ -47,6 +47,8 @@ class SocketTransport implements RoomTransport {
   private readonly roomId: string;
   private readonly apiBase: string;
   private readonly password: string | null;
+  private readonly onClose: ((reason: string) => void) | undefined;
+  private closing = false;
 
   constructor({
     apiBase,
@@ -54,13 +56,16 @@ class SocketTransport implements RoomTransport {
     agentId,
     session,
     password,
+    onClose,
   }: {
     apiBase: string;
     roomId: string;
     agentId: string;
     session: string;
     password: string | null;
+    onClose?: (reason: string) => void;
   }) {
+    this.onClose = onClose;
     this.apiBase = apiBase;
     this.roomId = roomId;
     this.password = password;
@@ -151,6 +156,7 @@ class SocketTransport implements RoomTransport {
   }
 
   close(): void {
+    this.closing = true;
     this.die('client disconnected');
     this.ws.close();
   }
@@ -169,6 +175,8 @@ class SocketTransport implements RoomTransport {
 
   /** Latches the first reason, so a tool error says what happened rather than what followed from it. */
   private die(reason: string): void {
+    // A failed join already rejects `connectRoom`; only a room that was up can go quiet unseen.
+    if (this.closedReason === null && !this.closing && !this.failJoin) this.onClose?.(reason);
     this.closedReason ??= reason;
     const err = this.roomError();
     this.failJoin?.(err);
@@ -195,6 +203,8 @@ export async function connectRoom({
   password = null,
   readOnly = false,
   initTimeoutMs = 15_000,
+  onEvent,
+  onClose,
 }: {
   apiBase: string;
   roomId: string;
@@ -204,10 +214,31 @@ export async function connectRoom({
   /** Refuse every write tool, whatever the room allows. */
   readOnly?: boolean;
   initTimeoutMs?: number;
+  /** Channel mode: each event is pushed here rather than held for `watch`. */
+  onEvent?: (event: WatchEvent) => void;
+  /** The socket dropped on its own after joining. Not called for `close()`. */
+  onClose?: (reason: string) => void;
 }): Promise<ConnectedRoom> {
   const session = nanoid();
-  const transport = new SocketTransport({ apiBase, roomId, agentId, session, password });
-  const room = new RoomCore({ roomId, agentId, session, transport, newId: nanoid, readOnlyByChoice: readOnly });
+  const transport = new SocketTransport({ apiBase, roomId, agentId, session, password, onClose });
+  // Messages already in flight still land after `close()`: a room the session left must not speak.
+  let closed = false;
+  const room = new RoomCore({
+    roomId,
+    agentId,
+    session,
+    transport,
+    newId: nanoid,
+    readOnlyByChoice: readOnly,
+    onEvent: onEvent && ((event) => closed || onEvent(event)),
+  });
   await transport.join({ room, initTimeoutMs });
-  return { room, close: () => transport.close(), disconnectedReason: () => transport.disconnectedReason() };
+  return {
+    room,
+    close: () => {
+      closed = true;
+      transport.close();
+    },
+    disconnectedReason: () => transport.disconnectedReason(),
+  };
 }

@@ -76,9 +76,31 @@ The agent will call `marklayer_watch_annotations` in a loop and process incoming
 --room <url-or-id>   Connect at startup; otherwise call marklayer_connect_room.
 --api-base <url>     Override worker URL (default https://marklayer.app).
 --agent <name>       Identifier shown to humans (default "claude-code").
+--readonly           Refuse every tool that changes the room.
+--channel            Push annotations into a Claude Code session (see below).
 ```
 
-Equivalent env vars: `MARKLAYER_ROOM`, `MARKLAYER_API_BASE`, `MARKLAYER_AGENT`. For a password-protected room set `MARKLAYER_PASSWORD` (environment only, never a flag).
+Equivalent env vars: `MARKLAYER_ROOM`, `MARKLAYER_API_BASE`, `MARKLAYER_AGENT`, `MARKLAYER_READONLY`, `MARKLAYER_CHANNEL`. For a password-protected room set `MARKLAYER_PASSWORD` (environment only, never a flag).
+
+## Claude Code channel (research preview)
+
+With `--channel`, the server doesn't wait for `marklayer_watch_annotations`. Each new annotation from the room's owner, and each owner reply addressed to the agent (an @mention, or a reply on a thread it owns), goes straight into the running Claude Code session as a [channel](https://code.claude.com/docs/en/channels-reference) event. Claude answers with the usual tools, so you see the reply in the room.
+
+```json
+{ "mcpServers": { "marklayer": { "command": "npx", "args": ["-y", "marklayer-mcp", "--channel", "--room", "https://marklayer.app/s/abc123"] } } }
+```
+
+```bash
+claude --dangerously-load-development-channels server:marklayer
+```
+
+Custom channels aren't on Claude Code's allowlist during the preview, so the development flag is required. It works in an interactive session only, not with `-p`. On Team and Enterprise plans an admin must turn channels on first. Events arrive only while the session is open; anything that lands while it's closed still shows up in `marklayer_list_annotations`.
+
+Only the room's owner reaches the agent this way. The room stamps what arrives over the owner's signed-in session, and the channel pushes nothing else: so sign in, claim the room ("Save to my links") and annotate from that browser. An annotation from anyone else waits in `marklayer_list_annotations` until the owner hands it over, by assigning the thread to the agent, @mentioning the agent under it, or replying on a thread the agent owns. A room nobody has claimed pushes nothing, and neither does a self-hosted worker older than the stamp.
+
+Two limits apply whatever arrives: a room can push 20 events per 10 minutes (past that the session gets one "paused" notice and the rest wait in `marklayer_list_annotations`), and each text field of a pushed event is cut at 4,000 characters.
+
+Claim the room before you share its link: an unclaimed room can be claimed by whoever signs in first. A password (`MARKLAYER_PASSWORD`) is still worth setting on a room you run this on.
 
 ## Troubleshooting
 

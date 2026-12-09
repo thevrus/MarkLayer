@@ -104,7 +104,13 @@ export const serverMsgSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('access'), canEdit: z.boolean() }),
   z.object({ type: z.literal('error'), code: z.string() }),
   z.object({ type: z.literal('op'), op: drawOpSchema }),
-  z.object({ type: z.literal('update_op'), opId: z.string(), patch: z.record(z.string(), z.unknown()) }),
+  z.object({
+    type: z.literal('update_op'),
+    opId: z.string(),
+    patch: z.record(z.string(), z.unknown()),
+    /** The room's word that the owner sent this patch. A patch is not an op, so it carries its own. */
+    fromOwner: z.optional(z.boolean()),
+  }),
   z.object({ type: z.literal('undo'), opId: z.string() }),
   z.object({ type: z.literal('clear') }),
   z.object({ type: z.literal('peer_join'), peer: wirePeerSchema }),

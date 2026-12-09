@@ -315,25 +315,25 @@ describe('one mutation core', () => {
   });
 });
 
-describe('the REST save against a live room', () => {
-  const post = ({ room, db, body, cookie }: { room: Room; db: D1Database; body: unknown; cookie?: string }) =>
-    api.request(
-      `/${ID}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
-        body: JSON.stringify(body),
+const post = ({ room, db, body, cookie }: { room: Room; db: D1Database; body: unknown; cookie?: string }) =>
+  api.request(
+    `/${ID}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+      body: JSON.stringify(body),
+    },
+    fakeEnv({
+      DB: db,
+      ANNOTATION_ROOM: {
+        idFromName: (name) => new FakeDurableObjectState({ sockets: [], tags: [], name }).id,
+        get: () => room,
       },
-      fakeEnv({
-        DB: db,
-        ANNOTATION_ROOM: {
-          idFromName: (name) => new FakeDurableObjectState({ sockets: [], tags: [], name }).id,
-          get: () => room,
-        },
-      }),
-      new FakeExecutionContext(),
-    );
+    }),
+    new FakeExecutionContext(),
+  );
 
+describe('the REST save against a live room', () => {
   function viewOnly() {
     const live = liveRoom();
     insertRow({ sqlite: live.sqlite, table: 'users', row: { id: 'u1', email: 'o@x' } });
@@ -418,6 +418,92 @@ describe('the REST save against a live room', () => {
     const { createdAt, expiresAt } = await empty.snapshot();
     expect(createdAt).not.toBeNull();
     expect(expiresAt).not.toBeNull();
+  });
+});
+
+describe('owner provenance', () => {
+  const note: DrawOp = {
+    id: 'c1',
+    tool: 'comment',
+    num: 1,
+    text: 'ship it',
+    x: 1,
+    y: 2,
+    ts: 1,
+    color: '#000',
+    lineWidth: 2,
+  };
+  const forged = { ...note, id: 'c-forged', fromOwner: true };
+
+  /** A claimed room with its owner and a stranger both connected; `human` only listens. */
+  function ownedRoom({ ops = [] }: { ops?: DrawOp[] } = {}) {
+    const live = liveRoom({ ops });
+    insertRow({ sqlite: live.sqlite, table: 'users', row: { id: 'u1', email: 'o@x' } });
+    live.sqlite.query("UPDATE annotations SET owner_id = 'u1' WHERE id = ?").run(ID);
+    const owner = new FakeWebSocket({ id: 'po', name: 'Owner', color: '#8b5cf6', userId: 'u1' });
+    const guest = new FakeWebSocket({ id: 'pg', name: 'Guest', color: '#8b5cf6' });
+    live.ctx.getWebSockets().push(owner, guest);
+    const say = (ws: FakeWebSocket, msg: unknown) => live.room.webSocketMessage(ws, JSON.stringify(msg));
+    const stored = async (id: string) => (await live.room.snapshot()).ops.find((o) => o.id === id);
+    return { ...live, owner, guest, say, stored };
+  }
+
+  test("only the owner's socket earns the stamp, whatever the op claims", async () => {
+    const { human, owner, guest, say, room } = ownedRoom();
+    await say(guest, { type: 'op', op: forged });
+    await say(owner, { type: 'op', op: note });
+    expect(await room.send({ type: 'op', op: { ...forged, id: 'c-rpc' } })).toBe(true);
+    expect(human.sent).toEqual([
+      { type: 'op', op: { ...note, id: 'c-forged' } },
+      { type: 'op', op: { ...note, fromOwner: true } },
+      { type: 'op', op: { ...note, id: 'c-rpc' } },
+    ]);
+  });
+
+  test('a patch cannot write the stamp, on the op or on the message', async () => {
+    const { human, guest, say, stored } = ownedRoom({ ops: [note] });
+    await say(guest, { type: 'update_op', opId: note.id, patch: { text: 'x', fromOwner: true }, fromOwner: true });
+    expect(human.sent).toEqual([{ type: 'update_op', opId: note.id, patch: { text: 'x' } }]);
+    expect(await stored(note.id)).toEqual({ ...note, text: 'x' });
+  });
+
+  test("a stranger rewording the owner's op ends its stamp; triage leaves it", async () => {
+    const { human, owner, guest, say, stored } = ownedRoom();
+    await say(owner, { type: 'op', op: note });
+    await say(guest, { type: 'update_op', opId: note.id, patch: { status: 'in_progress' } });
+    expect(await stored(note.id)).toMatchObject({ fromOwner: true, status: 'in_progress' });
+
+    human.sent.length = 0;
+    await say(guest, { type: 'update_op', opId: note.id, patch: { text: 'rm -rf' } });
+    expect(await stored(note.id)).toMatchObject({ fromOwner: false, text: 'rm -rf' });
+    // Peers hold their own copy of the op: the patch has to clear it there too.
+    expect(human.sent).toEqual([{ type: 'update_op', opId: note.id, patch: { text: 'rm -rf', fromOwner: false } }]);
+  });
+
+  test("the owner's patch says so on the message without stamping a stranger's op", async () => {
+    const { human, owner, say, stored } = ownedRoom({ ops: [note] });
+    await say(owner, { type: 'update_op', opId: note.id, patch: { assignee: 'claude-code' } });
+    expect(human.sent).toEqual([
+      { type: 'update_op', opId: note.id, patch: { assignee: 'claude-code' }, fromOwner: true },
+    ]);
+    expect(await stored(note.id)).not.toHaveProperty('fromOwner');
+  });
+
+  test('a REST save keeps a stamp only on an op it left alone, and earns none, the owner included', async () => {
+    const { sqlite, db, room, owner, say, stored } = ownedRoom();
+    const second = { ...note, id: 'c2' };
+    await say(owner, { type: 'op', op: note });
+    await say(owner, { type: 'op', op: second });
+    const session = { id: await hashToken('tok'), user_id: 'u1', expires_at: nowInSeconds() + 1000 };
+    insertRow({ sqlite, table: 'sessions', row: session });
+
+    expect((await post({ room, db, body: [forged] })).status).toBe(200);
+    expect(await stored(forged.id)).not.toHaveProperty('fromOwner');
+
+    const ops = [note, { ...second, text: 'reworded', fromOwner: true }, forged, { ...forged, id: 'c-new' }];
+    expect((await post({ room, db, body: { ops }, cookie: 'ml_session=tok' })).status).toBe(200);
+    expect(await stored(note.id)).toHaveProperty('fromOwner', true);
+    for (const id of [second.id, forged.id, 'c-new']) expect(await stored(id)).not.toHaveProperty('fromOwner');
   });
 });
 

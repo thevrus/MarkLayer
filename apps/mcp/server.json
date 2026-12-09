@@ -48,6 +48,13 @@
           "description": "Read and watch only: every tool that changes the room is refused.",
           "isRequired": false,
           "format": "boolean"
+        },
+        {
+          "type": "named",
+          "name": "--channel",
+          "description": "Run as a Claude Code channel: push new annotations and replies into the session instead of waiting for marklayer_watch_annotations.",
+          "isRequired": false,
+          "format": "boolean"
         }
       ],
       "environmentVariables": [
@@ -69,6 +76,11 @@
         {
           "name": "MARKLAYER_READONLY",
           "description": "Set to 1 to connect read-only, same as --readonly.",
+          "isRequired": false
+        },
+        {
+          "name": "MARKLAYER_CHANNEL",
+          "description": "Set to 1 to run as a Claude Code channel, same as --channel.",
           "isRequired": false
         },
         {

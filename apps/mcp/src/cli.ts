@@ -8,6 +8,7 @@ interface Args {
   room: string | null;
   agentId: string;
   readOnly: boolean;
+  channel: boolean;
   help: boolean;
 }
 
@@ -25,6 +26,14 @@ Options:
   --agent <name>       Identifier shown to humans for this agent. Default: "claude-code".
   --readonly           Read and watch only: every tool that changes the room is refused,
                        even on a link that allows edits.
+  --channel            Run as a Claude Code channel: new annotations and replies
+                       addressed to the agent are pushed into the session as they
+                       land, instead of waiting for marklayer_watch_annotations.
+                       Claude Code must load it as one, e.g.
+                       claude --dangerously-load-development-channels server:marklayer
+                       Only the room's signed-in owner is pushed: claim the
+                       room in your account first. Everyone else's annotations
+                       wait until the owner hands them to the agent.
   --help, -h           Show this help.
 
 Environment:
@@ -32,6 +41,7 @@ Environment:
   MARKLAYER_API_BASE   Same as --api-base.
   MARKLAYER_AGENT      Same as --agent.
   MARKLAYER_READONLY   Set to 1 for the same as --readonly.
+  MARKLAYER_CHANNEL    Set to 1 for the same as --channel.
   MARKLAYER_PASSWORD   Password for a protected room. Environment only, never a
                        flag, so it stays out of the process list. The
                        marklayer_connect_room tool also takes a password.
@@ -43,6 +53,7 @@ function parseArgs(argv: string[]): Args {
     room: process.env.MARKLAYER_ROOM ?? null,
     agentId: process.env.MARKLAYER_AGENT ?? 'claude-code',
     readOnly: flagOn(process.env.MARKLAYER_READONLY),
+    channel: flagOn(process.env.MARKLAYER_CHANNEL),
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -51,6 +62,7 @@ function parseArgs(argv: string[]): Args {
     else if (a === '--room' && argv[i + 1]) out.room = argv[++i] ?? null;
     else if (a === '--api-base' && argv[i + 1]) out.apiBase = argv[++i] ?? out.apiBase;
     else if (a === '--readonly') out.readOnly = true;
+    else if (a === '--channel') out.channel = true;
     else if (a === '--agent' && argv[i + 1]) out.agentId = argv[++i] ?? out.agentId;
     else if (a?.startsWith('--')) {
       console.error(`marklayer-mcp: unknown option ${a}`);
@@ -72,6 +84,7 @@ async function main(): Promise<void> {
     agentId: args.agentId,
     password: process.env.MARKLAYER_PASSWORD || null,
     readOnly: args.readOnly,
+    channel: args.channel,
   });
 }
 

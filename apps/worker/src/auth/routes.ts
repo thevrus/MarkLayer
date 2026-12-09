@@ -209,6 +209,8 @@ auth.post('/links/:id', async (c) => {
   // Only the state change is worth a counter — a re-claim of a link already
   // owned is a no-op, not a new save.
   if (claimed) captureServer(c.env, c.executionCtx, 'link_claimed', {});
+  // A warm room still holds no owner: until it re-reads the row, the claimant's own socket writes unstamped.
+  if (claimed) pingRoomRefreshAccess({ env: c.env, ctx: c.executionCtx, id: c.req.param('id') });
   // Not an error worth a 4xx: the common cause is claiming a link you already
   // own, and the caller only needs to know whether anything changed.
   return c.json({ claimed }, 200);

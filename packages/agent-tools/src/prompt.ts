@@ -1,13 +1,13 @@
 import type { AnnotationOp, DrawOp, StyleEdit } from '@marklayer/types/ops';
 import { indexOps, isRootAnnotation, isSiteWide, resolveOpStatus } from '@marklayer/types/ops';
 
-const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** `color: #111 -> #222`; an empty side is the property having no value there, spelled out so it is not read as a typo. */
 export const formatStyleEdit = ({ property, from, to }: StyleEdit): string =>
   `${property}: ${oneLine(from) || '(unset)'} -> ${oneLine(to) || '(unset)'}`;
 
-function noteOf(op: AnnotationOp): string {
+export function noteOf(op: AnnotationOp): string {
   if (op.tool === 'comment') return op.text.trim();
   return op.comment?.trim() ?? '';
 }

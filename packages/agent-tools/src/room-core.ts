@@ -193,12 +193,19 @@ function classifyMessage({
   before: DrawOp | undefined;
   ops: readonly DrawOp[];
   agentId: string;
-}): WatchEvent | null {
-  if (msg.type === 'op') return classifyOp({ op: msg.op, ops, agentId });
+}): { event: WatchEvent; fromOwner: boolean } | null {
+  // The stamp of what triggered the event, a reply or a patch included, never of the thread it
+  // lands on. `=== true`: a room older than the stamp says nothing, which must not read as yes.
+  if (msg.type === 'op') {
+    const event = classifyOp({ op: msg.op, ops, agentId });
+    return event && { event, fromOwner: msg.op.fromOwner === true };
+  }
   if (msg.type !== 'update_op') return null;
   const assigned = (op: DrawOp | undefined) => !!op && 'assignee' in op && op.assignee === agentId;
   const now = ops.find((op) => op.id === msg.opId);
-  return now && isRootAnnotation(now) && assigned(now) && !assigned(before) ? { kind: 'handoff', op: now } : null;
+  return now && isRootAnnotation(now) && assigned(now) && !assigned(before)
+    ? { event: { kind: 'handoff', op: now }, fromOwner: msg.fromOwner === true }
+    : null;
 }
 
 /**
@@ -308,6 +315,7 @@ export class RoomCore implements RoomOps {
   /** Held across watches, so what lands while no watch is parked still reaches the next one. */
   private events: WatchEvent[] = [];
   private watching = false;
+  private readonly onEvent: ((event: WatchEvent) => void) | undefined;
 
   constructor({
     roomId,
@@ -316,6 +324,7 @@ export class RoomCore implements RoomOps {
     transport,
     newId,
     readOnlyByChoice = false,
+    onEvent,
   }: {
     roomId: string;
     agentId: string;
@@ -324,7 +333,13 @@ export class RoomCore implements RoomOps {
     newId: () => string;
     /** `--readonly` / `?readonly=1`: it can only refuse writes, never permit one the room refuses. */
     readOnlyByChoice?: boolean;
+    /**
+     * Pushed instead of queued for `watch`: a channel that also queued would hand each event over
+     * twice. Called only for events the room's owner sent; see `apply`.
+     */
+    onEvent?: (event: WatchEvent) => void;
   }) {
+    this.onEvent = onEvent;
     this.readOnlyByChoice = readOnlyByChoice;
     this.roomId = roomId;
     this.agentId = agentId;
@@ -374,8 +389,12 @@ export class RoomCore implements RoomOps {
       default:
         return;
     }
-    const event = classifyMessage({ msg, before, ops: this.ops, agentId: this.agentId });
-    if (event) this.events.push(event);
+    const found = classifyMessage({ msg, before, ops: this.ops, agentId: this.agentId });
+    if (!found) return;
+    if (!this.onEvent) this.events.push(found.event);
+    // A push is acted on unasked, so only what the room stamped as its owner's is pushed.
+    // The rest is neither pushed nor queued: it waits in `listAnnotations` for the owner to hand over.
+    else if (found.fromOwner) this.onEvent(found.event);
   }
 
   /**

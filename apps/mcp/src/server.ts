@@ -1,6 +1,10 @@
 import {
+  type ChannelParams,
   ConnectInput,
   callTool,
+  channelDisconnect,
+  channelEvent,
+  channelGate,
   err,
   fail,
   instructionsFor,
@@ -12,6 +16,7 @@ import {
   previewCreatedSchema,
   type ToolContent,
   toolsFor,
+  type WatchEvent,
 } from '@marklayer/agent-tools';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -28,6 +33,8 @@ interface ServerOptions {
   password: string | null;
   /** Refuse every write tool, whatever the room allows. */
   readOnly: boolean;
+  /** Push room events as Claude Code channel notifications instead of waiting for `watch`. */
+  channel: boolean;
 }
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -36,8 +43,12 @@ export async function startServer(opts: ServerOptions): Promise<void> {
   const server = new Server(
     { name: 'marklayer-mcp', version: MCP_SERVER_VERSION },
     {
-      capabilities: { tools: {} },
-      instructions: instructionsFor({ transport: 'stdio', readOnly: opts.readOnly ? 'session' : null }),
+      capabilities: { tools: {}, ...(opts.channel ? { experimental: { 'claude/channel': {} } } : {}) },
+      instructions: instructionsFor({
+        transport: 'stdio',
+        readOnly: opts.readOnly ? 'session' : null,
+        channel: opts.channel,
+      }),
     },
   );
 
@@ -46,6 +57,34 @@ export async function startServer(opts: ServerOptions): Promise<void> {
   // The connected room's password; a new version of a protected room inherits it.
   let roomPassword = opts.password;
 
+  // Held until the client has initialized: a notification sent before that is lost, not queued.
+  let queue: ChannelParams[] | null = [];
+  server.oninitialized = () => {
+    const held = queue ?? [];
+    queue = null;
+    for (const params of held) push(params);
+  };
+
+  // Claude Code never acknowledges these: a write that fails is the only failure there is to see.
+  const push = (params: ChannelParams) => {
+    if (queue) return void queue.push(params);
+    server
+      .notification({ method: 'notifications/claude/channel', params })
+      .catch((e: unknown) => console.error(`marklayer-mcp: channel push failed: ${messageOf(e)}`));
+  };
+
+  const gate = channelGate();
+  const channelHooks = (roomId: string) =>
+    opts.channel
+      ? {
+          onEvent: (event: WatchEvent) => {
+            const params = gate({ roomId, params: () => channelEvent({ event, roomId, apiBase: opts.apiBase }) });
+            if (params) push(params);
+          },
+          onClose: (reason: string) => push(channelDisconnect({ roomId, reason })),
+        }
+      : {};
+
   const open = (roomId: string) =>
     connectRoom({
       apiBase: opts.apiBase,
@@ -53,6 +92,7 @@ export async function startServer(opts: ServerOptions): Promise<void> {
       agentId: opts.agentId,
       password: roomPassword,
       readOnly: opts.readOnly,
+      ...channelHooks(roomId),
     });
 
   /** Open a preview room through the share API, then connect to it so the next tool works the new room. */

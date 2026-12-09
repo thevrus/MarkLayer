@@ -1,8 +1,8 @@
 import { mcpEndpoint, parseRoomRef as roomIdIn, uploadPath } from '@marklayer/brand/links';
 import type { AnnotationOp, CommentStatus, DrawOp, QuestionOp, StepOp } from '@marklayer/types/ops';
 import { isRootAnnotation, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
-import { formatStyleEdit } from './prompt';
-import type { PreviewCreated, RoomOps } from './room-core';
+import { formatStyleEdit, noteOf, oneLine } from './prompt';
+import type { PreviewCreated, RoomOps, WatchEvent } from './room-core';
 import {
   CompleteStepInput,
   CreateInput,
@@ -75,6 +75,8 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
     // you check this" is addressed to a person, not to it.
     mentions: op.mentions?.map((m) => m.name) ?? [],
     ts: op.ts,
+    // The room's own word, unlike `author`: its signed-in owner wrote this and nobody has reworded it since.
+    ...(op.fromOwner === true ? { fromOwner: true } : {}),
   };
   if (op.tool === 'comment') {
     return {
@@ -132,6 +134,106 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
     styleEdits: op.styleEdits?.map(formatStyleEdit) ?? [],
     // id, classes, attributes, visible text, key styles and component chain, so nothing has to be parsed out of `markdown`.
     details: op.details ?? null,
+  };
+}
+
+/** One event as the agent reads it, whether `watch` returned it or a channel pushed it. */
+export function projectWatchEvent({ event, apiBase }: { event: WatchEvent; apiBase: string }) {
+  return {
+    kind: event.kind,
+    annotation: projectAnnotation(event.op, apiBase),
+    // The reply that handed it over is the instruction — surfaced beside
+    // the thread so the agent reads what was asked, not just what exists.
+    ...(event.reply ? { request: { from: event.reply.author ?? null, text: event.reply.text } } : {}),
+  };
+}
+
+const clip = ({ text, max }: { text: string; max: number }) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/** The most one free-text field of a pushed event may run to. The whole thing stays in `marklayer_get_annotation`. */
+export const CHANNEL_FIELD_MAX = 4000;
+
+/** Every string in a pushed payload, clamped: a push lands in the session unasked, so one field cannot fill it. */
+const clampText = (value: unknown): unknown => {
+  if (typeof value === 'string') return clip({ text: value, max: CHANNEL_FIELD_MAX });
+  if (Array.isArray(value)) return value.map(clampText);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, clampText(inner)]));
+};
+
+/** `notifications/claude/channel` params. Claude Code drops a `meta` key that is not an identifier. */
+export type ChannelParams = { content: string; meta: Record<string, string> };
+
+/** A `</channel>` typed into a comment must not close the tag Claude Code wraps it in. Still valid JSON. */
+const unclosable = (text: string) => text.replaceAll('<', '\\u003c');
+
+export function channelEvent({
+  event,
+  roomId,
+  apiBase,
+}: {
+  event: WatchEvent;
+  roomId: string;
+  apiBase: string;
+}): ChannelParams {
+  const { op, reply } = event;
+  const author = clip({ text: oneLine((reply ?? op).author ?? 'someone'), max: 60 }).replace(/["<>]/g, '');
+  const said = clip({ text: oneLine(reply ? reply.text : noteOf(op)), max: 200 });
+  const headline = reply ? `${author} replied: ${said}` : `${author} left a ${op.tool}${said ? `: ${said}` : ''}`;
+  return {
+    content: unclosable(`${headline}\n\n${JSON.stringify(clampText(projectWatchEvent({ event, apiBase })))}`),
+    meta: { room_id: roomId, annotation_id: op.id, event: event.kind, kind: op.tool, author },
+  };
+}
+
+/** Sent when the room drops on its own: with nothing polling, a dead socket would otherwise just go quiet. */
+export const channelDisconnect = ({ roomId, reason }: { roomId: string; reason: string }): ChannelParams => ({
+  content: unclosable(
+    `Room ${roomId} disconnected (${reason}): annotations stop arriving until you call marklayer_connect_room.`,
+  ),
+  meta: { room_id: roomId, event: 'disconnected' },
+});
+
+export const CHANNEL_MAX_PUSHES = 20;
+export const CHANNEL_WINDOW_MS = 10 * 60_000;
+
+const channelPaused = (roomId: string): ChannelParams => ({
+  content: unclosable(
+    `Room ${roomId} is sending more than ${CHANNEL_MAX_PUSHES} events in ${CHANNEL_WINDOW_MS / 60_000} minutes, so pushes are paused. ` +
+      'Nothing is lost: call marklayer_list_annotations to see what arrived. Pushes resume on their own.',
+  ),
+  meta: { room_id: roomId, event: 'paused' },
+});
+
+/**
+ * A rolling cap on what one room may push into a session. Past it the session is told
+ * once and the rest is dropped until the window frees: a stamped socket that floods,
+ * by fault or by theft, must not be able to run the session on its own.
+ */
+export function channelGate({
+  max = CHANNEL_MAX_PUSHES,
+  windowMs = CHANNEL_WINDOW_MS,
+  now = Date.now,
+}: {
+  max?: number;
+  windowMs?: number;
+  now?: () => number;
+} = {}): (push: { roomId: string; params: () => ChannelParams }) => ChannelParams | null {
+  const rooms = new Map<string, { sent: number[]; paused: boolean }>();
+  return ({ roomId, params }) => {
+    const room = rooms.get(roomId) ?? { sent: [], paused: false };
+    rooms.set(roomId, room);
+    const at = now();
+    room.sent = room.sent.filter((t) => t > at - windowMs);
+    if (room.sent.length >= max) {
+      if (room.paused) return null;
+      room.paused = true;
+      return channelPaused(roomId);
+    }
+    room.paused = false;
+    room.sent.push(at);
+    return params();
   };
 }
 
@@ -259,16 +361,7 @@ async function workRoom({
       const parsed = WatchInput.safeParse(args);
       if (!parsed.success) return fail(parsed.error);
       const batch = await room.watch(parsed.data);
-      return ok({
-        count: batch.length,
-        events: batch.map((event) => ({
-          kind: event.kind,
-          annotation: projectAnnotation(event.op, apiBase),
-          // The reply that handed it over is the instruction — surfaced beside
-          // the thread so the agent reads what was asked, not just what exists.
-          ...(event.reply ? { request: { from: event.reply.author ?? null, text: event.reply.text } } : {}),
-        })),
-      });
+      return ok({ count: batch.length, events: batch.map((event) => projectWatchEvent({ event, apiBase })) });
     }
 
     case 'marklayer_acknowledge': {

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { WATCH_MAX_SECONDS } from '@marklayer/agent-tools';
 import { ORIGIN } from '@marklayer/brand';
 import { isAgentPeer } from '@marklayer/types/agents';
-import { applyOpPatch, type DrawOp, drawOpSchema, parseOps } from '@marklayer/types/ops';
+import { applyOpPatch, type DrawOp, drawOpSchema, parseOps, patchKeepsOwnerStamp, stampOp } from '@marklayer/types/ops';
 import {
   type AgentJoin,
   type AgentSnapshot,
@@ -69,17 +69,19 @@ function canonicalOp<T>(op: T): T | DrawOp {
   return parsed.success ? parsed.data : op;
 }
 
-/** One parse per op: `stored` keeps what this build cannot read, `parsed` is what peers are told. */
-function canonicalOps(raw: unknown[]): { stored: unknown[]; parsed: DrawOp[] } {
-  const parsed: DrawOp[] = [];
-  const stored = raw.map((o) => {
-    const p = drawOpSchema.safeParse(o);
-    if (!p.success) return o;
-    parsed.push(p.data);
-    return p.data;
-  });
-  return { stored, parsed };
+/**
+ * One op of a whole-array save, with no owner stamp whoever sent it. A save carries its
+ * sender's copy of everyone's ops, so stamping it would launder a stranger's op the moment
+ * the owner published. `parsed` is null for an op this build cannot read; `stored` keeps it.
+ */
+function savedOp(raw: unknown): { stored: unknown; parsed: DrawOp | null } {
+  const p = drawOpSchema.safeParse(raw);
+  if (!p.success) return { stored: stampOp({ op: raw, fromOwner: false }), parsed: null };
+  const parsed = stampOp({ op: p.data, fromOwner: false });
+  return { stored: parsed, parsed };
 }
+
+const isOwnerStamped = (o: unknown) => typeof o === 'object' && o !== null && 'fromOwner' in o && o.fromOwner === true;
 
 const isRedaction = (o: unknown) => typeof o === 'object' && o !== null && 'tool' in o && o.tool === 'redact';
 
@@ -485,7 +487,17 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
     if (this.dead || (await this.pastDeadline())) return 'refused';
     // `mayEdit` rereads the row, which may find it gone.
     if (!(await this.mayEdit(from)) || this.dead) return 'refused';
-    return this.apply({ change, ops, ws: 'ws' in from ? from.ws : undefined });
+    return this.apply({ change, ops, ws: 'ws' in from ? from.ws : undefined, fromOwner: this.isOwner(from) });
+  }
+
+  /**
+   * Whether a write is the owner's own: a socket whose session cookie was verified at
+   * upgrade, against the row's owner as it stands now. Never an RPC or REST caller: an
+   * agent and Slack have no session, and a REST save is not one person's writing.
+   */
+  private isOwner(from: Origin): boolean {
+    if (!('ws' in from) || this.ownerId === null) return false;
+    return this.getPeerInfo(from.ws)?.userId === this.ownerId;
   }
 
   /** The write itself, past every check: what `mutate` does once the caller may, and what `reset` does outright. */
@@ -493,17 +505,20 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
     change,
     ops,
     ws,
+    fromOwner = false,
   }: {
     change: RoomChange;
     ops: unknown[];
     ws?: WebSocket;
+    fromOwner?: boolean;
   }): Promise<MutateOutcome> {
     switch (change.type) {
       case 'op': {
         // An id already present is a redelivery (Slack retries an event it thinks timed out): a no-op success.
         if (ops.some((o) => opIdOf(o) === change.op.id)) return 'noop';
         // A socket op already passed `clientMsgSchema`; only an RPC literal needs the schema's key order.
-        const op = ws ? change.op : canonicalOp(change.op);
+        // The stamp is the room's to set: whatever the sender put there is replaced, not merged.
+        const op = stampOp({ op: ws ? change.op : canonicalOp(change.op), fromOwner });
         ops.push(op);
         this.stats.noteOp(op.tool);
         if (ws) this.countAgentWork(ws, 'ops');
@@ -516,12 +531,17 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
         const current = ops[idx];
         if (idx === -1 || current === undefined) return 'noop';
         // Reject rather than broadcast: this is the one path that persists a patched op.
-        const merged = applyOpPatch({ op: current, patch: change.patch });
+        const sent = stampOp({ op: change.patch, fromOwner: false });
+        // Someone else rewording the owner's op ends its stamp rather than borrowing it. Cleared
+        // in the patch itself, so every peer's copy loses it the same way the stored one does.
+        const patch =
+          isOwnerStamped(current) && !fromOwner && !patchKeepsOwnerStamp(sent) ? { ...sent, fromOwner: false } : sent;
+        const merged = applyOpPatch({ op: current, patch });
         if (!merged) return 'refused';
         ops[idx] = merged;
         this.stats.noteUpdate();
         if (ws) this.countAgentWork(ws, 'updates');
-        this.announce([{ type: 'update_op', opId: change.opId, patch: change.patch }]);
+        this.announce([{ type: 'update_op', opId: change.opId, patch, ...(fromOwner ? { fromOwner: true } : {}) }]);
         break;
       }
       case 'undo': {
@@ -549,23 +569,28 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
         // A redaction survives a replace that omits it: a client too old to parse one
         // would otherwise uncover the page by publishing. Removal goes through `undo`.
         const kept = ops.filter((o) => isRedaction(o) && !after.has(opIdOf(o) ?? ''));
-        const { stored, parsed } = canonicalOps(change.ops);
-        ops.splice(0, ops.length, ...stored, ...kept);
         const said: ServerMsg[] = [];
         for (const [id, o] of before) {
           if (!after.has(id) && !isRedaction(o)) said.push({ type: 'undo', opId: id });
         }
-        for (const op of parsed) {
-          const was = before.get(op.id);
-          if (was !== undefined && JSON.stringify(was) === JSON.stringify(op)) continue;
-          if (was !== undefined) {
-            said.push({ type: 'undo', opId: op.id });
-          } else {
-            this.stats.noteOp(op.tool);
-            this.outbound.queue(op);
+        const next = change.ops.map((raw) => {
+          const { stored, parsed } = savedOp(raw);
+          const was = before.get(opIdOf(stored) ?? '');
+          // Untouched, so the stored op stands, stamp included: a save can keep a stamp but never earn one.
+          if (was !== undefined && JSON.stringify(stampOp({ op: was, fromOwner: false })) === JSON.stringify(stored)) {
+            return was;
           }
-          said.push({ type: 'op', op });
-        }
+          if (!parsed) return stored;
+          if (was !== undefined) {
+            said.push({ type: 'undo', opId: parsed.id });
+          } else {
+            this.stats.noteOp(parsed.tool);
+            this.outbound.queue(parsed);
+          }
+          said.push({ type: 'op', op: parsed });
+          return stored;
+        });
+        ops.splice(0, ops.length, ...next, ...kept);
         this.announce(said);
         break;
       }
@@ -578,13 +603,13 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
           return true;
         });
         if (added.length === 0) return 'noop';
-        const { stored, parsed } = canonicalOps(added);
-        ops.push(...stored);
         const said: ServerMsg[] = [];
-        for (const op of parsed) {
-          this.stats.noteOp(op.tool);
-          this.outbound.queue(op);
-          said.push({ type: 'op', op });
+        for (const { stored, parsed } of added.map(savedOp)) {
+          ops.push(stored);
+          if (!parsed) continue;
+          this.stats.noteOp(parsed.tool);
+          this.outbound.queue(parsed);
+          said.push({ type: 'op', op: parsed });
         }
         this.announce(said);
         break;

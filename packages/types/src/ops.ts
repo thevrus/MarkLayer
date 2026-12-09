@@ -47,6 +47,12 @@ const baseOp = {
   /** Viewport size this annotation was drawn on */
   device: z.optional(deviceModeSchema),
   captureViewport: z.optional(captureViewportSchema),
+  /**
+   * Set by the room, never by a client: the op came over the signed-in owner's own
+   * socket and nobody else has edited it since. Every other name on an op is
+   * client-chosen, so this is the only one an agent may read as "the owner said so".
+   */
+  fromOwner: z.optional(z.boolean()),
 };
 
 /**
@@ -924,6 +930,27 @@ export function applyOpPatch({ op, patch }: { op: unknown; patch: object }): Dra
   const merged = drawOpSchema.safeParse({ ...op, ...patch });
   return merged.success ? merged.data : null;
 }
+
+/**
+ * `op` with the room's verdict in place of whatever stamp it arrived with. Not typed
+ * to an op: a stored op this build cannot parse must lose a forged stamp too.
+ */
+export function stampOp<T>({ op, fromOwner }: { op: T; fromOwner: boolean }): T {
+  if (typeof op !== 'object' || op === null) return op;
+  const bare = { ...op };
+  Reflect.deleteProperty(bare, 'fromOwner');
+  return fromOwner ? { ...bare, fromOwner: true } : bare;
+}
+
+/**
+ * The patch keys anyone may set on the owner's op without costing it its stamp:
+ * triage, which carries no instruction. Anything else, a key added later included,
+ * makes the op no longer the owner's words.
+ */
+const STAMP_SAFE_PATCH_KEYS: ReadonlySet<string> = new Set(['status', 'assignedAgent', 'assignee', 'done', 'doneBy']);
+
+export const patchKeepsOwnerStamp = (patch: object): boolean =>
+  Object.keys(patch).every((key) => STAMP_SAFE_PATCH_KEYS.has(key));
 
 const overlaps = (a: SelectionRect, b: SelectionRect) =>
   a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
