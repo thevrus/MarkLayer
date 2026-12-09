@@ -212,7 +212,7 @@ export function DemoCrew() {
 
   return (
     <div ref={layer} class="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden="true">
-      <div class={`absolute inset-0 transition-opacity duration-300 ${leaving.value ? 'opacity-0' : ''}`}>
+      <div class={`absolute inset-0 transition-opacity duration-ml-slow ${leaving.value ? 'opacity-0' : ''}`}>
         {s >= STEP.draw && (
           // A 16:10 box stretched over the desk: close enough to its shape that the pen keeps an even width,
           // and `pathLength` stays in the path's own units (non-scaling-stroke would measure the dash in pixels).

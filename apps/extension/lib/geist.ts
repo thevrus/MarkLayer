@@ -16,7 +16,7 @@ const ctlShape = (size: string, radius: string) =>
     relative inline-flex items-center justify-center shrink-0
     ${size} p-0 ${radius} appearance-none border-none bg-transparent
     cursor-pointer outline-none
-    transition-[background-color,color] duration-150 ease-out
+    transition-[background-color,color] duration-ml-fast ease-out
     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
     focus-visible:outline-(--ds-focus-color)
   `);
@@ -92,7 +92,7 @@ export const geist = {
     relative inline-flex items-center justify-center shrink-0
     h-7 w-7 p-0 rounded-md appearance-none border-none bg-transparent
     cursor-pointer outline-none text-(--ds-gray-900)
-    transition-[background-color,color,box-shadow] duration-150 ease-out
+    transition-[background-color,color,box-shadow] duration-ml-fast ease-out
     hover:text-(--ds-gray-1000)
     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
     focus-visible:outline-(--ds-focus-color)
@@ -106,7 +106,7 @@ export const geist = {
     h-7 px-2.5 rounded-md appearance-none border-none bg-transparent
     cursor-pointer outline-none whitespace-nowrap
     text-ui font-medium text-(--ds-gray-900)
-    transition-[background-color,color,box-shadow] duration-150 ease-out
+    transition-[background-color,color,box-shadow] duration-ml-fast ease-out
     hover:text-(--ds-gray-1000)
     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
     focus-visible:outline-(--ds-focus-color)
@@ -118,7 +118,7 @@ export const geist = {
   field: trim(`
     h-8 rounded-md bg-(--ds-background-100)
     border border-(--ds-gray-alpha-400)
-    transition-[border-color] duration-150 ease-out
+    transition-[border-color] duration-ml-fast ease-out
     focus-within:border-(--ds-gray-700)
   `),
 
@@ -136,7 +136,7 @@ export const geist = {
   `),
 
   /** Interactive version of `row`. */
-  rowHover: 'cursor-pointer transition-colors duration-150 hover:bg-(--ds-gray-alpha-100)',
+  rowHover: 'cursor-pointer transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
 
   /**
    * Section label inside a panel. Sentence case at row scale — the tracked-out
@@ -179,7 +179,7 @@ export const geist = {
   actionBtn: trim(`
     inline-flex items-center h-6 px-1.5 -mx-1.5 rounded-md
     text-meta font-medium appearance-none border-none bg-transparent cursor-pointer
-    outline-none transition-[background-color,color] duration-150 ease-out
+    outline-none transition-[background-color,color] duration-ml-fast ease-out
     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
     focus-visible:outline-(--ds-focus-color)
     disabled:pointer-events-none disabled:opacity-50

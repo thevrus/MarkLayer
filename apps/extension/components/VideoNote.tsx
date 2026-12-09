@@ -220,7 +220,7 @@ export function VideoLive({ video }: { video: VideoNote }) {
         onClick={video.stop}
         class="absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 h-7 px-3
                rounded-md border-none bg-white text-black text-meta font-medium cursor-pointer outline-none
-               transition-[background-color] duration-150 ease-out hover:bg-white/85
+               transition-[background-color] duration-ml-fast ease-out hover:bg-white/85
                focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
                focus-visible:outline-white"
       >
@@ -264,7 +264,7 @@ export function VideoDraft({ video, resolveUrl }: { video: VideoNote; resolveUrl
           class={cn(
             overlayChip,
             'absolute top-2 right-2 w-6 justify-center px-0 border-none cursor-pointer outline-none',
-            'transition-[background-color] duration-150 ease-out hover:bg-black/85',
+            'transition-[background-color] duration-ml-fast ease-out hover:bg-black/85',
             'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white',
           )}
         >

@@ -48,7 +48,7 @@ export function HoverHighlight({ state }: { state: HoverState }) {
   return (
     <>
       <div
-        class="fixed z-2147483646 pointer-events-none rounded-xs animate-[fadeIn_120ms_ease-out]"
+        class="fixed z-2147483646 pointer-events-none rounded-xs animate-ml-fade-in"
         style={{
           left: rect.left,
           top: rect.top,
@@ -57,7 +57,8 @@ export function HoverHighlight({ state }: { state: HoverState }) {
           background: 'color-mix(in oklab, var(--ds-blue-800) 8%, transparent)',
           boxShadow:
             '0 0 0 1.5px color-mix(in oklab, var(--ds-blue-800) 90%, transparent), 0 0 0 4px color-mix(in oklab, var(--ds-blue-800) 14%, transparent)',
-          transition: 'left 80ms ease, top 80ms ease, width 80ms ease, height 80ms ease',
+          transition:
+            'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
         }}
       />
       <HoverTooltip state={state} />
@@ -243,7 +244,7 @@ export function SelectedPanel({
       aria-label="Element inspector"
       class={cn(
         'fixed z-2147483647 pointer-events-auto w-[320px] flex flex-col overflow-hidden',
-        'animate-[fadeIn_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-fade-in',
         geist.surface,
         glass.font,
       )}
@@ -414,7 +415,7 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
         </span>
       </button>
       <div
-        class="grid transition-[grid-template-rows] duration-300 ease-ml-spring"
+        class="grid transition-[grid-template-rows] duration-ml-slow ease-ml-spring"
         style={{ gridTemplateRows: open.value ? '1fr' : '0fr' }}
       >
         <div class="overflow-hidden min-h-0">
@@ -515,7 +516,7 @@ export function InspectorStackPanel() {
     <div
       class={cn(
         'fixed bottom-5 right-5 z-2147483646 pointer-events-auto w-70 flex flex-col overflow-hidden',
-        'animate-[fadeIn_220ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-fade-in',
         geist.surface,
         glass.font,
       )}
@@ -593,7 +594,7 @@ export function InspectorStackPanel() {
           }}
           class="px-2.5 py-1.5 text-meta font-medium rounded-lg cursor-pointer
                  bg-transparent text-(--ds-gray-900) border border-transparent
-                 transition-[background-color,color] duration-150
+                 transition-[background-color,color] duration-ml-fast
                  hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)"
         >
           Clear
@@ -607,7 +608,7 @@ export function InspectorStackPanel() {
           title="Copy all to clipboard"
           class="ml-auto px-2.5 py-1.5 text-meta font-medium rounded-lg cursor-pointer
                  bg-(--ds-gray-alpha-100) text-(--ds-gray-1000) border border-(--ds-gray-alpha-400)
-                 transition-[background-color,border-color,color] duration-150
+                 transition-[background-color,border-color,color] duration-ml-fast
                  hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) hover:border-(--ds-gray-alpha-400)"
         >
           Copy all
@@ -621,7 +622,7 @@ export function SelectedHighlight({ rect }: { rect: DOMRect }) {
   return (
     <div
       class="fixed z-2147483646 pointer-events-none border-2 border-ml-accent rounded-sm
-             animate-[fadeIn_140ms_ease-out]"
+             animate-ml-fade-in"
       style={{
         left: rect.left - 2,
         top: rect.top - 2,
@@ -629,7 +630,8 @@ export function SelectedHighlight({ rect }: { rect: DOMRect }) {
         height: rect.height + 4,
         background: 'color-mix(in oklab, var(--ds-blue-800) 10%, transparent)',
         boxShadow: '0 0 0 4px color-mix(in oklab, var(--ds-blue-800) 14%, transparent)',
-        transition: 'left 120ms ease, top 120ms ease, width 120ms ease, height 120ms ease',
+        transition:
+          'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
       }}
     />
   );

@@ -106,7 +106,7 @@ function LinkRow({ link }: { link: OwnedLink }) {
   const left = daysLeft(link);
   const path = pathOf(link.url);
   return (
-    <li class="px-4 py-3.5 transition-colors duration-150 hover:bg-(--ds-gray-alpha-100)">
+    <li class="px-4 py-3.5 transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)">
       {/* `group` sits on the title row, not the <li>: hovering a toggle in the
           settings panel below should not underline the link above it. */}
       <div class="group relative flex items-center gap-3">

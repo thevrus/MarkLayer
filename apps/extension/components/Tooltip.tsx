@@ -112,7 +112,7 @@ export function Tooltip({
                 'px-2 py-1.5 flex items-center gap-2 outline-none',
                 // Opacity only, and only on something already on screen: no
                 // scale, so the label never wobbles as it settles.
-                'transition-opacity duration-100 ease-out',
+                'transition-opacity duration-ml-fast ease-out',
                 'data-starting-style:opacity-0 data-ending-style:opacity-0',
                 'data-instant:transition-none',
                 wrap ? 'w-44 leading-snug' : 'whitespace-nowrap',

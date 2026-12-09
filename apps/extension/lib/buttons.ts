@@ -19,7 +19,7 @@ export const submitBtn = trim(`
   inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap
   text-ui font-medium rounded-md border-none cursor-pointer outline-none
   bg-(--ds-gray-1000) text-(--ds-background-100)
-  transition-[background-color] duration-150 ease-out
+  transition-[background-color] duration-ml-fast ease-out
   hover:bg-(--ds-gray-1000)/90
   focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
   focus-visible:outline-(--ds-focus-color)
@@ -30,7 +30,7 @@ export const secondaryBtn = trim(`
   inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap
   text-ui font-medium rounded-md cursor-pointer outline-none
   bg-(--ds-background-100) text-(--ds-gray-1000) border border-(--ds-gray-alpha-400)
-  transition-[background-color,border-color] duration-150 ease-out
+  transition-[background-color,border-color] duration-ml-fast ease-out
   hover:bg-(--ds-gray-alpha-100) hover:border-(--ds-gray-700)
   focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
   focus-visible:outline-(--ds-focus-color)
@@ -48,7 +48,7 @@ export const textareaCls = trim(`
   bg-(--ds-background-100) border border-(--ds-gray-alpha-400) rounded-md px-3 py-2
   text-(--ds-gray-1000) text-ui leading-relaxed
   resize-y outline-none caret-(--ds-gray-1000)
-  transition-[border-color] duration-150 ease-out
+  transition-[border-color] duration-ml-fast ease-out
   focus:border-(--ds-gray-700)
   placeholder:text-(--ds-gray-700)
 `);
@@ -62,7 +62,7 @@ export const textareaCls = trim(`
  */
 export const composerCls = trim(`
   bg-(--ds-background-100) border border-(--ds-gray-alpha-400) rounded-md
-  transition-[border-color] duration-150 ease-out
+  transition-[border-color] duration-ml-fast ease-out
   focus-within:border-(--ds-gray-700)
 `);
 

@@ -47,7 +47,7 @@ function StepRow({ step }: { step: StepOp }) {
         aria-label={done ? `Mark "${step.text}" not done` : `Mark "${step.text}" done`}
         className={cn(
           'mt-0.5 size-4 shrink-0 grid place-items-center rounded-sm border appearance-none cursor-pointer p-0',
-          'border-(--ds-gray-alpha-500) bg-(--ds-background-100) transition-colors duration-150',
+          'border-(--ds-gray-alpha-500) bg-(--ds-background-100) transition-colors duration-ml-fast',
           'data-checked:bg-(--ds-gray-1000) data-checked:border-(--ds-gray-1000)',
           'data-disabled:cursor-default',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
@@ -105,14 +105,14 @@ function QuestionCard({ question }: { question: QuestionOp }) {
               class={cn(
                 'relative flex items-center justify-between gap-3 h-8 px-2.5 rounded-md overflow-hidden',
                 'appearance-none border-none bg-(--ds-gray-alpha-100) text-left cursor-pointer',
-                'text-ui text-(--ds-gray-1000) transition-colors duration-150 hover:bg-(--ds-gray-alpha-200)',
+                'text-ui text-(--ds-gray-1000) transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-200)',
                 'disabled:cursor-default disabled:hover:bg-(--ds-gray-alpha-100)',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
               )}
             >
               <span
                 aria-hidden="true"
-                class="absolute inset-y-0 left-0 bg-(--ds-gray-alpha-300) transition-[width] duration-300 ease-out"
+                class="absolute inset-y-0 left-0 bg-(--ds-gray-alpha-300) transition-[width] duration-ml-slow ease-out"
                 style={{ width: `${share * 100}%` }}
               />
               <span class={cn('relative min-w-0 truncate', chosen && 'font-medium')}>{label}</span>

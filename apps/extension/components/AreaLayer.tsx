@@ -85,7 +85,7 @@ function AreaShape({ op }: { op: AreaOp }) {
         // context menu. The cursor is `default` so it doesn't look interactive
         // for the primary mouse button — drawing new areas underneath this one
         // is intentionally blocked, which matches selection/comment behavior.
-        class="absolute pointer-events-auto rounded-[3px]"
+        class="absolute pointer-events-auto rounded-ml-mark"
         style={{
           left: x,
           top: y,
@@ -188,7 +188,7 @@ export function AreaPopover({
     <div
       class={cn(
         'fixed z-2147483647 pointer-events-auto',
-        'animate-[fadeInDown_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-drop-in',
         geist.surface,
         glass.font,
         'overflow-hidden w-[290px]',
@@ -432,7 +432,7 @@ export function AreaLayer() {
 
       {drawing && (
         <div
-          class="absolute pointer-events-none rounded-[3px]"
+          class="absolute pointer-events-none rounded-ml-mark"
           style={{
             left: toClient(drawing).x,
             top: toClient(drawing).y,

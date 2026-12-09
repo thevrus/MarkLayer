@@ -157,10 +157,10 @@ function QuickAction({ label, onClick }: { label: string; onClick: () => void })
 
 /** Right side of a row's first line; steps aside for `QuickAction`. */
 const rowMeta =
-  'flex shrink-0 items-center gap-2 transition-opacity duration-150 group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0';
+  'flex shrink-0 items-center gap-2 transition-opacity duration-ml-fast group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0';
 
 const rowButton =
-  'w-full text-left px-4 py-3 bg-transparent border-none cursor-pointer transition-colors duration-100 hover:bg-(--ds-gray-alpha-100)';
+  'w-full text-left px-4 py-3 bg-transparent border-none cursor-pointer transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)';
 
 /** A row that carries a `QuickAction`: room beneath the text for it on touch. */
 const actionRow = () => cn(rowButton, !isReadonly.value && 'pointer-coarse:pb-10');
@@ -287,7 +287,7 @@ function StatusFilterMenu({
           'inline-flex items-center gap-2 h-7 pl-2 pr-1.5 rounded-md cursor-pointer appearance-none',
           'border border-(--ds-gray-alpha-400) bg-(--ds-background-100)',
           'text-ui font-medium text-(--ds-gray-1000) whitespace-nowrap outline-none',
-          'transition-[background-color,border-color] duration-150 ease-out',
+          'transition-[background-color,border-color] duration-ml-fast ease-out',
           'hover:bg-(--ds-gray-alpha-100) data-popup-open:bg-(--ds-gray-alpha-100)',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1',
           'focus-visible:outline-(--ds-focus-color)',
@@ -318,7 +318,7 @@ function StatusFilterMenu({
                   value={f.value}
                   className={cn(
                     'flex items-center gap-2 h-8 px-2 rounded-md cursor-pointer border-none bg-transparent',
-                    'text-ui text-(--ds-gray-1000) transition-colors duration-150',
+                    'text-ui text-(--ds-gray-1000) transition-colors duration-ml-fast',
                     'data-highlighted:bg-(--ds-gray-alpha-100) data-checked:font-medium',
                   )}
                 >

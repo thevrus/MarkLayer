@@ -9,7 +9,7 @@ import type { CommentOp } from '../lib/types';
 const actionCls = cn(
   'text-meta font-medium px-3 py-1.5 rounded-lg cursor-pointer',
   'border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)',
-  'transition-[background-color,border-color] duration-150 ease-out hover:border-(--ds-gray-700)',
+  'transition-[background-color,border-color] duration-ml-fast ease-out hover:border-(--ds-gray-700)',
 );
 
 /**

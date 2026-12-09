@@ -15,7 +15,7 @@ import { canWrite } from '../lib/session-rights';
 const pill = `
   inline-flex items-center gap-1 h-6 px-2 rounded-full cursor-pointer
   text-meta font-medium tabular-nums leading-none text-(--ds-gray-1000)
-  border transition-[background-color,border-color] duration-150 ease-out
+  border transition-[background-color,border-color] duration-ml-fast ease-out
 `;
 
 /**

@@ -101,7 +101,7 @@ export function ProjectTabs() {
               key={p.id}
               class={cn(
                 'group relative shrink-0 inline-flex items-center h-7 rounded-lg',
-                'transition-[color,background-color,box-shadow] duration-150',
+                'transition-[color,background-color,box-shadow] duration-ml-fast',
                 active
                   ? 'bg-(--ds-background-100) text-(--ds-gray-1000) [box-shadow:var(--ds-shadow-border-small)]'
                   : 'bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100)',
@@ -111,7 +111,7 @@ export function ProjectTabs() {
                 value={i}
                 className={cn(
                   'inline-flex items-center gap-1.5 h-7 pl-2.5 rounded-lg text-meta font-medium border-none cursor-pointer bg-transparent',
-                  'text-inherit transition-colors duration-150',
+                  'text-inherit transition-colors duration-ml-fast',
                   canDelete ? 'pr-1' : 'pr-2.5',
                 )}
                 title={p.url ?? `Page ${i + 1}`}
@@ -129,7 +129,7 @@ export function ProjectTabs() {
                   class={cn(
                     'h-5 w-5 mr-1 rounded grid place-items-center bg-transparent border-none cursor-pointer',
                     'text-current opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:bg-(--ds-gray-alpha-100)',
-                    'transition-[opacity,background-color] duration-100',
+                    'transition-[opacity,background-color] duration-ml-fast',
                   )}
                   title="Remove this page from the project"
                   disabled={loading}
@@ -148,7 +148,7 @@ export function ProjectTabs() {
           onClick={() => setAdding(true)}
           class={cn(
             'shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-lg text-meta font-medium border-none cursor-pointer',
-            'bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) transition-[color,background-color] duration-150',
+            'bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) transition-[color,background-color] duration-ml-fast',
           )}
           disabled={loading}
         >
@@ -178,7 +178,7 @@ export function ProjectTabs() {
           <button
             type="submit"
             disabled={loading || !newUrl.trim()}
-            class="h-7 px-2.5 rounded-lg bg-(--ds-gray-alpha-100) border-none cursor-pointer text-meta font-semibold text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,opacity] duration-150"
+            class="h-7 px-2.5 rounded-lg bg-(--ds-gray-alpha-100) border-none cursor-pointer text-meta font-semibold text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,opacity] duration-ml-fast"
           >
             {loading ? 'Adding…' : 'Add'}
           </button>

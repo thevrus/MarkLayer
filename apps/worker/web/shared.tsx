@@ -11,7 +11,7 @@ import { siGithub } from 'simple-icons';
 /** Item of a panel's Base UI menu. */
 export const menuItem = cn(
   'flex items-center gap-2 h-8 px-2 rounded-md cursor-pointer border-none bg-transparent outline-none',
-  'text-ui text-(--ds-gray-1000) transition-colors duration-150',
+  'text-ui text-(--ds-gray-1000) transition-colors duration-ml-fast',
   'data-highlighted:bg-(--ds-gray-alpha-100) data-disabled:opacity-40 data-disabled:cursor-default',
 );
 

@@ -37,7 +37,7 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
       aria-pressed={active}
       onClick={onClick}
       class={cn(
-        'text-ui h-7 max-w-48 shrink-0 cursor-pointer truncate rounded-md border-none px-2.5 font-medium transition-colors duration-150',
+        'text-ui h-7 max-w-48 shrink-0 cursor-pointer truncate rounded-md border-none px-2.5 font-medium transition-colors duration-ml-fast',
         active
           ? 'bg-(--ds-gray-alpha-200) text-(--ds-gray-1000)'
           : 'bg-transparent text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)',

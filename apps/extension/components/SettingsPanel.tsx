@@ -191,7 +191,7 @@ function ColorChip({ value }: { value: string }) {
       }}
       class={cn(
         'relative w-6 h-6 rounded-full cursor-pointer appearance-none border-none p-0 outline-none',
-        'transition-[box-shadow] duration-150',
+        'transition-[box-shadow] duration-ml-fast',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2',
         'focus-visible:outline-(--ds-focus-color)',
       )}
@@ -456,7 +456,7 @@ export function SettingsPanel() {
         class={cn(
           'fixed z-2147483646 pointer-events-auto select-none',
           'overflow-y-auto overscroll-contain',
-          'animate-[mlPanelIn_140ms_cubic-bezier(0.16,1,0.3,1)]',
+          'animate-ml-panel-in',
           geist.surface,
           glass.font,
         )}

@@ -14,7 +14,7 @@ export function SelectedOutline({ rect }: { rect: DOMRect }) {
   return (
     <div
       class="fixed pointer-events-none rounded-sm
-             animate-[fadeIn_140ms_ease-out]"
+             animate-ml-fade-in"
       style={{
         left: rect.left - 2,
         top: rect.top - 2,
@@ -31,7 +31,7 @@ export function SelectedOutline({ rect }: { rect: DOMRect }) {
 export function MarqueeBox({ box }: { box: { left: number; top: number; width: number; height: number } }) {
   return (
     <div
-      class="fixed z-2147483646 pointer-events-none rounded-[3px]"
+      class="fixed z-2147483646 pointer-events-none rounded-ml-mark"
       style={{
         left: box.left,
         top: box.top,
@@ -74,7 +74,7 @@ export function MultiSelectPopover({
     <div
       class={cn(
         'fixed z-2147483647 pointer-events-auto w-[300px] flex flex-col overflow-hidden',
-        'animate-[fadeInDown_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-drop-in',
         geist.surface,
         glass.font,
       )}

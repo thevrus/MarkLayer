@@ -89,7 +89,7 @@ export function ThreadHeader({
           type="button"
           onClick={onDelete}
           aria-label="Delete"
-          class="text-(--ds-gray-900) hover:text-(--ds-red-700) transition-colors duration-150 ease-out cursor-pointer shrink-0"
+          class="text-(--ds-gray-900) hover:text-(--ds-red-700) transition-colors duration-ml-fast ease-out cursor-pointer shrink-0"
         >
           <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
         </button>
@@ -132,7 +132,7 @@ export function ThreadReplies({
 const replyBtn = trim(`
   text-meta font-medium px-3 py-1.5 rounded-lg cursor-pointer
   border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)
-  transition-[background-color,border-color] duration-150 ease-out
+  transition-[background-color,border-color] duration-ml-fast ease-out
   hover:border-(--ds-gray-700)
 `);
 

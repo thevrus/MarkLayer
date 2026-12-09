@@ -52,11 +52,11 @@ export function VoicePill() {
   return (
     <div
       class={cn(
-        'fixed z-2147483646 flex items-center gap-2 px-3 py-2 rounded-xl transition-[right] duration-200',
+        'fixed z-2147483646 flex items-center gap-2 px-3 py-2 rounded-xl transition-[right] duration-ml-base',
         // Clears the top bar, and takes its place when ⌘/ has hidden it.
         uiHidden.value ? 'top-4' : 'top-[60px]',
         'bg-(--ds-background-100) border border-(--ds-gray-alpha-400) [box-shadow:var(--ds-shadow-tooltip)]',
-        'animate-[fadeInDown_0.2s_ease-out]',
+        'animate-ml-drop-in',
         'select-none',
       )}
       style={{ right: annotationPanelOpen.value ? DOCKED_ANNOTATION_WIDTH + DOCK_GUTTER : HUD_INSET }}
@@ -65,7 +65,7 @@ export function VoicePill() {
         type="button"
         onClick={toggleMute}
         class={cn(
-          'w-7 h-7 rounded-lg grid place-items-center border-none cursor-pointer transition-[color,background-color] duration-150',
+          'w-7 h-7 rounded-lg grid place-items-center border-none cursor-pointer transition-[color,background-color] duration-ml-fast',
           muted ? 'bg-(--ds-gray-alpha-100) text-(--ds-gray-900)' : 'bg-green-500/20 text-green-400',
         )}
         title={muted ? 'Unmute' : 'Mute'}
@@ -80,7 +80,7 @@ export function VoicePill() {
           return (
             <div
               key={i}
-              class="w-[2.5px] rounded-full transition-[opacity,transform] duration-100 ease-out"
+              class="w-[2.5px] rounded-full transition-[opacity,transform] duration-ml-fast ease-out"
               style={{
                 height: `${40 + ((i + 1) / 4) * 60}%`,
                 background: 'var(--ds-gray-700)',
@@ -95,7 +95,7 @@ export function VoicePill() {
       <button
         type="button"
         onClick={leaveVoice}
-        class="w-6 h-6 rounded-md grid place-items-center border-none cursor-pointer bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) transition-[color,background-color] duration-150"
+        class="w-6 h-6 rounded-md grid place-items-center border-none cursor-pointer bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) transition-[color,background-color] duration-ml-fast"
         title="Leave voice"
       >
         <X size={11} aria-hidden="true" />
@@ -152,7 +152,7 @@ export function AudioUnblockPrompt() {
         'fixed top-16 left-1/2 -translate-x-1/2 z-2147483647 flex items-center gap-2 h-9 px-3',
         geist.surfaceSmall,
         'text-ui font-medium text-(--ds-gray-1000) cursor-pointer border-none',
-        'animate-[fadeInDown_0.2s_ease-out]',
+        'animate-ml-drop-in',
       )}
     >
       <span class="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: 'var(--ds-amber-700)' }} />
@@ -183,7 +183,7 @@ function HudBanner({
         'fixed top-3 left-1/2 -translate-x-1/2 z-2147483646 flex items-center gap-2 h-9 px-3',
         geist.surfaceSmall,
         glass.font,
-        'animate-[fadeInDown_0.2s_ease-out]',
+        'animate-ml-drop-in',
       )}
     >
       {lead}

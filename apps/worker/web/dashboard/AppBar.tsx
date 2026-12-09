@@ -62,7 +62,7 @@ export function AppBar() {
             // -mx-2 so the mark itself sits on the page's left margin and the hover
             // fill grows outward, rather than the padding pushing the lockup off it.
             '-ml-2 flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 no-underline',
-            'transition-colors duration-150 hover:bg-(--ds-gray-alpha-100)',
+            'transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
           )}
         >
           <Logo size={20} />

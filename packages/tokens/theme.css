@@ -51,6 +51,21 @@
   /* Spring easing for entrance/exit motion. */
   --ease-ml-spring: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* ── Motion ──
+     Same rule as the type scale: a duration is a step, never a bracket. Base UI
+     popups transition on `data-starting-style` / `data-ending-style` with these.
+     The animate-* shorthands use keyframes each consumer stylesheet defines. */
+  --animate-ml-fade-in: fadeIn var(--transition-duration-ml-fast) ease-out;
+  --animate-ml-drop-in: fadeInDown var(--transition-duration-ml-base) var(--ease-ml-spring);
+  --animate-ml-panel-in: mlPanelIn var(--transition-duration-ml-fast) var(--ease-ml-spring);
+  --transition-duration-ml-track: 80ms; /* a highlight box following the pointer */
+  --transition-duration-ml-fast: 150ms; /* hover, press, colour, small fades */
+  --transition-duration-ml-base: 200ms; /* a popup or card arriving or leaving */
+  --transition-duration-ml-slow: 300ms; /* size, position and panel layout */
+
+  /* The corner on an outline drawn over the host page: an area, an inspected element. */
+  --radius-ml-mark: 3px;
+
   /* ── The type scale ──
      Every size in the product's own UI comes from this ladder, and nothing
      sets a size outside it. It used to be fourteen hand-picked pixel values with

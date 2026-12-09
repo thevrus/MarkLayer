@@ -348,7 +348,7 @@ function Card({
         'group relative rounded-lg bg-(--ds-background-100) p-3 select-none',
         // The hairline is the shadow's first layer, Geist-style, so hover can
         // firm the edge up without the box ever changing size or lifting.
-        '[box-shadow:var(--ds-shadow-border-small)] transition-[box-shadow,opacity] duration-150 ease-out',
+        '[box-shadow:var(--ds-shadow-border-small)] transition-[box-shadow,opacity] duration-ml-fast ease-out',
         'hover:[box-shadow:0_0_0_1px_var(--ds-gray-alpha-500)]',
         !readonly && 'cursor-grab active:cursor-grabbing',
         draggingId.value === op.id && 'opacity-40',
@@ -487,7 +487,7 @@ function Column({
         // A recessed track the cards sit in, not a second bordered box around
         // them: the column reads by its surface, the card by its own hairline.
         'flex min-w-64 flex-1 basis-0 flex-col rounded-xl bg-(--ds-gray-alpha-100)',
-        'transition-shadow duration-150 ease-out',
+        'transition-shadow duration-ml-fast ease-out',
         over && '[box-shadow:inset_0_0_0_1px_var(--ds-blue-800)]',
       )}
     >
@@ -515,7 +515,7 @@ function Column({
 /** A labelled header control: `ctl`'s states at text width. */
 const toolCls = cn(
   'relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 appearance-none border-none bg-transparent',
-  'cursor-pointer outline-none text-meta font-medium transition-[background-color,color] duration-150',
+  'cursor-pointer outline-none text-meta font-medium transition-[background-color,color] duration-ml-fast',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
   geist.ctlIdle,
   'data-popup-open:bg-(--ds-gray-alpha-100)',
@@ -686,11 +686,7 @@ export function AnnotationBoard() {
 
   return (
     <div
-      class={cn(
-        'fixed inset-0 z-2147483647 flex flex-col bg-(--ds-background-100)',
-        glass.font,
-        'animate-[fadeIn_140ms_ease-out]',
-      )}
+      class={cn('fixed inset-0 z-2147483647 flex flex-col bg-(--ds-background-100)', glass.font, 'animate-ml-fade-in')}
       role="dialog"
       aria-modal="true"
       aria-label="Annotation board"

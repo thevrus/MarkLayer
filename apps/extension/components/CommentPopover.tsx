@@ -314,7 +314,7 @@ export function CommentPopover({
     <div
       class={cn(
         'fixed z-2147483647 pointer-events-auto',
-        'animate-[fadeInDown_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-drop-in',
         geist.surface,
         glass.font,
         'overflow-hidden',

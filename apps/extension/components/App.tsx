@@ -33,7 +33,7 @@ import { Toasts } from './Toasts';
 import { Toolbar } from './Toolbar';
 import { useOverlayHost } from './useOverlayHost';
 
-// Matches the `duration-200` fade below; the unmount waits for it.
+// Matches the `duration-ml-base` fade below; the unmount waits for it.
 const FADE_MS = 200;
 
 export function App() {
@@ -134,7 +134,7 @@ export function App() {
   return (
     <div
       class={cn(
-        'transition-opacity duration-200 ease-out pointer-events-auto',
+        'transition-opacity duration-ml-base ease-out pointer-events-auto',
         visible.value ? 'opacity-100' : 'opacity-0',
       )}
     >
@@ -154,7 +154,7 @@ export function App() {
         />
       )}
       <div
-        class={cn('transition-opacity duration-200 ease-out', showMarkers ? 'opacity-100' : 'opacity-0')}
+        class={cn('transition-opacity duration-ml-base ease-out', showMarkers ? 'opacity-100' : 'opacity-0')}
         style={{ pointerEvents: showMarkers ? undefined : 'none' }}
       >
         <Canvas />

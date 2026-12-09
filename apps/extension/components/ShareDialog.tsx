@@ -50,7 +50,7 @@ function CopyButton({ value, label, onCopy }: { value: string; label: string; on
       class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-meta font-semibold cursor-pointer
              border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100)
              text-(--ds-gray-1000) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100)
-             transition-[color,background-color,border-color] duration-150"
+             transition-[color,background-color,border-color] duration-ml-fast"
     >
       {copied.value ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
       {copied.value ? 'Copied' : 'Copy'}
@@ -117,7 +117,7 @@ export function ShareDialog() {
           // leaving the panels at full brightness. INT32_MAX has no step above
           // it, so this matches them and wins on paint order — sound because the
           // dialog is portalled, and so is always the later element.
-          className="fixed inset-0 z-2147483647 bg-black/50 animate-[fadeInDown_0.15s_ease-out]"
+          className="fixed inset-0 z-2147483647 bg-black/50 animate-ml-fade-in"
         />
         <Dialog.Popup
           className={cn(

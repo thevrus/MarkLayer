@@ -120,7 +120,7 @@ export function DemoWindow() {
           title="Live MarkLayer board on the Wikipedia article for Web annotation. Draw on it; everyone on this page sees it."
           onLoad={onLoad}
           class={cn(
-            'absolute inset-0 h-full w-full border-0 bg-transparent transition-opacity duration-300',
+            'absolute inset-0 h-full w-full border-0 bg-transparent transition-opacity duration-ml-slow',
             ready.value ? 'opacity-100' : 'opacity-0',
           )}
         />

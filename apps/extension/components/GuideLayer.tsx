@@ -252,7 +252,7 @@ export function GuideHint({ bounds }: { bounds?: RectLike }) {
     <div
       class={`${GUIDE_LAYER} pointer-events-none
              px-3 py-1.5 text-mini font-medium tracking-label rounded-lg
-             animate-[fadeInDown_180ms_ease-out] font-mono whitespace-nowrap`}
+             animate-ml-drop-in font-mono whitespace-nowrap`}
       style={{
         ...containerStyle,
         background: GUIDE_PANEL,

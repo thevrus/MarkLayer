@@ -6,10 +6,13 @@
 
 export const glass = {
   /** Base UI `Menu.Popup` shell — the context menu and the triage dropdowns share it. */
-  menuPopup: 'py-1 select-none outline-none animate-[mlPanelIn_140ms_cubic-bezier(0.16,1,0.3,1)]',
+  menuPopup: `py-1 select-none outline-none origin-(--transform-origin)
+    transition-[opacity,scale] duration-ml-fast ease-ml-spring
+    data-starting-style:opacity-0 data-starting-style:scale-95
+    data-ending-style:opacity-0 data-ending-style:scale-95`,
 
   /** Interactive menu row: the part every row shares, whatever its colour. */
-  menuItem: 'outline-none cursor-pointer transition-[background-color,color] duration-100',
+  menuItem: 'outline-none cursor-pointer transition-[background-color,color] duration-ml-fast',
 
   /** The default (non-danger) menu row colours and highlight states. */
   menuItemHighlight: 'text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) data-highlighted:bg-(--ds-gray-alpha-100)',

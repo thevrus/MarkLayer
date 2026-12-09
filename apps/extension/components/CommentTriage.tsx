@@ -44,7 +44,7 @@ const triggerCls = cn(
   'text-meta font-medium text-(--ds-gray-1000)',
   'hover:bg-(--ds-gray-alpha-100) data-popup-open:bg-(--ds-gray-alpha-100)',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--ds-focus-color)',
-  'transition-[background-color] duration-150 ease-out',
+  'transition-[background-color] duration-ml-fast ease-out',
 );
 
 const itemCls = cn(

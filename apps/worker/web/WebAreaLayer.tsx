@@ -182,7 +182,7 @@ export function WebAreaLayer({ frameRef }: { frameRef: { current: HTMLIFrameElem
     <>
       {hostRect && (
         <div
-          class="fixed pointer-events-none rounded-[3px] z-2147483646"
+          class="fixed pointer-events-none rounded-ml-mark z-2147483646"
           style={{
             left: hostRect.x,
             top: hostRect.y,

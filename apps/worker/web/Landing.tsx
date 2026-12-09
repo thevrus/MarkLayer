@@ -304,7 +304,7 @@ export function Landing() {
                             href={l.href}
                             target={l.external ? '_blank' : undefined}
                             rel={l.external ? 'noopener noreferrer' : undefined}
-                            class="inline-flex min-h-9 items-center text-ml-fg/70 no-underline transition-colors duration-150 pointer-coarse:min-h-11 hover:text-ml-fg"
+                            class="inline-flex min-h-9 items-center text-ml-fg/70 no-underline transition-colors duration-ml-fast pointer-coarse:min-h-11 hover:text-ml-fg"
                           >
                             {l.label}
                           </a>
@@ -331,7 +331,7 @@ export function Landing() {
                         target="_blank"
                         rel="noopener noreferrer"
                         title={`Ask ${a.label} about MarkLayer`}
-                        class="inline-flex items-center justify-center rounded-md p-2 text-ml-fg/60 no-underline transition-colors duration-150 pointer-coarse:size-11 pointer-coarse:p-0 hover:text-ml-fg"
+                        class="inline-flex items-center justify-center rounded-md p-2 text-ml-fg/60 no-underline transition-colors duration-ml-fast pointer-coarse:size-11 pointer-coarse:p-0 hover:text-ml-fg"
                       >
                         {/* An sr-only label rather than `aria-label`, the same
                             way every other bare mark on the site is named: it

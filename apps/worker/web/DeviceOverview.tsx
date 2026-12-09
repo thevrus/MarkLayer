@@ -182,7 +182,7 @@ function FrameChrome({
         class="absolute cursor-pointer border-none bg-transparent outline-none
                shadow-[0_0_0_1px_var(--ds-gray-alpha-400)] hover:shadow-[0_0_0_1px_var(--ds-gray-alpha-700)]
                focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-focus-color)
-               transition-shadow duration-150"
+               transition-shadow duration-ml-fast"
         style={{ left, top: cy, width, height: h * z }}
       />
       {pins.map((pin) => (
@@ -197,7 +197,7 @@ function FrameChrome({
                  shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
                  hover:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]
                  focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-focus-color)
-                 transition-shadow duration-150 ease-out"
+                 transition-shadow duration-ml-fast ease-out"
           style={{ left: left + pin.x * z, top: cy + (pin.y - scrollY) * z, background: pin.op.color }}
         >
           {pin.op.num}

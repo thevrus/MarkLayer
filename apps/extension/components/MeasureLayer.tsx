@@ -43,7 +43,7 @@ export function ElementOutline({
   const stroke = variant === 'alt' ? ALT_BORDER : BORDER;
   return (
     <div
-      class="fixed z-2147483646 pointer-events-none rounded-xs animate-[fadeIn_120ms_ease-out]"
+      class="fixed z-2147483646 pointer-events-none rounded-xs animate-ml-fade-in"
       style={{
         left: rect.left,
         top: rect.top,
@@ -52,7 +52,8 @@ export function ElementOutline({
         background: dashed ? 'transparent' : BG,
         outline: `1.5px ${dashed ? 'dashed' : 'solid'} ${stroke}`,
         boxShadow: dashed ? 'none' : `0 0 0 4px ${GLOW}`,
-        transition: 'left 80ms ease, top 80ms ease, width 80ms ease, height 80ms ease',
+        transition:
+          'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
       }}
     />
   );
@@ -290,7 +291,7 @@ export function HintBadge({ text }: { text?: string } = {}) {
     <div
       class="fixed left-1/2 -translate-x-1/2 z-2147483647 pointer-events-none top-5
              px-3 py-1.5 text-mini font-medium tracking-label rounded-lg
-             animate-[fadeInDown_180ms_ease-out] font-mono whitespace-nowrap"
+             animate-ml-drop-in font-mono whitespace-nowrap"
       style={{
         background: PANEL,
         color: FG,

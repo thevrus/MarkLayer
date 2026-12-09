@@ -72,9 +72,7 @@ export function SupportDialog() {
             there is no step above the panels to take: this matches them and wins
             on paint order instead, which is sound because the dialog portals to
             document.body and so is always the later element. */}
-        {!offered && (
-          <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/50 animate-[fadeInDown_0.15s_ease-out]" />
-        )}
+        {!offered && <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/50 animate-ml-fade-in" />}
         <Dialog.Popup
           initialFocus={!offered}
           className={cn(

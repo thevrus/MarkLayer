@@ -201,7 +201,7 @@ export function CommentPinCard({
             class="relative w-7 h-7 rounded-full text-white text-meta font-semibold
                  grid place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2
                  shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
-                 transition-[box-shadow] duration-150 ease-out
+                 transition-[box-shadow] duration-ml-fast ease-out
                  group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
             style={{
               background: op.color,
@@ -258,7 +258,7 @@ export function CommentPinCard({
                   'overflow-y-auto',
                   'opacity-0',
                   flipH ? 'translate-x-[6px]' : 'translate-x-[-6px]',
-                  'transition-[opacity,translate] duration-150 ease-out',
+                  'transition-[opacity,translate] duration-ml-fast ease-out',
                   'group-hover/pin:opacity-100 group-hover/pin:translate-x-0',
                   hold.cardCls,
                 )}

@@ -170,7 +170,7 @@ function PropertyRow({
       <span
         class={cn(
           'flex items-center gap-1.5 h-6 min-w-0 px-1.5 -mx-1.5 rounded-md border border-transparent',
-          'transition-[background-color,border-color] duration-150 ease-out',
+          'transition-[background-color,border-color] duration-ml-fast ease-out',
           'hover:bg-(--ds-gray-alpha-100) focus-within:bg-(--ds-background-100) focus-within:border-(--ds-gray-700)',
         )}
       >

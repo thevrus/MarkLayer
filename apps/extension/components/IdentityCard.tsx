@@ -61,7 +61,7 @@ export function IdentityCard() {
         className={cn(
           'flex items-center gap-1.5 h-8 pl-1 pr-2 rounded-md shrink-0 cursor-pointer',
           'appearance-none border-none bg-transparent outline-none',
-          'transition-colors duration-150 hover:bg-(--ds-gray-alpha-100)',
+          'transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
           'data-popup-open:bg-(--ds-gray-alpha-100)',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1',
           'focus-visible:outline-(--ds-focus-color)',
@@ -155,7 +155,7 @@ function NameRow({
           class={cn(
             'h-6 w-6 grid place-items-center shrink-0 rounded-md cursor-pointer',
             'appearance-none border-none bg-transparent outline-none',
-            'text-(--ds-gray-900) transition-colors duration-150',
+            'text-(--ds-gray-900) transition-colors duration-ml-fast',
             'hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)',
             'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--ds-focus-color)',
           )}
@@ -206,7 +206,7 @@ function ColorRow() {
             // The same tonal fill every other control in the product answers a
             // pointer with, rather than a ring in the swatch's own color that
             // is either invisible at 16px or crowds its neighbour.
-            'transition-colors duration-150 hover:bg-(--ds-gray-alpha-100)',
+            'transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
             'outline-none focus-visible:outline-solid focus-visible:outline-2',
             'focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
           )}

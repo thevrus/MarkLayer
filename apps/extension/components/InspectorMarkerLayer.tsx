@@ -60,7 +60,7 @@ function InspectorMarker({ op }: { op: InspectOp }) {
     <>
       {/* Faint outline of the original element rect — gives spatial context for the pin */}
       <div
-        class="absolute pointer-events-none rounded-[3px]"
+        class="absolute pointer-events-none rounded-ml-mark"
         style={{
           left: x,
           top: y,

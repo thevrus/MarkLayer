@@ -79,7 +79,7 @@ export function SelectionMarker({
         // ring that thickens on hover rather than a dot that grows.
         class="w-4 h-4 rounded-full cursor-pointer
                shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
-               transition-[box-shadow] duration-150 ease-out
+               transition-[box-shadow] duration-ml-fast ease-out
                group-hover/sel:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
         style={{
           background: status === 'open' ? op.color : STATUS_STYLES[status].bg,
@@ -108,7 +108,7 @@ export function SelectionMarker({
             'w-[300px] overflow-y-auto overscroll-contain',
             'opacity-0',
             flipH ? 'translate-x-[6px]' : 'translate-x-[-6px]',
-            'transition-[opacity,translate] duration-150 ease-out',
+            'transition-[opacity,translate] duration-ml-fast ease-out',
             'group-hover/sel:opacity-100 group-hover/sel:translate-x-0',
             lift && 'opacity-100 translate-x-0',
           )}

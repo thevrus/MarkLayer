@@ -124,7 +124,7 @@ export function AreaMarkupSurface({ rect, markup }: { rect: AreaRect; markup: Ar
   return (
     <canvas
       ref={canvasRef}
-      class="absolute rounded-[3px]"
+      class="absolute rounded-ml-mark"
       style={{
         left,
         top,

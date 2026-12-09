@@ -156,7 +156,7 @@ function Thumb({ src, onRemove }: { src: string; onRemove: () => void }) {
         aria-label="Remove screenshot"
         class="absolute -top-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full
                bg-(--ds-gray-1000) text-(--ds-background-100) cursor-pointer border-none p-0
-               outline-none transition-colors duration-150 ease-out hover:bg-(--ds-gray-1000)/90
+               outline-none transition-colors duration-ml-fast ease-out hover:bg-(--ds-gray-1000)/90
                focus-visible:outline-solid focus-visible:outline-2
                focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)"
       >
@@ -330,7 +330,7 @@ export function AttachmentGallery({ ids, resolveUrl }: { ids: string[]; resolveU
       ))}
       <Dialog.Root open={open !== null} onOpenChange={(next: boolean) => !next && show(null)}>
         <Dialog.Portal container={portalContainer.value ?? undefined}>
-          <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/70 animate-[fadeInDown_0.15s_ease-out]" />
+          <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/70 animate-ml-fade-in" />
           <Dialog.Popup
             className="fixed inset-0 z-2147483647 grid place-items-center p-6 outline-none pointer-events-auto"
             onClick={() => show(null)}

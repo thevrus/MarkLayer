@@ -110,7 +110,7 @@ export function HeroSource() {
           <Tabs.Tab
             key={id}
             value={id}
-            className="relative z-1 h-8 w-20 sm:w-24 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-200 hover:text-ml-fg data-active:text-ml-fg"
+            className="relative z-1 h-8 w-20 sm:w-24 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-ml-base hover:text-ml-fg data-active:text-ml-fg"
           >
             {label}
           </Tabs.Tab>
@@ -153,7 +153,7 @@ export function HeroSource() {
                 type="submit"
                 aria-label="Go"
                 class={cn(
-                  'shrink-0 w-11 h-11 rounded-full grid place-items-center border-none cursor-pointer transition-colors duration-200',
+                  'shrink-0 w-11 h-11 rounded-full grid place-items-center border-none cursor-pointer transition-colors duration-ml-base',
                   urlReady.value
                     ? 'text-ml-btn-fg bg-ml-btn hover:bg-ml-btn-hover'
                     : 'text-ml-fg/60 bg-ml-fg/5 hover:bg-ml-fg/9',
@@ -192,7 +192,7 @@ export function HeroSource() {
                 </span>
                 <span
                   class={cn(
-                    'inline-flex h-11 shrink-0 items-center rounded-full bg-ml-btn px-5 text-ui-lg font-medium tracking-ui text-ml-btn-fg transition-[background-color,opacity] duration-200 group-hover:bg-ml-btn-hover',
+                    'inline-flex h-11 shrink-0 items-center rounded-full bg-ml-btn px-5 text-ui-lg font-medium tracking-ui text-ml-btn-fg transition-[background-color,opacity] duration-ml-base group-hover:bg-ml-btn-hover',
                     busy && 'opacity-50',
                   )}
                 >

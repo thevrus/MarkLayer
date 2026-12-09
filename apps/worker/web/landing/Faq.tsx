@@ -13,7 +13,7 @@ export function Faq() {
           <summary class="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-6 py-5 text-intro text-ml-fg transition-colors hover:text-ml-fg/70">
             {q}
             <svg
-              class="size-3.5 shrink-0 text-ml-fg/45 transition-transform duration-200 group-open:rotate-45"
+              class="size-3.5 shrink-0 text-ml-fg/45 transition-transform duration-ml-base group-open:rotate-45"
               viewBox="0 0 14 14"
               aria-hidden="true"
             >

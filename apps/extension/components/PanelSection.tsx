@@ -31,7 +31,7 @@ export function PanelSection({
       <Collapsible.Trigger
         className={cn(
           'group flex items-center w-full cursor-pointer appearance-none border-none bg-transparent text-left',
-          'transition-[background-color,color] duration-150 ease-out',
+          'transition-[background-color,color] duration-ml-fast ease-out',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--ds-focus-color)',
           geist.sectionLabel,
           Icon
@@ -51,7 +51,7 @@ export function PanelSection({
         <ChevronRight
           size={14}
           strokeWidth={1.5}
-          class="shrink-0 transition-transform duration-200 ease-out group-data-panel-open:rotate-90"
+          class="shrink-0 transition-transform duration-ml-base ease-out group-data-panel-open:rotate-90"
           aria-hidden="true"
         />
       </Collapsible.Trigger>
@@ -60,7 +60,7 @@ export function PanelSection({
       <Collapsible.Panel
         className={cn(
           'overflow-hidden -mx-1 h-(--collapsible-panel-height)',
-          'transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0',
+          'transition-[height] duration-ml-base ease-out data-starting-style:h-0 data-ending-style:h-0',
         )}
       >
         {/* 26px aligns the body under the label, past the 14px icon and its 12px gap. */}

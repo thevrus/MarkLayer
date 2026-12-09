@@ -27,7 +27,7 @@ export function Toggle({
       className={cn(
         SIZE[size].root,
         'relative inline-flex items-center shrink-0 rounded-full cursor-pointer appearance-none border-none p-0',
-        'transition-[background-color] duration-150 outline-none',
+        'transition-[background-color] duration-ml-fast outline-none',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2',
         'focus-visible:outline-(--ds-focus-color)',
         'data-checked:bg-(--ds-gray-1000) data-unchecked:bg-(--ds-gray-alpha-500)',
@@ -38,7 +38,7 @@ export function Toggle({
           SIZE[size].thumb,
           'absolute top-0.5 rounded-full bg-(--ds-background-100)',
           '[box-shadow:var(--ds-shadow-border-small)]',
-          'transition-[left] duration-150 ease-out',
+          'transition-[left] duration-ml-fast ease-out',
           'data-checked:left-3.5 data-unchecked:left-0.5',
         )}
       />

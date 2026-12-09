@@ -110,7 +110,7 @@ export function SelectionComposer({
       class={cn(
         'fixed z-2147483647',
         className,
-        'animate-[fadeInDown_180ms_cubic-bezier(0.16,1,0.3,1)]',
+        'animate-ml-drop-in',
         geist.surface,
         glass.font,
         'overflow-hidden w-[290px]',

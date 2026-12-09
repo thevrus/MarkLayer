@@ -65,7 +65,7 @@ export function Avatar({
         'font-medium tabular-nums',
         filled ? 'text-white' : ['bg-(--ds-gray-100)', dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)'],
         onClick && !dim ? 'cursor-pointer' : 'cursor-default',
-        'transition-[color,box-shadow] duration-200',
+        'transition-[color,box-shadow] duration-ml-base',
       )}
       style={{
         width: box,

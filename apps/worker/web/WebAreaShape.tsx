@@ -25,7 +25,7 @@ export function WebAreaShape({ op, scrollY }: Props) {
   return (
     <div class="group/area">
       <div
-        class="absolute pointer-events-none rounded-[3px]"
+        class="absolute pointer-events-none rounded-ml-mark"
         style={{
           left: x,
           top: y - scrollY,

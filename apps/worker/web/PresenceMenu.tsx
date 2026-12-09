@@ -90,7 +90,7 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
         aria-label="Who is in this room"
         className={cn(
           'flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-1.5',
-          'outline-none transition-colors duration-150 ease-out hover:bg-(--ds-gray-alpha-100)',
+          'outline-none transition-colors duration-ml-fast ease-out hover:bg-(--ds-gray-alpha-100)',
           'data-popup-open:bg-(--ds-gray-alpha-100)',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--ds-focus-color)',
         )}
