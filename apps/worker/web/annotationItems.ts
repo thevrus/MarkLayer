@@ -1,3 +1,4 @@
+import { areas, getReplies, inspects, operations, rootComments } from '@ext/lib/ops';
 import type { AreaOp, CommentOp, InspectOp, SelectionOp, TextOp } from '@ext/lib/types';
 import { type AnnotationOp, opAnchor } from '@marklayer/types/ops';
 
@@ -12,6 +13,22 @@ export type AnnotationItem =
   | { kind: 'selection'; op: SelectionOp }
   | { kind: 'area'; op: AreaOp }
   | { kind: 'inspect'; op: InspectOp };
+
+/** Every annotation in the room, top of the page first. The panel and the ⌘K list both read this one answer. */
+export function collectAnnotationItems(): AnnotationItem[] {
+  const items: AnnotationItem[] = rootComments.value.map((op) => ({
+    kind: 'comment',
+    op,
+    replyCount: getReplies(op.id).length,
+  }));
+  for (const op of operations.value) {
+    if (op.tool === 'text') items.push({ kind: 'text', op });
+    else if (op.tool === 'selection') items.push({ kind: 'selection', op });
+  }
+  for (const op of areas.value) items.push({ kind: 'area', op });
+  for (const op of inspects.value) items.push({ kind: 'inspect', op });
+  return items.sort((a, b) => itemAnchor(a).y - itemAnchor(b).y);
+}
 
 /**
  * Where the viewport scrolls to reveal this annotation. The list also sorts on

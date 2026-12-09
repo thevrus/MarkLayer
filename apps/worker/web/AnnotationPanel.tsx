@@ -9,10 +9,8 @@ import { StatusDot } from '@ext/components/StatusDot';
 import { buildMarkdownExport, defaultExportFilename, downloadMarkdown } from '@ext/lib/export-text';
 import { geist } from '@ext/lib/geist';
 import {
-  areas,
   copyOpenAnnotations,
   getReplies,
-  inspects,
   openAnnotationTotal,
   operations,
   rootComments,
@@ -46,7 +44,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
 import { AnnotationDetail } from './AnnotationDetail';
 import { capture } from './analytics';
-import { type AnnotationItem, itemAnchor, itemLabel, opBody, opLabel } from './annotationItems';
+import { type AnnotationItem, collectAnnotationItems, itemAnchor, itemLabel, opBody, opLabel } from './annotationItems';
 import { DOCKED_ANNOTATION_WIDTH, DockedPanel, PANEL_SIDEBAR, PANEL_TRANSITION } from './DockedPanel';
 import { buildExportData } from './export-data';
 import { IntroComposerSlot, IntroVideo, introComposerOpen, intros } from './IntroVideo';
@@ -457,10 +455,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
     }
   };
 
-  const allOps = operations.value;
   const filter = commentFilter.value;
-
-  const items: AnnotationItem[] = [];
   const statusCounts: Record<CommentStatus, number> = {
     open: 0,
     in_progress: 0,
@@ -468,27 +463,14 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
     approved: 0,
     dismissed: 0,
   };
-  for (const c of rootComments.value) {
-    const s = getCommentStatus(c);
+  const everything = collectAnnotationItems();
+  // The status filter narrows comments only; the counts it shows are over all of them.
+  const items = everything.filter((item) => {
+    if (item.kind !== 'comment') return true;
+    const s = getCommentStatus(item.op);
     statusCounts[s]++;
-    if (filter !== 'all' && s !== filter) continue;
-    items.push({ kind: 'comment', op: c, replyCount: getReplies(c.id).length });
-  }
-  let textCount = 0;
-  let selectionCount = 0;
-  for (const op of allOps) {
-    if (op.tool === 'text') {
-      items.push({ kind: 'text', op });
-      textCount++;
-    } else if (op.tool === 'selection') {
-      items.push({ kind: 'selection', op });
-      selectionCount++;
-    }
-  }
-  const areaList = areas.value;
-  for (const op of areaList) items.push({ kind: 'area', op });
-  for (const op of inspects.value) items.push({ kind: 'inspect', op });
-  items.sort((a, b) => itemAnchor(a).y - itemAnchor(b).y);
+    return filter === 'all' || s === filter;
+  });
 
   // A focused annotation that was deleted, or filtered out from under the view,
   // drops back to the list rather than leaving the panel on a dead detail.
@@ -577,7 +559,8 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
 
   const threadCount = rootComments.value.length;
   const filters = filterOptions({ counts: statusCounts, active: filter, total: threadCount });
-  const totalCount = threadCount + textCount + selectionCount + areaList.length;
+  // Element picks are counted on the toolbar badge, not here.
+  const totalCount = everything.filter((item) => item.kind !== 'inspect').length;
 
   return (
     <>

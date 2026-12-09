@@ -62,6 +62,9 @@ export function wirePanelState() {
   });
 }
 
+/** The ⌘K command panel. */
+export const showCommandPanel = signal(false);
+
 /** Peer ID we're currently following (auto-scroll to their cursor) */
 export const followingPeer = signal<string | null>(null);
 

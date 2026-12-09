@@ -99,7 +99,7 @@ export const spaceHeld = signal(false);
 export const panActive = computed(() => handTool.value || spaceHeld.value);
 
 /** How a tool was reached. A programmatic switch — Escape, an inspector exit — reports `other`. */
-export type ToolSelectVia = 'toolbar' | 'shortcut' | 'radial' | 'other';
+export type ToolSelectVia = 'toolbar' | 'shortcut' | 'radial' | 'palette' | 'other';
 
 let pendingVia: ToolSelectVia = 'other';
 

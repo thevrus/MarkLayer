@@ -9,7 +9,7 @@ import {
 import { redo, undo } from '@ext/lib/ops';
 import { useSignalEffect } from '@preact/signals';
 import { refit, stepCanvasZoom, zoomCanvasTo } from '../deviceCamera';
-import { focusedAnnotationId, showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
+import { focusedAnnotationId, showAnnotationPanel, showBoard, showCommandPanel, showInfoPanel } from '../ui-state';
 import { setBoardOpen } from '../viewer-actions';
 import { deviceOverview, isReadonly, stepZoom, viewerZoom } from '../viewer-state';
 import { viewerEscape } from './viewerEscape';
@@ -40,6 +40,13 @@ const BINDINGS: KeyBinding[] = [
   // The board is the same annotations in another arrangement, so a read-only guest
   // gets it too. ⌘B is free in a browser: the bookmarks bar is ⌘⇧B.
   { keys: '$mod+KeyB', on: pd(() => setBoardOpen({ open: !showBoard.value, via: 'shortcut' })) },
+  // Read-only too: most of what it reaches is finding things, not changing them.
+  {
+    keys: '$mod+KeyK',
+    on: pd(() => {
+      showCommandPanel.value = !showCommandPanel.value;
+    }),
+  },
   // One owner per key: while the device canvas is up, zoom means its camera.
   { keys: '$mod+Equal', on: pd(() => (deviceOverview.value ? stepCanvasZoom(1) : stepZoom(1))) },
   { keys: '$mod+Minus', on: pd(() => (deviceOverview.value ? stepCanvasZoom(-1) : stepZoom(-1))) },

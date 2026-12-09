@@ -9,9 +9,11 @@ onHydrate(() => {
   const stored = lsGet('ml-theme');
   if (isTheme(stored)) theme.value = stored;
 });
+const THEME_ORDER: Theme[] = ['light', 'dark', 'system'];
+/** Where `cycleTheme` goes from `t`, for a label that names the next press. */
+export const nextTheme = (t: Theme): Theme => THEME_ORDER[(THEME_ORDER.indexOf(t) + 1) % THEME_ORDER.length] ?? 'light';
 export function cycleTheme() {
-  const order: Theme[] = ['light', 'dark', 'system'];
-  const next = order[(order.indexOf(theme.value) + 1) % order.length] ?? 'light';
+  const next = nextTheme(theme.value);
   theme.value = next;
   lsSet('ml-theme', next);
 }
