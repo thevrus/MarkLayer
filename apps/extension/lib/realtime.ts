@@ -10,6 +10,7 @@ import {
 import { signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
 import { track } from './analytics';
+import { announceAgentFix, syncAgentFixes } from './checkFix';
 import { host } from './host-config';
 import { FALLBACK_PEER_COLOR, localUser, onProfileChange } from './identity';
 import { mergeOps } from './mergeOps';
@@ -227,6 +228,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
         // Unread ops are dropped here, not merged: one from a newer client must not reach the renderer.
         const remote = parseOps(msg.ops);
         operations.value = mergeOps({ local: operations.value, remote });
+        syncAgentFixes({ arriving });
         if (arriving) host.capabilities.fx?.arrived({ ops: remote, room: roomId });
         if (msg.createdAt != null) createdAt.value = msg.createdAt;
         if (msg.expiresAt != null) expiresAt.value = msg.expiresAt;
@@ -249,11 +251,14 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
       }
       case 'op':
         if (applyChange({ type: 'op', op: msg.op }, { origin: 'remote' })) {
+          announceAgentFix(msg.op.id);
           host.capabilities.fx?.opReceived({ op: msg.op, room: roomId });
         }
         break;
       case 'update_op':
-        applyChange({ type: 'update_op', opId: msg.opId, patch: msg.patch }, { origin: 'remote' });
+        if (applyChange({ type: 'update_op', opId: msg.opId, patch: msg.patch }, { origin: 'remote' })) {
+          announceAgentFix(msg.opId);
+        }
         break;
       case 'undo':
         applyChange({ type: 'undo', opId: msg.opId }, { origin: 'remote' });

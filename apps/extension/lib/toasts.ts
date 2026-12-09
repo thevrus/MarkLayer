@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { track } from './analytics';
+import { announce } from './announce';
 
 export interface ToastAction {
   label: string;
@@ -45,6 +46,7 @@ export function toast(
 ) {
   const id = ++_toastId;
   toasts.value = [...toasts.value, { id, message, type, action }];
+  announce(message);
   timers.set(id, { timer: setTimeout(() => dismiss(id), duration), remaining: duration, startedAt: Date.now() });
 }
 
