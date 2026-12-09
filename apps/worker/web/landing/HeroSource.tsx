@@ -33,7 +33,6 @@ const isSource = (v: unknown): v is Source => SOURCES.some((s) => s.id === v);
 const SUGGESTIONS = [
   { name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Web_annotation' },
   { name: 'Example.com', url: 'https://example.com/' },
-  { name: 'Product Hunt', url: 'https://www.producthunt.com/products/marklayer' },
 ];
 
 const LIMIT = `up to ${MAX_UPLOAD_BYTES / 1024 / 1024}MB`;
