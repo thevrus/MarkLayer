@@ -7,7 +7,7 @@ mock.module('idb-keyval', () => ({
   set: async () => {},
   del: async () => {},
 }));
-const { agentFix, announceAgentFix, seedAgentFixes } = await import('./checkFix');
+const { agentFix, announceAgentFix, syncAgentFixes } = await import('./checkFix');
 const { operations } = await import('./ops');
 const { announcement } = await import('./announce');
 
@@ -53,19 +53,19 @@ describe('agentFix', () => {
   });
 });
 
-describe('reading an agent fix out to a screen reader', () => {
-  const heard = async () => {
-    await Bun.sleep(60);
-    const text = announcement.value;
-    announcement.value = '';
-    return text;
-  };
+const heard = async () => {
+  await Bun.sleep(60);
+  const text = announcement.value;
+  announcement.value = '';
+  return text;
+};
 
+describe('reading an agent fix out to a screen reader', () => {
   test('a fix already in the room when it loads stays quiet; one that lands live is read once', async () => {
     await heard(); // drain a toast another test left pending
     const reply = (id: string, parentId: string) => ({ ...agentReply, id, parentId });
     operations.value = [op({ id: 'old', status: 'resolved' }), reply('old-r', 'old'), op({ id: 'new' })];
-    seedAgentFixes();
+    syncAgentFixes({ arriving: true });
     announceAgentFix('old-r');
     expect(await heard()).toBe('');
 
@@ -84,26 +84,20 @@ describe('reading an agent fix out to a screen reader', () => {
 
 describe('a thread the agent fixes twice', () => {
   test('is read out again after it was reopened and resolved a second time', async () => {
-    const settle = async () => {
-      await Bun.sleep(60);
-      const text = announcement.value;
-      announcement.value = '';
-      return text;
-    };
-    await settle();
+    await heard();
     const setStatus = (status: CommentOp['status']) => {
       operations.value = operations.value.map((o) => (o.id === 't' ? { ...o, status } : o));
       announceAgentFix('t');
     };
     operations.value = [op({ id: 't' }), { ...agentReply, id: 't-r1', parentId: 't' }];
-    seedAgentFixes();
+    syncAgentFixes({ arriving: true });
     setStatus('resolved');
-    expect(await settle()).toBe('Claude resolved a comment: Fixed it');
+    expect(await heard()).toBe('Claude resolved a comment: Fixed it');
 
     setStatus('open');
     operations.value = [...operations.value, { ...agentReply, id: 't-r2', parentId: 't', text: 'Fixed it properly' }];
     announceAgentFix('t-r2');
     setStatus('resolved');
-    expect(await settle()).toBe('Claude resolved a comment: Fixed it properly');
+    expect(await heard()).toBe('Claude resolved a comment: Fixed it properly');
   });
 });

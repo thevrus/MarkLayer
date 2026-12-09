@@ -199,6 +199,14 @@ export function displayHost(url: string): string | null {
   }
 }
 
+/** `https://www.example.com/a?b` → `example.com/a?b`: host and path, the scheme dropped. The input when it is not a URL. */
+export function displayUrl(url: string): string {
+  const host = displayHost(url);
+  if (host === null) return url;
+  const { pathname, search } = new URL(url);
+  return `${host}${pathname === '/' ? '' : pathname}${search}`;
+}
+
 function roomIdFromUrl(value: string): string | null {
   // A pasted link often arrives without its scheme, and the bare-id path in
   // `parseRoomRef` would reject it on the slash, so try both spellings.

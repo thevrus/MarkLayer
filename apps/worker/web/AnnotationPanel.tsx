@@ -465,12 +465,15 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
   };
   const everything = collectAnnotationItems();
   // The status filter narrows comments only; the counts it shows are over all of them.
-  const items = everything.filter((item) => {
-    if (item.kind !== 'comment') return true;
-    const s = getCommentStatus(item.op);
-    statusCounts[s]++;
-    return filter === 'all' || s === filter;
-  });
+  const items: typeof everything = [];
+  for (const item of everything) {
+    if (item.kind === 'comment') {
+      const s = getCommentStatus(item.op);
+      statusCounts[s]++;
+      if (filter !== 'all' && s !== filter) continue;
+    }
+    items.push(item);
+  }
 
   // A focused annotation that was deleted, or filtered out from under the view,
   // drops back to the list rather than leaving the panel on a dead detail.

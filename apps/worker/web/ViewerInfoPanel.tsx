@@ -6,7 +6,12 @@ import { connected, createdAt, expiresAt, isOwned } from '@ext/lib/realtime';
 import { HOW_IT_WORKS_URL, npxMcpCommand } from '@ext/lib/share';
 import { copyText } from '@ext/lib/toasts';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
-import { mcpAddCommand as claudeMcpCommand, displayHost, isStoredUpload, mcpEndpoint } from '@marklayer/brand/links';
+import {
+  mcpAddCommand as claudeMcpCommand,
+  displayUrl,
+  isStoredUpload,
+  mcpEndpoint,
+} from '@marklayer/brand/links';
 import type { DrawOp } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { ArrowUpRight, BookOpen, Bot, Check, Columns2, Copy, Heart, X } from 'lucide-preact';
@@ -135,14 +140,6 @@ function PeopleRow() {
       </span>
     </InfoRow>
   );
-}
-
-/** Host and path only: the scheme is noise here, and the full URL is one hover away. */
-function displayUrl(url: string): string {
-  const host = displayHost(url);
-  if (host === null) return url;
-  const { pathname, search } = new URL(url);
-  return `${host}${pathname === '/' ? '' : pathname}${search}`;
 }
 
 function PageRow({ url }: { url: string }) {

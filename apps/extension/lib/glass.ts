@@ -4,6 +4,10 @@
  * Opaque panels and bars come from `geist` instead.
  */
 
+/** A box that follows the pointer: position and size glide on the track step. */
+export const TRACK_BOX_TRANSITION =
+  'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease';
+
 export const glass = {
   /** Base UI `Menu.Popup` shell — the context menu and the triage dropdowns share it. */
   menuPopup: `py-1 select-none outline-none origin-(--transform-origin)

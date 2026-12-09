@@ -5,7 +5,7 @@ import { AvatarGroup } from '@ext/components/AvatarGroup';
 import { IdentityCard } from '@ext/components/IdentityCard';
 import { Tooltip } from '@ext/components/Tooltip';
 import { geist } from '@ext/lib/geist';
-import { cycleTheme, theme } from '@ext/lib/prefs';
+import { theme } from '@ext/lib/prefs';
 import { peerCount, peers } from '@ext/lib/presence';
 import { connected } from '@ext/lib/realtime';
 import { copyText } from '@ext/lib/toasts';
@@ -25,10 +25,7 @@ import {
   MessageSquare,
   Mic,
   MicOff,
-  MonitorCog,
   MonitorPlay,
-  Moon,
-  Sun,
   Video,
   VideoOff,
 } from 'lucide-preact';
@@ -42,6 +39,7 @@ import { type PreviewInfo, previewInfo } from './review';
 import { SharePopover } from './SharePopover';
 import { DEVICE_ICONS, HOME_LINK_PROPS, Logo } from './shared';
 import { openSupportCard } from './support-ui';
+import { switchTheme, THEMES } from './theme-ui';
 import { onFollowScroll, presenting, setPresenting, showAnnotationPanel, showInfoPanel } from './ui-state';
 import { cssScale, deviceMode, deviceOverview, isReadonly, viewerZoom } from './viewer-state';
 import { toggleMute, videoActive, voiceActive, voiceMuted } from './voiceSignals';
@@ -484,23 +482,13 @@ function SupportButton() {
   );
 }
 
-/** One lookup rather than two parallel ternaries, so a theme cannot gain an icon without a name. */
-const THEMES = {
-  system: { Icon: MonitorCog, label: 'System' },
-  dark: { Icon: Moon, label: 'Dark' },
-  light: { Icon: Sun, label: 'Light' },
-};
-
 function ThemeButton() {
   const { Icon, label } = THEMES[theme.value];
   return (
     <BarButton
       icon={<Icon size={16} strokeWidth={1.5} aria-hidden="true" />}
       tip={`Theme: ${label}`}
-      onClick={() => {
-        cycleTheme();
-        capture('theme_changed', { theme: theme.value });
-      }}
+      onClick={switchTheme}
     />
   );
 }

@@ -27,7 +27,10 @@ export function collectAnnotationItems(): AnnotationItem[] {
   }
   for (const op of areas.value) items.push({ kind: 'area', op });
   for (const op of inspects.value) items.push({ kind: 'inspect', op });
-  return items.sort((a, b) => itemAnchor(a).y - itemAnchor(b).y);
+  return items
+    .map((item) => ({ item, y: itemAnchor(item).y }))
+    .sort((a, b) => a.y - b.y)
+    .map(({ item }) => item);
 }
 
 /**

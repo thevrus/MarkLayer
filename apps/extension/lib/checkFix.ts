@@ -73,11 +73,6 @@ export function syncAgentFixes({ arriving }: { arriving: boolean }) {
   for (const root of rootComments.value) noteFix({ root, say: !arriving });
 }
 
-/** Mark every thread an agent has already closed as heard, so loading a room reads none of them out. */
-export function seedAgentFixes() {
-  syncAgentFixes({ arriving: true });
-}
-
 /** After a remote change to `opId`: if it completed an agent's fix, say so once per fix. Sighted users get the banner. */
 export function announceAgentFix(opId: string) {
   const changed = comments.value.find((o) => o.id === opId);

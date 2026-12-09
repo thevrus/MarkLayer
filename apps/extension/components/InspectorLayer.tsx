@@ -10,7 +10,7 @@ import { track } from '../lib/analytics';
 import { secondaryBtn, submitBtn, textareaCls } from '../lib/buttons';
 import { detectFrameworkComponent } from '../lib/fiber-bridge';
 import { GLYPH, geist } from '../lib/geist';
-import { glass } from '../lib/glass';
+import { glass, TRACK_BOX_TRANSITION } from '../lib/glass';
 import { altWheelWalker, stepHover } from '../lib/hover-walk';
 import { BrandIcon, Icon } from '../lib/icons';
 import { signedBy } from '../lib/identity';
@@ -57,8 +57,7 @@ export function HoverHighlight({ state }: { state: HoverState }) {
           background: 'color-mix(in oklab, var(--ds-blue-800) 8%, transparent)',
           boxShadow:
             '0 0 0 1.5px color-mix(in oklab, var(--ds-blue-800) 90%, transparent), 0 0 0 4px color-mix(in oklab, var(--ds-blue-800) 14%, transparent)',
-          transition:
-            'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
+          transition: TRACK_BOX_TRANSITION,
         }}
       />
       <HoverTooltip state={state} />
@@ -630,8 +629,7 @@ export function SelectedHighlight({ rect }: { rect: DOMRect }) {
         height: rect.height + 4,
         background: 'color-mix(in oklab, var(--ds-blue-800) 10%, transparent)',
         boxShadow: '0 0 0 4px color-mix(in oklab, var(--ds-blue-800) 14%, transparent)',
-        transition:
-          'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
+        transition: TRACK_BOX_TRANSITION,
       }}
     />
   );

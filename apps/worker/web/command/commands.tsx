@@ -1,20 +1,21 @@
 import { Icon, type IconName } from '@ext/lib/icons';
 import { copyOpenAnnotations, openAnnotationTotal, operations } from '@ext/lib/ops';
-import { cycleTheme, nextTheme, theme } from '@ext/lib/prefs';
+import { nextTheme, theme } from '@ext/lib/prefs';
 import { getCommentStatus, STATUS_LABELS } from '@ext/lib/status-ui';
 import { timeAgo } from '@ext/lib/time';
 import { elementToolsUnavailable, selectTool } from '@ext/lib/tool-state';
 import { SHORTCUTS, TOOL_DEFS, TOOLS, toolLabel } from '@ext/lib/tools';
 import { toggleUiHidden, uiHidden } from '@ext/lib/ui-state';
+import { displayUrl } from '@marklayer/brand/links';
 import { isClosed } from '@marklayer/types/ops';
 import { TOOL_CATALOG } from '@marklayer/types/tools';
-import { Columns3, Expand, MessageSquare, MonitorCog, Moon, Sun } from 'lucide-preact';
+import { Columns3, Expand, MessageSquare } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { capture } from '../analytics';
 import { collectAnnotationItems, itemAnchor, itemLabel, opBody } from '../annotationItems';
 import { currentPageIdx, pageUrl, projectPages, switchPage } from '../projects';
 import { shareRoom } from '../share-room';
 import { openSupportCard } from '../support-ui';
+import { switchTheme, THEMES } from '../theme-ui';
 import { showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { compactChrome, isReadonly, viewerZoom } from '../viewer-state';
@@ -39,7 +40,7 @@ export interface Command extends Searchable {
 
 const glyph = (name: IconName) => <Icon name={name} size={16} strokeWidth={1.5} />;
 /** The top bar draws these with lucide directly; the row matches the button it stands in for. */
-const barGlyph = (Glyph: typeof Sun) => <Glyph size={16} strokeWidth={1.5} aria-hidden="true" />;
+const barGlyph = (Glyph: typeof Columns3) => <Glyph size={16} strokeWidth={1.5} aria-hidden="true" />;
 
 /** The comment's own pin, as the panel draws it, so a row is recognisable as the mark on the page. */
 function CommentDisc({ color, num, closed }: { color: string; num: number; closed: boolean }) {
@@ -91,8 +92,6 @@ function toolCommands(): Command[] {
     run: () => selectTool({ tool, via: 'palette' }),
   }));
 }
-
-const THEME_GLYPH = { light: Sun, dark: Moon, system: MonitorCog } as const;
 
 function actionCommands(): Command[] {
   const writable = !isReadonly.value;
@@ -156,13 +155,10 @@ function actionCommands(): Command[] {
     {
       id: 'theme',
       group: 'actions',
-      title: `Switch to ${nextTheme(theme.value)} theme`,
+      title: `Switch to ${THEMES[nextTheme(theme.value)].label.toLowerCase()} theme`,
       keywords: 'dark light system appearance',
-      glyph: barGlyph(THEME_GLYPH[nextTheme(theme.value)]),
-      run: () => {
-        cycleTheme();
-        capture('theme_changed', { theme: theme.value });
-      },
+      glyph: barGlyph(THEMES[nextTheme(theme.value)].Icon),
+      run: switchTheme,
     },
     {
       id: 'hide-ui',
@@ -185,15 +181,6 @@ function actionCommands(): Command[] {
   return all.filter((c): c is Command => c !== false);
 }
 
-function shortUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return `${u.hostname}${u.pathname === '/' ? '' : u.pathname}`;
-  } catch {
-    return url;
-  }
-}
-
 function pageCommands(): Command[] {
   const current = currentPageIdx.value;
   return projectPages.value.flatMap((page, i): Command[] => {
@@ -202,7 +189,7 @@ function pageCommands(): Command[] {
       {
         id: `page:${page.id}`,
         group: 'pages',
-        title: shortUrl(page.url),
+        title: displayUrl(page.url),
         keywords: page.url,
         glyph: glyph('globe'),
         run: () => switchPage(i),

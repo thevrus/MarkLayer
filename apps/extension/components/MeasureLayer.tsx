@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
 import { track } from '../lib/analytics';
 import { injectCrosshairCursor } from '../lib/dom';
+import { TRACK_BOX_TRANSITION } from '../lib/glass';
 import {
   type ContainerLines,
   type DistanceOverlay,
@@ -52,8 +53,7 @@ export function ElementOutline({
         background: dashed ? 'transparent' : BG,
         outline: `1.5px ${dashed ? 'dashed' : 'solid'} ${stroke}`,
         boxShadow: dashed ? 'none' : `0 0 0 4px ${GLOW}`,
-        transition:
-          'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, width var(--transition-duration-ml-track) ease, height var(--transition-duration-ml-track) ease',
+        transition: TRACK_BOX_TRANSITION,
       }}
     />
   );

@@ -237,7 +237,7 @@ function PaletteFilters() {
           value={g.id}
           className={cn(
             'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border-none cursor-pointer shrink-0 outline-none',
-            'text-meta font-medium transition-[background-color,color] duration-150',
+            'text-meta font-medium transition-[background-color,color] duration-ml-fast',
             'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
             f === g.id ? geist.ctlOn : geist.ctlIdle,
           )}
@@ -305,7 +305,7 @@ export function CommandPanel() {
       }}
     >
       <Dialog.Portal container={portalContainer.value ?? undefined}>
-        <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/40 animate-[fadeIn_120ms_ease-out]" />
+        <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/40 transition-opacity duration-ml-fast ease-out data-starting-style:opacity-0 data-ending-style:opacity-0" />
         <Dialog.Popup
           aria-label="Command menu"
           // The field keeps focus wherever the panel is clicked, so its keys never stop working.
@@ -317,7 +317,8 @@ export function CommandPanel() {
             glass.font,
             'fixed left-1/2 top-[14vh] -translate-x-1/2 z-2147483647 pointer-events-auto',
             'w-[600px] max-w-[calc(100vw-32px)] overflow-hidden flex flex-col outline-none',
-            'animate-[mlPanelIn_160ms_cubic-bezier(0.16,1,0.3,1)]',
+            'transition-[opacity,scale] duration-ml-fast ease-ml-spring',
+            'data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95',
           )}
         >
           <PaletteProvider>
