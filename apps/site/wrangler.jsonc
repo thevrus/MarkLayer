@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "marklayer-site",
+  // The personal MarkLayer account, pinned so a `wrangler login` to another account fails instead of deploying there.
+  "account_id": "6c965306bd26f9fc9dd1caad4c2b4291",
   "pages_build_output_dir": "dist",
   "compatibility_date": "2026-08-15"
 }
