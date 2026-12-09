@@ -55,7 +55,7 @@
     },
     "apps/mcp": {
       "name": "marklayer-mcp",
-      "version": "0.6.2",
+      "version": "0.7.0",
       "bin": {
         "marklayer-mcp": "dist/cli.js",
       },
@@ -146,7 +146,7 @@
     },
     "packages/agent-tools": {
       "name": "@marklayer/agent-tools",
-      "version": "0.6.2",
+      "version": "0.7.0",
       "dependencies": {
         "@marklayer/brand": "workspace:*",
         "@marklayer/types": "workspace:*",
