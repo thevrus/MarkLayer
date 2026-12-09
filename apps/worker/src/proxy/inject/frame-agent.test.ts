@@ -18,7 +18,7 @@ describe('the frame agent', () => {
     const obeyed: AgentCommand[] = [];
     listenForCommands({ win, appOrigin: APP, run: (command) => obeyed.push(command) });
     const send = ({ source, origin }: { source: object; origin: string }) => {
-      const event = new MessageEvent('message', { data: { type: AGENT_COMMAND.reload }, origin });
+      const event = new MessageEvent('message', { data: { type: AGENT_COMMAND.still }, origin });
       Object.defineProperty(event, 'source', { value: source });
       win.dispatchEvent(event);
     };
@@ -26,6 +26,6 @@ describe('the frame agent', () => {
     send({ source: parent, origin: 'https://evil.example' });
     expect(obeyed).toEqual([]);
     send({ source: parent, origin: APP });
-    expect(obeyed).toEqual([{ type: AGENT_COMMAND.reload }]);
+    expect(obeyed).toEqual([{ type: AGENT_COMMAND.still }]);
   });
 });

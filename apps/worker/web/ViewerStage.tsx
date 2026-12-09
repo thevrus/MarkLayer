@@ -15,24 +15,19 @@ import { Loader2 } from 'lucide-preact';
 import { FRAME_SANDBOX } from '../shared/frame-protocol';
 import { AnnotationPanel, AnnotationSheet, DockedAnnotationPanel } from './AnnotationPanel';
 import { capture } from './analytics';
+import { placeRedaction } from './anchor-jobs';
 import { CursorLayer } from './CursorLayer';
 import { DeviceOverview } from './DeviceOverview';
 import { audioConstraint } from './devicePrefs';
 import { frameSrc, liveRoomUrl } from './docSource';
 import { shootFrame } from './frameShot';
-import {
-  captureAnchors,
-  frameViewport,
-  sameOriginWindow,
-  useFrameMarkPointer,
-  useFrameRectTracker,
-  wheelUnit,
-} from './iframeOverlay';
+import { frameViewport, useFrameMarkPointer, useFrameRectTracker, wheelUnit } from './iframeOverlay';
 import { annotationId, originalWidth, pageUrl, transcribeVideo, uploadVideo } from './projects';
 import { redactionBoxes } from './redactions';
 import { HOME_LINK_PROPS, Logo, TextInputOverlay } from './shared';
 import { annotationPanelOpen, commentPopover, selectionPopover, showAnnotationPanel, textInput } from './ui-state';
 import { DockedInfoPanel, InfoPanel } from './ViewerInfoPanel';
+import { viewerLink } from './viewer/viewerLink';
 import {
   compactChrome,
   cssScale,
@@ -55,7 +50,7 @@ import { WebGuideLayer } from './WebGuideLayer';
 import { WebInspectorLayer } from './WebInspectorLayer';
 import { WebMeasureLayer } from './WebMeasureLayer';
 import { WebMultiInspectLayer } from './WebMultiInspectLayer';
-import { placeInFrame, WebRedactLayer, WebRedactShape } from './WebRedactLayer';
+import { WebRedactLayer, WebRedactShape } from './WebRedactLayer';
 import { WebSelectionHighlight } from './WebSelectionHighlight';
 import { WebSelectionPopover } from './WebSelectionPopover';
 import { WebSitePins } from './WebSitePin';
@@ -259,24 +254,24 @@ function ProxiedPage() {
 }
 
 /** Anchored annotations that render as DOM rather than into the canvas. */
-function AnchoredOps({ frameDoc }: { frameDoc: Document | null | undefined }) {
+function AnchoredOps() {
   const scrollY = iframeScrollY.value;
   useFrameMarkPointer(useViewerFrame().meta.frameRef);
   return (
     <>
       <div class="absolute inset-0 pointer-events-none overflow-hidden">
         {deviceSelections.value.map((op) => (
-          <WebSelectionHighlight key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
+          <WebSelectionHighlight key={op.id} op={op} scrollY={scrollY} />
         ))}
       </div>
       <div class="absolute inset-0 pointer-events-none overflow-hidden">
         {deviceAreas.value.map((op) => (
-          <WebAreaShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
+          <WebAreaShape key={op.id} op={op} scrollY={scrollY} />
         ))}
       </div>
       <div class="absolute inset-0 pointer-events-none overflow-hidden">
         {redacts.value.map((op) => (
-          <WebRedactShape key={op.id} op={op} scrollY={scrollY} frameDoc={frameDoc} />
+          <WebRedactShape key={op.id} op={op} scrollY={scrollY} />
         ))}
       </div>
     </>
@@ -307,7 +302,6 @@ function AuthoringLayers() {
 function TextPlacement() {
   const {
     actions: { canvasCoords },
-    meta: { frameRef },
   } = useViewerFrame();
   const modes = pointerModes();
   return (
@@ -325,22 +319,21 @@ function TextPlacement() {
           x={textInput.value.x}
           y={textInput.value.y}
           scrollY={iframeScrollY.value}
-          onCommit={(text) => {
-            if (text && textInput.value) {
-              const { x, y } = textInput.value;
-              pushDeviceOp({
-                ...makeTextOp({
-                  text,
-                  x,
-                  y,
-                  color: color.value,
-                  lineWidth: lineWidth.value,
-                  viewport: frameViewport(frameRef.current),
-                }),
-                ...captureAnchors({ frame: frameRef.current, x, y }),
-              });
-            }
+          onCommit={async (text) => {
+            const at = textInput.value;
             textInput.value = null;
+            if (!text || !at) return;
+            const { x, y } = at;
+            const op = makeTextOp({
+              text,
+              x,
+              y,
+              color: color.value,
+              lineWidth: lineWidth.value,
+              viewport: frameViewport(),
+            });
+            const anchors = await viewerLink.pick({ key: `text:${op.id}`, x, y });
+            pushDeviceOp({ ...op, ...anchors });
           }}
         />
       )}
@@ -350,15 +343,10 @@ function TextPlacement() {
 
 /** Everything drawn over the proxied page, in the page's own coordinate space. */
 function PageSurface() {
-  const { state, actions, meta } = useViewerFrame();
+  const { actions, meta } = useViewerFrame();
   const { canvasCoords, startDrawing } = actions;
   const { canvasRef, frameRef, innerRef } = meta;
   const modes = pointerModes();
-  // Subscribe to the load flag before reading the document: it flips on every
-  // (re)load, so the anchored overlays below always get the live document rather
-  // than the one that happened to be current at the last unrelated render.
-  state.iframeLoaded.value;
-  const frameDoc = frameRef.current?.contentDocument;
 
   return (
     <div
@@ -403,12 +391,12 @@ function PageSurface() {
         }}
       >
         {deviceComments.value.map((c) => (
-          <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} frameDoc={frameDoc} frame={frameRef.current} />
+          <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} movable />
         ))}
-        <WebSitePins scrollY={iframeScrollY.value} frameDoc={frameDoc} />
+        <WebSitePins scrollY={iframeScrollY.value} />
       </div>
 
-      <AnchoredOps frameDoc={frameDoc} />
+      <AnchoredOps />
       <TextPlacement />
 
       {!isReadonly.value && <AuthoringLayers />}
@@ -421,18 +409,18 @@ function PageSurface() {
 /** Starts the screenshot around a new pin, of what is on screen in the frame right now. */
 function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: number; y: number } }) {
   // `clientWidth`, not `innerWidth`: the shot is cut from the root's own box, which stops short of the scrollbar.
-  const width = frame?.contentDocument?.documentElement.clientWidth ?? 0;
+  const reported = viewerLink.viewport.peek();
   return snapshotPin({
     shoot: (crop) => shootFrame({ frame, crop }),
     pin: at,
-    viewport: { x: 0, y: iframeScrollY.value, width, height: sameOriginWindow(frame)?.innerHeight ?? 0 },
+    viewport: { x: 0, y: iframeScrollY.value, width: reported?.clientWidth ?? 0, height: reported?.height ?? 0 },
     color: color.value,
     // The crop is in the frame's document px, as the stored boxes are.
     redactions: () => {
       return redactionBoxes({
         ops: redacts.peek(),
         device: deviceMode.peek(),
-        place: placeInFrame(frame?.contentDocument),
+        place: (op) => placeRedaction({ op, resolved: viewerLink.resolved.peek(), frameWidth: reported?.width ?? 0 }),
       });
     },
   });
@@ -440,14 +428,14 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
 
 /** The comment being written, if any. Its own component so the placement point
  *  narrows once for both the panel position and the element it binds to. */
-function PendingComment({ frameRef }: { frameRef: { current: HTMLIFrameElement | null } }) {
+function PendingComment() {
   const at = commentPopover.value;
   if (!at) return null;
   const draft = {
     at,
-    capture: () => ({
-      ...captureAnchors({ frame: frameRef.current, x: at.x, y: at.y }),
-      captureViewport: frameViewport(frameRef.current),
+    capture: async () => ({
+      ...(await viewerLink.pick({ key: `comment:${at.x}:${at.y}`, x: at.x, y: at.y })),
+      captureViewport: frameViewport(),
     }),
     push: pushDeviceOp,
     onClose: () => {
@@ -504,7 +492,7 @@ function DeviceFrame() {
     >
       <PageSurface />
 
-      <PendingComment frameRef={frameRef} />
+      <PendingComment />
 
       {selectionPopover.value && (
         <WebSelectionPopover

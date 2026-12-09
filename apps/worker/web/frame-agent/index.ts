@@ -2,13 +2,15 @@ import { freezeDom, thawDom } from '@ext/lib/freeze-dom';
 import { findPageScroller, notePageScroller, scrollOffset, scrollPageBy, scrollPageTo } from '@ext/lib/scroller';
 import { AGENT_COMMAND, FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AgentCommand, FrameMessage } from '../../shared/frame-protocol';
+import { anchorKeeper, resolveJob } from './anchors';
 import { listenForCommands } from './commands';
 
 const STILL_STYLE_ID = 'ml-still';
+const NO_SCROLLBARS_STYLE_ID = 'ml-no-scrollbars';
 
 /**
  * The viewer's hands inside the framed page: it reports load state, scroll, pointer and
- * mutations, and carries out freeze, still, scroll and reload, all over `postMessage`, so the
+ * mutations, and carries out freeze, still, scroll and anchors, all over `postMessage`, so the
  * viewer never has to touch this document and keeps working once the page has its own origin.
  */
 export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
@@ -41,15 +43,23 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
       isDocument: doc.documentElement?.dataset.doc === '1',
     });
   };
+  const anchors = anchorKeeper({ doc, docId, post });
+  const relayout = coalesce(anchors.relayout);
+  const replace = coalesce(anchors.push);
   doc.addEventListener('readystatechange', () => {
     findPageScroller(doc);
     sendState();
+    relayout();
   });
+  window.addEventListener('load', relayout);
+  window.addEventListener('resize', relayout);
+  // A reflow with no mutation behind it (a late font, an image's intrinsic size) moves anchors too.
+  new ResizeObserver(relayout).observe(doc.documentElement);
 
   // From parse on: a parser-blocking script can pin `readyState` at 'loading' for good, and the
   // viewer still needs to hear that the body filled in.
   const flushMutation = coalesce(() => {
-    post({ type: FRAME_MESSAGE.agentMutation });
+    relayout();
     if (!reportedBody && hasBody()) sendState();
   });
   new MutationObserver(flushMutation).observe(doc, { subtree: true, childList: true, attributes: true });
@@ -64,6 +74,7 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
     (e) => {
       notePageScroller(doc, e.target);
       sendScroll();
+      replace();
     },
     { capture: true, passive: true },
   );
@@ -95,33 +106,67 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
   );
   window.addEventListener('mousedown', (e) => sendPointer('down', e));
 
-  listenForCommands({ win: window, appOrigin, run: (command) => obey({ command, doc }) });
+  listenForCommands({ win: window, appOrigin, run: (command) => obey({ command, doc, docId, anchors, post }) });
   sendState();
 }
 
-function obey({ command, doc }: { command: AgentCommand; doc: Document }): void {
+function addStyle({ doc, id, css }: { doc: Document; id: string; css: string }): void {
+  if (doc.getElementById(id)) return;
+  const style = doc.createElement('style');
+  style.id = id;
+  style.textContent = css;
+  (doc.head ?? doc.documentElement).appendChild(style);
+}
+
+function obey({
+  command,
+  doc,
+  docId,
+  anchors,
+  post,
+}: {
+  command: AgentCommand;
+  doc: Document;
+  docId: string;
+  anchors: ReturnType<typeof anchorKeeper>;
+  post: (message: FrameMessage) => void;
+}): void {
   switch (command.type) {
     case AGENT_COMMAND.freeze:
       if (command.on) freezeDom({ doc });
       else thawDom(doc);
       break;
-    case AGENT_COMMAND.still: {
+    case AGENT_COMMAND.still:
       // Stops the page scrolling, so a wheel over the landing's demo chains to the landing.
-      if (doc.getElementById(STILL_STYLE_ID)) break;
-      const style = doc.createElement('style');
-      style.id = STILL_STYLE_ID;
-      style.textContent = 'html,body{overflow:hidden !important}';
-      (doc.head ?? doc.documentElement).appendChild(style);
+      addStyle({ doc, id: STILL_STYLE_ID, css: 'html,body{overflow:hidden !important}' });
       break;
-    }
+    case AGENT_COMMAND.hideScrollbars:
+      // A preview scrolled from outside: still scrollable, just without the bars.
+      addStyle({
+        doc,
+        id: NO_SCROLLBARS_STYLE_ID,
+        css: '*{scrollbar-width:none !important}*::-webkit-scrollbar{display:none !important}',
+      });
+      break;
     case AGENT_COMMAND.scrollBy:
       scrollPageBy(window, command.dx, command.dy);
       break;
     case AGENT_COMMAND.scrollTo:
       scrollPageTo(window, { top: command.top, behavior: command.smooth ? 'smooth' : 'auto' });
       break;
-    case AGENT_COMMAND.reload:
-      location.reload();
+    case AGENT_COMMAND.anchors:
+      anchors.setJobs(command.jobs);
+      break;
+    case AGENT_COMMAND.pick:
+      post({ type: FRAME_MESSAGE.picked, req: command.req, doc: docId, ...anchors.pick(command) });
+      break;
+    case AGENT_COMMAND.resolve:
+      post({
+        type: FRAME_MESSAGE.resolved,
+        req: command.req,
+        doc: docId,
+        result: resolveJob({ job: command.job, doc }),
+      });
       break;
   }
 }

@@ -16,6 +16,7 @@ import { isClaudeAppUrl } from '../shared/claude-app';
 import { AGENT_COMMAND, FRAME_MESSAGE, tellFrameAgent } from '../shared/frame-protocol';
 import type { Firewall } from '../shared/proxy-errors';
 import { isRestrictedUrl } from '../shared/restricted-hosts';
+import { placeRedaction } from './anchor-jobs';
 import { useFrameScrollerMirror } from './iframeOverlay';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
@@ -36,10 +37,10 @@ import { useRenderOutcome } from './viewer/useRenderOutcome';
 import { useSelectionPopover } from './viewer/useSelectionPopover';
 import { useStrokeInput } from './viewer/useStrokeInput';
 import { useViewerKeymap } from './viewer/useViewerKeymap';
+import { useViewerLink, viewerLink } from './viewer/viewerLink';
 import { compactChrome, cssScale, iframeScrollY, isReadonly, isStillFrame } from './viewer-state';
 import { FAILURE_COPY, type RenderFailure, type ViewerFrame, ViewerFrameProvider } from './viewerFrame';
 import { voiceActive } from './voiceSignals';
-import { placeInFrame } from './WebRedactLayer';
 
 // WebRTC engine lives in its own chunk — only fetched when a user joins voice/video.
 const VoiceEngine = lazy(() => import('./VoiceEngine'));
@@ -57,7 +58,11 @@ export default function Viewer() {
   const frameRef = useRef<HTMLIFrameElement>(null);
   // Where the room's redactions sit in this frame now, so a new note on one stores none of what it covers.
   useSignalEffect(() =>
-    provideRedactionBoxes(() => redacts.peek().map(placeInFrame(frameRef.current?.contentDocument))),
+    provideRedactionBoxes(() => {
+      const resolved = viewerLink.resolved.peek();
+      const frameWidth = viewerLink.viewport.peek()?.width ?? 0;
+      return redacts.peek().map((op) => placeRedaction({ op, resolved, frameWidth }));
+    }),
   );
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -91,6 +96,7 @@ export default function Viewer() {
   const voiceMounted = voiceActive.value;
 
   useFrameSession({ frameRef });
+  useViewerLink(frameRef);
   useFrameScrollerMirror(frameRef);
   useSignalEffect(watchUse);
   useViewerKeymap();
@@ -108,14 +114,14 @@ export default function Viewer() {
     if (pid) void openProject(pid);
   });
 
-  const { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading } = useRenderOutcome({
+  const { failRender, frameLoaded, frameErrored, frameReady, markLoading } = useRenderOutcome({
     frameRef,
     iframeLoaded,
     renderFailed,
     pageSlow,
   });
   useFrameMessages({ frameRef, blockedEgressIp, blockedFirewall, failRender, frameReady });
-  useCheckFix({ frameRef, agentPresent, markLoading, scrollTo: scrollToAnnotation });
+  useCheckFix({ frameRef, markLoading, scrollTo: scrollToAnnotation });
 
   // The landing swaps its poster for this room once there is a page to look at.
   useSignalEffect(() => {

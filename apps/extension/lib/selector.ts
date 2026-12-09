@@ -1,13 +1,8 @@
-import {
-  type ElementDetails,
-  FINGERPRINT_LEN,
-  normalizeText,
-  type TargetElement,
-  taskNote,
-} from '@marklayer/types/ops';
+import type { ElementDetails, TargetElement } from '@marklayer/types/ops';
+import { FINGERPRINT_LEN, normalizeText, taskNote } from '@marklayer/types/text';
 import { captureElementDetails, summarizeText } from './element-details';
 import { detectFrameworkComponent, type FrameworkComponent } from './fiber-bridge';
-import { isInsideMarkLayer } from './overlay-mount';
+import { isInsideMarkLayer } from './overlay-tags';
 import { scrollOffset } from './scroller';
 
 export type { FrameworkComponent } from './fiber-bridge';

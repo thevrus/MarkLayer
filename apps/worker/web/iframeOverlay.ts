@@ -1,11 +1,11 @@
-import { type AnchorDelta, applyAnchorDelta } from '@ext/lib/anchor';
 import { clearMarkPointer, setMarkPointer } from '@ext/lib/mark-hover';
 import { findPageScroller, notePageScroller, scrollOffset } from '@ext/lib/scroller';
 import { captureTarget, pickElementAtPoint } from '@ext/lib/selector';
 import type { CaptureViewport, PageAnchor, Point, TargetElement } from '@marklayer/types/ops';
 import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { capturePageAnchor, isPagedDocument, resolvePageAnchor } from './docAnchor';
+import { capturePageAnchor, isPagedDocument } from './docAnchor';
+import { viewerLink } from './viewer/viewerLink';
 import { cssScale, frameRect, iframeScrollY } from './viewer-state';
 
 // Cross-realm: iframe DOM nodes are instances of the iframe's Element, not the host's,
@@ -35,9 +35,9 @@ export function sameOriginWindow(frame: HTMLIFrameElement | null): Window | null
  * viewport, not the host window's — the host chrome and the CSS zoom are ours,
  * not the annotated page's, so recording them would misdescribe the capture.
  */
-export function frameViewport(frame: HTMLIFrameElement | null): CaptureViewport {
-  const { innerWidth: width, innerHeight: height } = sameOriginWindow(frame) ?? window;
-  return { width, height };
+export function frameViewport(): CaptureViewport {
+  const reported = viewerLink.viewport.peek();
+  return reported ? { width: reported.width, height: reported.height } : { width: innerWidth, height: innerHeight };
 }
 
 /**
@@ -90,31 +90,6 @@ export function captureAnchors({ frame, x, y, anchor }: FramePoint): { target?: 
     return { pdf: capturePageAnchor({ frame, ...(anchor ?? { x, y }) }) };
   }
   return { target: pickFrameTarget({ frame, x, y, anchor }) };
-}
-
-/**
- * Mirror of `captureAnchors` for the render side. A page's box is the whole
- * anchor, so there is no drift to measure against the stored point the way the
- * element strategies do — a page either exists at this number or it does not.
- */
-export function resolveAnchors({
-  target,
-  pdf,
-  docX,
-  docY,
-  doc,
-}: {
-  target?: TargetElement;
-  pdf?: PageAnchor;
-  docX: number;
-  docY: number;
-  doc: Document;
-}): Pick<AnchorDelta, 'x' | 'y' | 'strategy'> {
-  if (pdf) {
-    const p = resolvePageAnchor({ doc, anchor: pdf });
-    if (p) return { x: p.x, y: p.y, strategy: 'page' };
-  }
-  return applyAnchorDelta(target, { docX, docY }, { doc, win: doc.defaultView ?? undefined });
 }
 
 export function rectsEqual(a: DOMRectReadOnly, b: DOMRectReadOnly): boolean {

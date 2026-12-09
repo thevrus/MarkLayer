@@ -31,7 +31,7 @@ export function useSelectionPopover({
       screenX: screen.x,
       screenY: screen.y,
       target: el ? captureTarget({ el, anchor: { x: first.x, y: first.y }, selectedText: text }) : undefined,
-      captureViewport: frameViewport(frameRef.current),
+      captureViewport: frameViewport(),
       auto,
     };
   };

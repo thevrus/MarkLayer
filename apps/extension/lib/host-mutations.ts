@@ -1,4 +1,7 @@
 import { signal } from '@preact/signals';
+import { bumpAnchorGeneration } from './anchor-generation';
+
+export { anchorGeneration, bumpAnchorGeneration } from './anchor-generation';
 
 /**
  * Bumped at most once per animation frame on host-page scroll OR resize.
@@ -46,16 +49,6 @@ export function ensureScrollTickListener() {
  */
 export const hostMutationTick = signal(0);
 
-// DOM-change generation for anchor.ts's failed-resolution memo. A plain
-// counter, not a signal: reads must never subscribe. Lives here (not in
-// anchor.ts) because anchor.ts already imports this module, and both mutation
-// observers — the host-page one below and the web iframe's in
-// apps/worker/web/viewer-state.ts — bump it.
-let _anchorGeneration = 0;
-export const anchorGeneration = (): number => _anchorGeneration;
-export const bumpAnchorGeneration = (): void => {
-  _anchorGeneration++;
-};
 let _hostObserverAttached = false;
 let _hostObserver: MutationObserver | null = null;
 let _hostMutRaf = 0;

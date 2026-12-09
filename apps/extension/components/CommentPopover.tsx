@@ -29,8 +29,10 @@ import { useVoiceNote, VoiceButton, VoiceDraft } from './VoiceNote';
 interface DraftProps {
   /** Point the comment is pinned to, in the annotated page's document space. */
   at: { x: number; y: number };
-  /** Bind the point to the element under it so the pin survives a reflow. */
-  capture: () => { target?: TargetElement; captureViewport: CaptureViewport };
+  /** Bind the point to the element under it so the pin survives a reflow; the web viewer asks its frame, async. */
+  capture: () =>
+    | { target?: TargetElement; captureViewport: CaptureViewport }
+    | Promise<{ target?: TargetElement; captureViewport: CaptureViewport }>;
   push: (op: CommentOp) => void;
   onClose: () => void;
   /** Omitted where uploads shouldn't be offered — the marketing page's live demo, which
@@ -108,7 +110,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
       const attachments = await picker.settled();
       const id = nanoid();
       const mentioned = mentions();
-      const anchors = capture();
+      const anchors = await capture();
       const scope = scopeFor({ siteWide: siteWide.value, anchored: Boolean(anchors.target) });
       track('comment_submitted', {
         chars: txt?.length ?? 0,

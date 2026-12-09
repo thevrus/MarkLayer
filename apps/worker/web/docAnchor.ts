@@ -73,10 +73,14 @@ export function capturePageAnchor({
   x: number;
   y: number;
 }): PageAnchor | undefined {
-  const win = frame?.contentWindow;
   const doc = frame?.contentDocument;
-  if (!win || !doc) return undefined;
+  return doc ? capturePageAnchorIn({ doc, x, y }) : undefined;
+}
 
+/** `capturePageAnchor` from inside the document: the frame agent's side of it. */
+export function capturePageAnchorIn({ doc, x, y }: { doc: Document; x: number; y: number }): PageAnchor | undefined {
+  const win = doc.defaultView;
+  if (!win) return undefined;
   const clientX = x - win.scrollX;
   const clientY = y - win.scrollY;
   const el = pageAt({ doc, clientX, clientY });

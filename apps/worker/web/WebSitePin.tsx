@@ -5,11 +5,13 @@ import { glass } from '@ext/lib/glass';
 import { cn } from '@marklayer/ui/cn';
 import { computed } from '@preact/signals';
 import { Globe } from 'lucide-preact';
-import { cardFlip, resolveAnchors } from './iframeOverlay';
+import { pointAt, siteJobId } from './anchor-jobs';
+import { cardFlip } from './iframeOverlay';
 import type { SiteComment } from './pageMatch';
 import { projectPages, siteComments, switchPage } from './projects';
+import { viewerLink } from './viewer/viewerLink';
 import { openAnnotation } from './viewer-actions';
-import { compactChrome, cssScale, hoverless, iframeMutationTick, opMatchesDevice } from './viewer-state';
+import { compactChrome, cssScale, hoverless, opMatchesDevice } from './viewer-state';
 
 const deviceSiteComments = computed(() => siteComments.value.filter((m) => opMatchesDevice(m.op)));
 
@@ -32,11 +34,10 @@ function openThread({ op, pageIdx }: SiteComment) {
  * A site-wide comment from another page of the project, shown here because this page has the
  * element too. Read-only: the room that owns the thread is the only one that can write to it.
  */
-function WebSitePin({ mirror, scrollY, frameDoc }: { mirror: SiteComment; scrollY: number; frameDoc: Document }) {
-  iframeMutationTick.value;
+function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number }) {
   const { op, pageIdx, replies } = mirror;
-  const { x, y, strategy } = resolveAnchors({ target: op.target, docX: op.x, docY: op.y, doc: frameDoc });
-  // No element, no pin: the stored point belongs to another page's layout.
+  const { x, y, strategy } = pointAt({ resolved: viewerLink.resolved.value, id: siteJobId(op.id), at: op });
+  // No element, no pin: the stored point belongs to another page's layout. Unanswered counts as none.
   if (strategy === null) return null;
   const left = x;
   const top = y - scrollY;
@@ -119,12 +120,11 @@ function WebSitePin({ mirror, scrollY, frameDoc }: { mirror: SiteComment; scroll
 }
 
 /** Every site-wide comment the project's other pages left for the one on screen. */
-export function WebSitePins({ scrollY, frameDoc }: { scrollY: number; frameDoc: Document | null | undefined }) {
-  if (!frameDoc) return null;
+export function WebSitePins({ scrollY }: { scrollY: number }) {
   return (
     <>
       {deviceSiteComments.value.map((mirror) => (
-        <WebSitePin key={mirror.op.id} mirror={mirror} scrollY={scrollY} frameDoc={frameDoc} />
+        <WebSitePin key={mirror.op.id} mirror={mirror} scrollY={scrollY} />
       ))}
     </>
   );

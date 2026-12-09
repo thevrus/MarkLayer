@@ -1,14 +1,20 @@
 import { Tooltip } from '@ext/components/Tooltip';
-import { bumpAnchorGeneration } from '@ext/lib/host-mutations';
 import { useDismissible } from '@ext/lib/keymap';
 import { rootComments } from '@ext/lib/ops';
-import { findPageScroller, notePageScroller, scrollOffset, scrollPageBy } from '@ext/lib/scroller';
 import type { CommentOp, DeviceMode } from '@ext/lib/types';
 import { isSettled, resolveOpStatus } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
-import { computed, signal, useSignalEffect } from '@preact/signals';
+import { computed, signal, useComputed, useSignalEffect } from '@preact/signals';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { FRAME_SANDBOX_PREVIEW, hasFrameMarker } from '../shared/frame-protocol';
+import {
+  AGENT_COMMAND,
+  FRAME_MESSAGE,
+  FRAME_SANDBOX_PREVIEW,
+  onFrameMessage,
+  proxyFrameOrigin,
+  tellFrameAgent,
+} from '../shared/frame-protocol';
+import { anchorJob, pointAt } from './anchor-jobs';
 import {
   cam,
   type Frame,
@@ -21,8 +27,9 @@ import {
   touched,
   zoomAt,
 } from './deviceCamera';
-import { frameSrc, hideScrollbars } from './docSource';
-import { resolveAnchors, useIframeOverlay, wheelUnit } from './iframeOverlay';
+import { frameSrc } from './docSource';
+import { type FrameLink, useFrameLink } from './frame-link';
+import { wheelUnit } from './iframeOverlay';
 import { pageUrl } from './projects';
 import { DEVICE_ICONS, DEVICE_LABELS } from './shared';
 import { openAnnotation } from './viewer-actions';
@@ -39,9 +46,9 @@ interface Pin {
 }
 
 const panning = signal(false);
-const frameDocs = signal<Partial<Record<DeviceMode, Document>>>({});
-/** Bumped when a frame's page reflows (late fonts, lazy images), so its pins re-resolve. */
-const layoutTick = signal(0);
+/** Each preview's link to its page's agent, which resolves its pins through reflows. */
+const frameLinks = signal<Partial<Record<DeviceMode, FrameLink>>>({});
+const frameEls = new Map<DeviceMode, HTMLIFrameElement>();
 /** Each frame's page scroll, so its pins move with the page under them. */
 const frameScroll = signal<Partial<Record<DeviceMode, number>>>({});
 
@@ -57,13 +64,12 @@ const openComments = computed(() => {
 
 /** Open comments resolved against each frame's own page, in that page's document coordinates. */
 const framePins = computed(() => {
-  void layoutTick.value;
   const byMode: Partial<Record<DeviceMode, Pin[]>> = {};
   for (const f of frames.value) {
-    const doc = frameDocs.value[f.mode];
+    const resolved = frameLinks.value[f.mode]?.resolved.value ?? new Map();
     byMode[f.mode] = (openComments.value[f.mode] ?? [])
       .map((op) => {
-        const at = doc ? resolveAnchors({ target: op.target, pdf: op.pdf, docX: op.x, docY: op.y, doc }) : op;
+        const at = pointAt({ resolved, id: op.id, at: op });
         return { op, x: at.x, y: at.y };
       })
       .filter((p) => p.x >= 0 && p.x <= f.w);
@@ -84,59 +90,41 @@ function frameAt(at: { x: number; y: number }): Frame | undefined {
   return frames.value.find((f) => wx >= f.x && wx <= f.x + f.w && wy >= 0 && wy <= f.h);
 }
 
-function trackScroll({ mode, doc, win }: { mode: DeviceMode; doc: Document; win: Window }) {
-  findPageScroller(doc);
-  // A reload starts the new page at its top; the last page's offset would misplace every pin.
-  frameScroll.value = { ...frameScroll.value, [mode]: scrollOffset(win).y };
-  let queued = false;
-  const onScroll = (e: Event) => {
-    notePageScroller(doc, e.target);
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      frameScroll.value = { ...frameScroll.value, [mode]: scrollOffset(win).y };
-    });
-  };
-  // Capture phase: an app-shell page scrolls an element, whose scroll event never bubbles.
-  doc.addEventListener('scroll', onScroll, true);
-  return () => doc.removeEventListener('scroll', onScroll, true);
-}
-
-function trackLayout(doc: Document) {
-  const Observer = doc.defaultView?.ResizeObserver;
-  if (!Observer) return () => {};
-  let queued = false;
-  const observer = new Observer(() => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      // The anchor cache keeps a miss until the generation moves, so an SPA's late render would never re-anchor.
-      bumpAnchorGeneration();
-      layoutTick.value++;
-    });
-  });
-  observer.observe(doc.documentElement);
-  return () => observer.disconnect();
-}
-
 function FramePage({ frame }: { frame: Frame }) {
   const { mode, x, w, h } = frame;
   const ref = useRef<HTMLIFrameElement>(null);
-  useIframeOverlay(ref, ({ win, doc }) => {
-    // The frame's first document is the blank one it was created with.
-    if (!hasFrameMarker(doc)) return () => {};
-    // A scrollbar in a frame is noise; the wheel scrolls it from here instead.
-    hideScrollbars(doc);
-    const stopLayout = trackLayout(doc);
-    const stopScroll = trackScroll({ mode, doc, win });
-    frameDocs.value = { ...frameDocs.value, [mode]: doc };
+  const jobs = useComputed(() =>
+    (openComments.value[mode] ?? []).map((op) =>
+      anchorJob({ id: op.id, target: op.target, pdf: op.pdf, docX: op.x, docY: op.y }),
+    ),
+  );
+  const link = useFrameLink({ frameRef: ref, jobs });
+  useSignalEffect(() => {
+    const el = ref.current;
+    if (el) frameEls.set(mode, el);
+    frameLinks.value = { ...frameLinks.peek(), [mode]: link };
     return () => {
-      stopLayout();
-      stopScroll();
+      frameEls.delete(mode);
+      const { [mode]: _gone, ...rest } = frameLinks.peek();
+      frameLinks.value = rest;
     };
   });
+  useSignalEffect(() =>
+    onFrameMessage({
+      frames: () => [ref.current],
+      origin: proxyFrameOrigin(),
+      handler: ({ message }) => {
+        if (message.type === FRAME_MESSAGE.agentState) {
+          // A scrollbar in a frame is noise; the wheel scrolls it from here instead.
+          tellFrameAgent({ frame: ref.current, command: { type: AGENT_COMMAND.hideScrollbars } });
+          // A reload starts the new page at its top; the last page's offset would misplace every pin.
+          if (message.readyState === 'loading') frameScroll.value = { ...frameScroll.peek(), [mode]: 0 };
+        } else if (message.type === FRAME_MESSAGE.agentScroll) {
+          frameScroll.value = { ...frameScroll.peek(), [mode]: message.y };
+        }
+      },
+    }),
+  );
   return (
     <iframe
       ref={ref}
@@ -277,15 +265,16 @@ export function DeviceOverview() {
         return;
       }
       const over = frameAt(local(e.clientX, e.clientY));
-      const win = over && frameDocs.value[over.mode]?.defaultView;
-      if (!win) {
+      // A page whose agent has spoken scrolls; anything else (still loading, an error page) pans.
+      const frameEl = over && frameLinks.value[over.mode]?.viewport.value ? frameEls.get(over.mode) : undefined;
+      if (!frameEl) {
         panBy(-dx, -dy);
         return;
       }
       // Locked to the dominant axis, so a vertical swipe's sideways jitter doesn't drift the canvas.
       // Divided by the zoom so the page tracks the gesture on screen.
       if (Math.abs(dx) > Math.abs(dy)) panBy(-dx, 0);
-      else scrollPageBy(win, 0, dy / cam.value.z);
+      else tellFrameAgent({ frame: frameEl, command: { type: AGENT_COMMAND.scrollBy, dx: 0, dy: dy / cam.value.z } });
     };
     // Safari reports a trackpad pinch as gesture events, not ctrl+wheel. GestureEvent is not in the DOM lib.
     let gestureFrom = 1;
@@ -314,7 +303,6 @@ export function DeviceOverview() {
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('gesturestart', onGestureStart);
       el.removeEventListener('gesturechange', onGestureChange);
-      frameDocs.value = {};
       frameScroll.value = {};
       stageSize.value = { w: 0, h: 0 };
       panning.value = false;

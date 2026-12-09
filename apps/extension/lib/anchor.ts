@@ -1,5 +1,5 @@
 import type { SelectionRect, TargetElement } from '@marklayer/types/ops';
-import { anchorGeneration } from './host-mutations';
+import { anchorGeneration } from './anchor-generation';
 import { scrollOffset } from './scroller';
 import { textFingerprint } from './selector';
 
@@ -7,6 +7,9 @@ import { textFingerprint } from './selector';
 // responsive reflow can resize the box between capture and re-anchor. Scaling the offset by
 // `currentSize / capturedSize` keeps the point at the same relative spot instead of drifting
 // off the element; with no captured size the scale is 1 and the offset stays absolute.
+
+/** What re-anchoring reads of a target: the web viewer's frame agent is sent only this much. */
+export type AnchorTarget = Pick<TargetElement, 'selector' | 'tag' | 'rect' | 'offsetX' | 'offsetY' | 'text'>;
 
 export interface AnchorContext {
   doc?: Document;
@@ -38,11 +41,11 @@ const TEXT_FALLBACK_SCAN_LIMIT = 1000;
 // the mutation observer bumps the generation, or the lookup moves to another
 // document: the web viewer's frame swaps about:blank for the page unobserved.
 type ResolveMemo = { el: Element; strategy: AnchorStrategy } | { failedGen: number; doc: Document };
-const RESOLVE_MEMO = new WeakMap<TargetElement, ResolveMemo>();
+const RESOLVE_MEMO = new WeakMap<AnchorTarget, ResolveMemo>();
 
 // Squared distance from `el`'s current center to the captured center —
 // tiebreaker when text-fingerprint matches multiple nodes.
-function distanceToCaptured(el: Element, target: TargetElement, win: Window): number {
+function distanceToCaptured(el: Element, target: AnchorTarget, win: Window): number {
   const cap = target.rect;
   if (!cap) return Number.POSITIVE_INFINITY;
   const r = el.getBoundingClientRect();
@@ -59,7 +62,7 @@ function distanceToCaptured(el: Element, target: TargetElement, win: Window): nu
 // Two-phase scan: cheap `textContent` substring prefilter, then `innerText`
 // verification via the same `textFingerprint` used at capture time so the
 // algorithms stay in lockstep. Ties broken by closest-to-captured-rect.
-function findByTextFingerprint(target: TargetElement, doc: Document, win: Window): Element | null {
+function findByTextFingerprint(target: AnchorTarget, doc: Document, win: Window): Element | null {
   if (!target.tag || !target.text) return null;
   let nodes: NodeListOf<Element>;
   try {
@@ -101,7 +104,7 @@ function findByTextFingerprint(target: TargetElement, doc: Document, win: Window
 // captured rect or a zero-size box (display:none, not-yet-laid-out) degrades
 // to 1 (today's absolute-offset behavior) rather than exploding the
 // reprojected point.
-function elementScale({ rect, target }: { rect: DOMRect; target: TargetElement }): {
+function elementScale({ rect, target }: { rect: DOMRect; target: AnchorTarget }): {
   scaleX: number;
   scaleY: number;
 } {
@@ -125,7 +128,7 @@ function projectAnchor({
 }: {
   rect: DOMRect;
   win: Window;
-  target: TargetElement;
+  target: AnchorTarget;
   offsetX: number;
   offsetY: number;
   strategy: AnchorStrategy;
@@ -146,7 +149,7 @@ function projectAnchor({
 // reconstruct the offset from `fallback - target.rect.topLeft` so they still
 // re-anchor against layout shifts.
 export function resolveAnchorPoint(
-  target: TargetElement | undefined,
+  target: AnchorTarget | undefined,
   ctx?: AnchorContext,
   fallback?: { docX: number; docY: number },
 ): ResolvedAnchor | null {
@@ -209,7 +212,7 @@ export interface AnchorDelta {
   strategy: AnchorStrategy | null;
 }
 export function applyAnchorDelta(
-  target: TargetElement | undefined,
+  target: AnchorTarget | undefined,
   fallback: { docX: number; docY: number },
   ctx?: AnchorContext,
 ): AnchorDelta {
@@ -248,13 +251,26 @@ export function reprojectRects({
   rects,
   ctx,
 }: {
-  target: TargetElement | undefined;
+  target: AnchorTarget | undefined;
   rects: readonly SelectionRect[];
   ctx?: AnchorContext;
 }): ReprojectedRects | null {
   const first = rects[0];
   if (!first) return null;
-  const { dx, dy, scaleX, scaleY, strategy } = applyAnchorDelta(target, { docX: first.x, docY: first.y }, ctx);
+  return rectsFromDelta({ rects, delta: applyAnchorDelta(target, { docX: first.x, docY: first.y }, ctx) });
+}
+
+/** `reprojectRects` given the first rect's resolved delta, for a caller that resolved it elsewhere. */
+export function rectsFromDelta({
+  rects,
+  delta,
+}: {
+  rects: readonly SelectionRect[];
+  delta: Pick<AnchorDelta, 'dx' | 'dy' | 'scaleX' | 'scaleY' | 'strategy'>;
+}): ReprojectedRects | null {
+  const first = rects[0];
+  if (!first) return null;
+  const { dx, dy, scaleX, scaleY, strategy } = delta;
   const x = first.x + dx;
   const y = first.y + dy;
 
@@ -289,21 +305,36 @@ export function reprojectBox({
   endY,
   ctx,
 }: {
-  target: TargetElement | undefined;
+  target: AnchorTarget | undefined;
   startX: number;
   startY: number;
   endX: number;
   endY: number;
   ctx?: AnchorContext;
 }): { x: number; y: number; width: number; height: number; strategy: AnchorStrategy | null } {
-  const storedX = Math.min(startX, endX);
-  const storedY = Math.min(startY, endY);
-  const { x, y, scaleX, scaleY, strategy } = applyAnchorDelta(target, { docX: storedX, docY: storedY }, ctx);
+  const delta = applyAnchorDelta(target, { docX: Math.min(startX, endX), docY: Math.min(startY, endY) }, ctx);
+  return boxFromDelta({ startX, startY, endX, endY, delta });
+}
+
+/** `reprojectBox` given its top-left corner's resolved delta. */
+export function boxFromDelta({
+  startX,
+  startY,
+  endX,
+  endY,
+  delta,
+}: {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  delta: Pick<AnchorDelta, 'dx' | 'dy' | 'scaleX' | 'scaleY' | 'strategy'>;
+}): { x: number; y: number; width: number; height: number; strategy: AnchorStrategy | null } {
   return {
-    x,
-    y,
-    width: Math.abs(endX - startX) * scaleX,
-    height: Math.abs(endY - startY) * scaleY,
-    strategy,
+    x: Math.min(startX, endX) + delta.dx,
+    y: Math.min(startY, endY) + delta.dy,
+    width: Math.abs(endX - startX) * delta.scaleX,
+    height: Math.abs(endY - startY) * delta.scaleY,
+    strategy: delta.strategy,
   };
 }

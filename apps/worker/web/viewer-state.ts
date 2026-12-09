@@ -31,13 +31,6 @@ export const iframeScrollY = signal(0);
 export const cssScale = signal(1);
 /** The frame's box in the viewport, for layers portalled over it. Kept by `useFrameRectTracker`. */
 export const frameRect = signal<RectLike | null>(null);
-/**
- * Bumped (RAF-debounced) when the proxied iframe's DOM mutates so element-anchored
- * annotation components re-resolve their selectors against the new layout.
- * Subscribed by WebCommentPin / WebAreaShape / WebSelectionHighlight.
- * Bumped by `useFrameSession` on the frame agent's mutation message.
- */
-export const iframeMutationTick = signal(0);
 
 /** `?still=1`: the page under review does not scroll. The landing page embeds a
  * room this way: a wheel over the window then chains to the page around it

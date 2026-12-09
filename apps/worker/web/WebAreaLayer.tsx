@@ -160,7 +160,7 @@ export function WebAreaLayer({ frameRef }: { frameRef: { current: HTMLIFrameElem
       y: r.y + r.h / 2,
       anchor: { x: r.x, y: r.y },
     });
-    const op = areaOpFrom({ rect: r, draft, anchors, captureViewport: frameViewport(frameRef.current) });
+    const op = areaOpFrom({ rect: r, draft, anchors, captureViewport: frameViewport() });
     pushDeviceOp(op);
     capture('area_committed', {
       has_note: Boolean(comment),

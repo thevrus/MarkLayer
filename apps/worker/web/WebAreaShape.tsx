@@ -1,19 +1,18 @@
 import { AreaCard, areaMenuItems, areaPaint } from '@ext/components/AreaCard';
 import { AttachmentGallery } from '@ext/components/AttachmentPicker';
-import { reprojectBox } from '@ext/lib/anchor';
+import { boxFromDelta } from '@ext/lib/anchor';
 import { openContextMenu } from '@ext/lib/context-menu';
 import { fileUrl } from '@ext/lib/share';
 import type { AreaOp } from '@ext/lib/types';
-import { iframeMutationTick } from './viewer-state';
+import { deltaOf } from './anchor-jobs';
+import { viewerLink } from './viewer/viewerLink';
 
 interface Props {
   op: AreaOp;
   scrollY: number;
-  frameDoc?: Document | null;
 }
 
-export function WebAreaShape({ op, scrollY, frameDoc }: Props) {
-  iframeMutationTick.value; // re-resolve anchor when iframe DOM mutates
+export function WebAreaShape({ op, scrollY }: Props) {
   const { resolved, stroke, fill } = areaPaint(op);
   const {
     x,
@@ -21,14 +20,7 @@ export function WebAreaShape({ op, scrollY, frameDoc }: Props) {
     width: w,
     height: h,
     strategy,
-  } = reprojectBox({
-    target: op.target,
-    startX: op.startX,
-    startY: op.startY,
-    endX: op.endX,
-    endY: op.endY,
-    ctx: frameDoc ? { doc: frameDoc, win: frameDoc.defaultView ?? undefined } : undefined,
-  });
+  } = boxFromDelta({ ...op, delta: deltaOf({ resolved: viewerLink.resolved.value, id: op.id }) });
 
   return (
     <div class="group/area">

@@ -12,8 +12,10 @@ export const FRAME_MESSAGE = {
   agentState: 'ml-agent-state',
   agentScroll: 'ml-agent-scroll',
   agentPointer: 'ml-agent-pointer',
-  agentMutation: 'ml-agent-mutation',
   proxyError: 'ml-proxy-error',
+  anchorsResolved: 'ml-agent-anchors-resolved',
+  picked: 'ml-agent-picked',
+  resolved: 'ml-agent-resolved',
 } as const;
 
 export const PARENT_MESSAGE = { scrollSync: 'ml-scroll-sync', scrollTo: 'ml-scroll-to' } as const;
@@ -23,5 +25,8 @@ export const AGENT_COMMAND = {
   still: 'ml-agent-still',
   scrollBy: 'ml-agent-scroll-by',
   scrollTo: 'ml-agent-scroll-to',
-  reload: 'ml-agent-reload',
+  hideScrollbars: 'ml-agent-hide-scrollbars',
+  anchors: 'ml-agent-anchors',
+  pick: 'ml-agent-pick',
+  resolve: 'ml-agent-resolve',
 } as const;

@@ -1,5 +1,4 @@
 import { animationsFrozen } from '@ext/lib/freeze';
-import { bumpAnchorGeneration } from '@ext/lib/host-mutations';
 import { onCursorMove } from '@ext/lib/presence';
 import { emitRipple } from '@ext/lib/realtime';
 import { activeTool, panScrollBy } from '@ext/lib/tool-state';
@@ -15,7 +14,7 @@ import {
   tellFrameAgent,
 } from '../../shared/frame-protocol';
 import { followingPeer, onFollowScroll, presenting } from '../ui-state';
-import { cssScale, iframeMutationTick, iframeScrollY, isStillFrame } from '../viewer-state';
+import { cssScale, iframeScrollY, isStillFrame } from '../viewer-state';
 
 /** Quiet time after which a programmatic scroll counts as finished. */
 const SCROLL_SETTLE_MS = 150;
@@ -94,11 +93,6 @@ export function useFrameSession({ frameRef }: { frameRef: { current: HTMLIFrameE
             break;
           case FRAME_MESSAGE.agentPointer:
             onPointer(message);
-            break;
-          case FRAME_MESSAGE.agentMutation:
-            // Element-anchored marks re-resolve their selectors against the new layout.
-            bumpAnchorGeneration();
-            iframeMutationTick.value++;
             break;
         }
       },

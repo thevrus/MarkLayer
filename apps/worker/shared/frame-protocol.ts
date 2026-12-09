@@ -1,3 +1,4 @@
+import { pageAnchorSchema, selectionRectSchema, targetElementSchema } from '@marklayer/types/ops';
 import { z } from 'zod/mini';
 import { AGENT_COMMAND, FRAME_MESSAGE, PARENT_MESSAGE } from './frame-names';
 import { FIREWALL_IDS, PROXY_ERROR_LABELS } from './proxy-errors';
@@ -47,6 +48,43 @@ const keySchema = z.object({
   editable: z.boolean(),
 });
 
+/** The fields re-anchoring reads (`AnchorTarget`): all of a target the frame agent is sent. */
+export const anchorTargetSchema = z.object({
+  selector: z.string(),
+  tag: z.string(),
+  rect: z.optional(selectionRectSchema),
+  offsetX: z.optional(z.number()),
+  offsetY: z.optional(z.number()),
+  text: z.optional(z.string()),
+});
+
+/** One point the agent keeps resolved against the page: an op's anchor, or one corner of it. */
+export const anchorJobSchema = z.object({
+  id: z.string(),
+  target: z.optional(anchorTargetSchema),
+  pdf: z.optional(pageAnchorSchema),
+  docX: z.number(),
+  docY: z.number(),
+});
+export type AnchorJob = z.infer<typeof anchorJobSchema>;
+
+/** `AnchorDelta` for one job, in the page's document px: where its point is now and how far it moved. */
+export const anchorResultSchema = z.object({
+  id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  dx: z.number(),
+  dy: z.number(),
+  scaleX: z.number(),
+  scaleY: z.number(),
+  strategy: z.nullable(z.enum(['primary', 'text', 'page'])),
+});
+export type AnchorResult = z.infer<typeof anchorResultSchema>;
+
+/** The framed page's own viewport: `clientWidth` stops short of a scrollbar, `width` does not. */
+export const frameViewportSchema = z.object({ width: z.number(), height: z.number(), clientWidth: z.number() });
+export type FrameViewport = z.infer<typeof frameViewportSchema>;
+
 export const frameMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(FRAME_MESSAGE.navigate), url: z.string() }),
   z.object({
@@ -84,9 +122,23 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     scrollY: z.number(),
     button: z.number(),
   }),
-  z.object({ type: z.literal(FRAME_MESSAGE.agentMutation) }),
   // The proxy's own error page for a frame request, so the viewer can name the failure without reading the body.
   z.object({ type: z.literal(FRAME_MESSAGE.proxyError), label: z.enum(PROXY_ERROR_LABELS) }),
+  // Every job's position, pushed whenever any of them, or the viewport, changes.
+  z.object({
+    type: z.literal(FRAME_MESSAGE.anchorsResolved),
+    doc: z.string(),
+    results: z.array(anchorResultSchema),
+    viewport: frameViewportSchema,
+  }),
+  z.object({
+    type: z.literal(FRAME_MESSAGE.picked),
+    req: z.number(),
+    doc: z.string(),
+    target: z.optional(targetElementSchema),
+    pdf: z.optional(pageAnchorSchema),
+  }),
+  z.object({ type: z.literal(FRAME_MESSAGE.resolved), req: z.number(), doc: z.string(), result: anchorResultSchema }),
 ]);
 
 export type FrameMessage = z.infer<typeof frameMessageSchema>;
@@ -97,7 +149,19 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(AGENT_COMMAND.still) }),
   z.object({ type: z.literal(AGENT_COMMAND.scrollBy), dx: z.number(), dy: z.number() }),
   z.object({ type: z.literal(AGENT_COMMAND.scrollTo), top: z.number(), smooth: z.boolean() }),
-  z.object({ type: z.literal(AGENT_COMMAND.reload) }),
+  z.object({ type: z.literal(AGENT_COMMAND.hideScrollbars) }),
+  z.object({ type: z.literal(AGENT_COMMAND.anchors), jobs: z.array(anchorJobSchema) }),
+  /** Bind the document point (x, y) to what is under it; `anchor` is the point stored, when it differs. */
+  z.object({
+    type: z.literal(AGENT_COMMAND.pick),
+    req: z.number(),
+    x: z.number(),
+    y: z.number(),
+    anchor: z.optional(z.object({ x: z.number(), y: z.number() })),
+    /** An empty spot binds to the body rather than to nothing, as a dragged pin does. */
+    orBody: z.boolean(),
+  }),
+  z.object({ type: z.literal(AGENT_COMMAND.resolve), req: z.number(), job: anchorJobSchema }),
 ]);
 
 export type AgentCommand = z.infer<typeof agentCommandSchema>;

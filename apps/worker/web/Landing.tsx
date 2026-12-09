@@ -418,7 +418,7 @@ export function Landing() {
             <CommentPopover
               at={{ x: commentPopover.value.x, y: commentPopover.value.y }}
               anchorAt={{ x: commentPopover.value.x, y: commentPopover.value.y }}
-              capture={() => ({ captureViewport: frameViewport(null) })}
+              capture={() => ({ captureViewport: frameViewport() })}
               push={pushDeviceOp}
               onClose={() => {
                 commentPopover.value = null;

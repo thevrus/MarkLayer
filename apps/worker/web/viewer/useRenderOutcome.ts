@@ -1,6 +1,6 @@
 import { pageErrors } from '@ext/lib/page-errors';
 import { elementToolsUnavailable } from '@ext/lib/tool-state';
-import { type Signal, signal, useSignalEffect } from '@preact/signals';
+import { type Signal, useSignalEffect } from '@preact/signals';
 import { useMemo } from 'preact/hooks';
 import { FRAME_MESSAGE, type FrameMessage, onFrameMessage, proxyFrameOrigin } from '../../shared/frame-protocol';
 import type { ProxyErrorLabel } from '../../shared/proxy-errors';
@@ -70,8 +70,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
   let proxyErrorLabel: ProxyErrorLabel | null = null;
   /** Bumped on reset, so a `load` decision still pending from the previous page is dropped. */
   let generation = 0;
-  /** The page in the frame now is one the agent runs in, so commands to it land. */
-  const agentPresent = signal(false);
 
   /** The page the state below belongs to. */
   let currentUrl: string | null = null;
@@ -85,7 +83,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     revealedAt = null;
     agent = null;
     proxyErrorLabel = null;
-    agentPresent.value = false;
     generation++;
   };
 
@@ -159,7 +156,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     // The page on screen keeps talking; one already settled while another loads is the old page.
     if (settled && !iframeLoaded.peek()) return;
     agent = state;
-    agentPresent.value = true;
     // The tools and device sizes that act on an element tree come off for a document.
     elementToolsUnavailable.value = state.isDocument;
     if (state.isDocument) pageErrors.value = [];
@@ -196,7 +192,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
         return;
       }
       iframeLoaded.value = true;
-      agentPresent.value = false;
       // `unreported`: no agent and no error page from the proxy, so a blank body or a frame that
       // left the proxy, which only the frame's own document could tell apart.
       failRender('no-marker', { proxy_error: proxyErrorLabel ?? 'unreported' });
@@ -210,7 +205,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     iframeLoaded.value = false;
     agent = null;
     proxyErrorLabel = null;
-    agentPresent.value = false;
   };
 
   /** The two timers for a page still loading. Returns their teardown. */
@@ -243,7 +237,6 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     watch,
     agentState,
     proxyError,
-    agentPresent,
     failRender,
     frameLoaded,
     frameErrored,
@@ -287,6 +280,6 @@ export function useRenderOutcome({
     }),
   );
 
-  const { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading } = outcome;
-  return { agentPresent, failRender, frameLoaded, frameErrored, frameReady, markLoading };
+  const { failRender, frameLoaded, frameErrored, frameReady, markLoading } = outcome;
+  return { failRender, frameLoaded, frameErrored, frameReady, markLoading };
 }

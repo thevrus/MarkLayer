@@ -36,6 +36,10 @@
     "./relay": {
       "types": "./src/relay.ts",
       "default": "./src/relay.ts"
+    },
+    "./text": {
+      "types": "./src/text.ts",
+      "default": "./src/text.ts"
     }
   },
   "scripts": {

@@ -1,9 +1,9 @@
 import { checkRequest, flashAnnotation } from '@ext/lib/checkFix';
 import { operations } from '@ext/lib/ops';
-import { type Signal, useSignalEffect } from '@preact/signals';
+import { useSignalEffect } from '@preact/signals';
 import type { RefObject } from 'preact';
-import { AGENT_COMMAND, tellFrameAgent } from '../shared/frame-protocol';
-import { resolveAnchors } from './iframeOverlay';
+import { anchorJob } from './anchor-jobs';
+import { viewerLink } from './viewer/viewerLink';
 
 /**
  * "Check it": reload the proxied page so it shows what the agent changed, then
@@ -13,13 +13,10 @@ import { resolveAnchors } from './iframeOverlay';
  */
 export function useCheckFix({
   frameRef,
-  agentPresent,
   markLoading,
   scrollTo,
 }: {
   frameRef: RefObject<HTMLIFrameElement>;
-  /** The page in the frame runs the agent, so it can reload itself where it now is. */
-  agentPresent: Signal<boolean>;
   markLoading: () => void;
   scrollTo: (y: number) => void;
 }) {
@@ -34,25 +31,20 @@ export function useCheckFix({
       'load',
       () => {
         const op = operations.peek().find((o) => o.id === id);
-        // Step 4 of moving the page to its own origin: anchors still resolve against the frame's document.
-        const doc = frame.contentDocument;
-        if (op?.tool !== 'comment' || !doc) return;
+        if (op?.tool !== 'comment') return;
         // A frame tick later, so the page has laid out before the anchor is measured.
-        requestAnimationFrame(() => {
-          const { y } = resolveAnchors({ target: op.target, pdf: op.pdf, docX: op.x, docY: op.y, doc });
-          scrollTo(y);
+        requestAnimationFrame(async () => {
+          const job = anchorJob({ id, target: op.target, pdf: op.pdf, docX: op.x, docY: op.y });
+          scrollTo((await viewerLink.resolve(job))?.y ?? op.y);
           flashAnnotation(id);
         });
       },
       { once: true },
     );
-    const present = agentPresent.peek();
     markLoading();
-    // Without the agent there is no one inside to ask; reassigning `src` refetches from outside.
-    if (present) tellFrameAgent({ frame, command: { type: AGENT_COMMAND.reload } });
-    else {
-      const { src } = frame;
-      frame.src = src;
-    }
+    // Not `location.reload()` inside: the proxy rewrites the page's address to the target's path,
+    // so that refetches the app's own route. `src` still holds the proxy URL.
+    const { src } = frame;
+    frame.src = src;
   });
 }

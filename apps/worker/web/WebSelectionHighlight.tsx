@@ -1,7 +1,7 @@
 import { MentionText } from '@ext/components/MentionText';
 import { SelectionMarker } from '@ext/components/SelectionMarker';
 import { threadCard } from '@ext/components/ThreadCard';
-import { reprojectRects } from '@ext/lib/anchor';
+import { rectsFromDelta } from '@ext/lib/anchor';
 import { CardHold, useHoldLatch } from '@ext/lib/card-hold';
 import { useMarkHover } from '@ext/lib/mark-hover';
 import { hexToRgba } from '@ext/lib/renderer';
@@ -10,24 +10,22 @@ import { getCommentStatus } from '@ext/lib/status-ui';
 import type { SelectionOp } from '@ext/lib/types';
 import { isSettled } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
+import { deltaOf } from './anchor-jobs';
 import { cardFlip } from './iframeOverlay';
-import { iframeMutationTick } from './viewer-state';
+import { viewerLink } from './viewer/viewerLink';
 
 interface Props {
   op: SelectionOp;
   scrollY: number;
-  frameDoc?: Document | null;
 }
 
-export function WebSelectionHighlight({ op, scrollY, frameDoc }: Props) {
-  iframeMutationTick.value; // re-resolve anchor when iframe DOM mutates
+export function WebSelectionHighlight({ op, scrollY }: Props) {
   const status = getCommentStatus(op);
   const resolved = isSettled(status);
   const hold = useHoldLatch();
-  const anchored = reprojectRects({
-    target: op.target,
+  const anchored = rectsFromDelta({
     rects: op.rects,
-    ctx: frameDoc ? { doc: frameDoc, win: frameDoc.defaultView ?? undefined } : undefined,
+    delta: deltaOf({ resolved: viewerLink.resolved.value, id: op.id }),
   });
   const peek = useMarkHover(
     anchored?.rects.map((r) => ({ x: r.x, y: r.y - scrollY, width: r.width, height: r.height })) ?? [],
