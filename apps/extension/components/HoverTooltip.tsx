@@ -42,9 +42,9 @@ export function HoverTooltip({ state }: { state: HoverState }) {
   const componentName = component?.chain[0];
   return (
     <div
-      class="fixed z-2147483647 pointer-events-none inline-flex items-center gap-2 rounded-[8px]
+      class="fixed z-2147483647 pointer-events-none inline-flex items-center gap-2 rounded-lg
              whitespace-nowrap font-mono text-meta leading-none tracking-label
-             animate-[fadeIn_140ms_ease-out]"
+             animate-ml-fade-in"
       style={{
         left: rect.left,
         top,
@@ -52,11 +52,11 @@ export function HoverTooltip({ state }: { state: HoverState }) {
         background: 'oklch(0.22 0.015 300 / 0.96)',
         color: 'oklch(0.92 0.01 300)',
         border: '1px solid oklch(1 0 0 / 0.06)',
-        boxShadow:
-          '0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 6px 20px oklch(0 0 0 / 0.35), 0 0 0 0.5px oklch(0 0 0 / 0.4)',
+        boxShadow: '0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 2px 8px oklch(0 0 0 / 0.3), 0 0 0 0.5px oklch(0 0 0 / 0.4)',
         backdropFilter: 'blur(10px) saturate(140%)',
         WebkitBackdropFilter: 'blur(10px) saturate(140%)',
-        transition: 'left 80ms ease, top 80ms ease, opacity 120ms ease',
+        transition:
+          'left var(--transition-duration-ml-track) ease, top var(--transition-duration-ml-track) ease, opacity var(--transition-duration-ml-fast) ease',
       }}
     >
       {showFrameworkBadges.value && component && componentName && (

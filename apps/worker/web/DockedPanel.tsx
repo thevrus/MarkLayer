@@ -1,8 +1,9 @@
 import { geist } from '@ext/lib/geist';
 import { cn } from '@marklayer/ui/cn';
+import { computed, effect } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { annotationPanelOpen, infoPanelOpen } from './ui-state';
-import { panelsDocked } from './viewer-state';
+import { compactChrome, panelsDocked } from './viewer-state';
 
 const PANEL_BASE = cn(geist.surface, 'flex flex-col overflow-hidden');
 
@@ -15,7 +16,7 @@ const PANEL_BASE = cn(geist.surface, 'flex flex-col overflow-hidden');
 export const PANEL_SIDEBAR = cn(
   'absolute inset-y-0 z-2147483647 flex flex-col overflow-hidden bg-(--ds-background-100)',
 );
-export const PANEL_TRANSITION = 'transition-[opacity,translate] duration-300 ease-ml-spring';
+export const PANEL_TRANSITION = 'transition-[opacity,translate] duration-ml-slow ease-ml-spring';
 
 /** Width of the docked variant, and the `m-3` gutters around it. The viewer subtracts
  *  both when auto-fitting a device frame, since a docked panel takes real width from it. */
@@ -23,13 +24,30 @@ export const DOCKED_ANNOTATION_WIDTH = 340;
 export const DOCK_GUTTER = 24;
 export const INFO_PANEL_WIDTH = 300;
 
+/** Width the open panels cover on each side of the window. On a phone they are a bottom sheet and cover neither. */
+export const panelInsets = computed(() => {
+  if (compactChrome.value) return { left: 0, right: 0 };
+  const gutter = panelsDocked.value ? DOCK_GUTTER : 0;
+  return {
+    left: infoPanelOpen.value ? INFO_PANEL_WIDTH + gutter : 0,
+    right: annotationPanelOpen.value ? DOCKED_ANNOTATION_WIDTH + gutter : 0,
+  };
+});
+
+/** Publish `panelInsets` as CSS variables so the shared toolbar centres in the uncovered width. The extension never sets them. */
+export function wirePanelInsets() {
+  effect(() => {
+    const { left, right } = panelInsets.value;
+    document.documentElement.style.setProperty('--ml-inset-left', `${left}px`);
+    document.documentElement.style.setProperty('--ml-inset-right', `${right}px`);
+  });
+}
+
 /** Horizontal space the open docked panels take from a device frame. */
 export function dockedPanelsWidth(): number {
   if (!panelsDocked.value) return 0;
-  return (
-    (infoPanelOpen.value ? INFO_PANEL_WIDTH + DOCK_GUTTER : 0) +
-    (annotationPanelOpen.value ? DOCKED_ANNOTATION_WIDTH + DOCK_GUTTER : 0)
-  );
+  const { left, right } = panelInsets.value;
+  return left + right;
 }
 
 /**

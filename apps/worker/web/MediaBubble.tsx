@@ -209,7 +209,7 @@ export function MediaBubble({
   return (
     <div
       ref={rootRef}
-      class="fixed top-0 left-0 z-2147483646 cursor-grab active:cursor-grabbing select-none will-change-transform animate-[fadeInDown_0.2s_ease-out]"
+      class="fixed top-0 left-0 z-2147483646 cursor-grab active:cursor-grabbing select-none will-change-transform animate-ml-drop-in"
       style={{
         transform: 'translate(-9999px,-9999px)',
         width: defaultSize,
@@ -226,7 +226,7 @@ export function MediaBubble({
         autoPlay
         playsInline
         muted={muted}
-        class="rounded-full object-cover shadow-lg pointer-events-none"
+        class="rounded-full object-cover pointer-events-none"
         style={{
           width: defaultSize,
           height: defaultSize,

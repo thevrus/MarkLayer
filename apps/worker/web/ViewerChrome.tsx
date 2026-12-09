@@ -60,11 +60,14 @@ export function BarButton({
   onClick,
   on,
   disabled,
+  tipNamesAction,
 }: {
   icon: ComponentChildren;
   tip: string;
   onClick: () => void;
   on?: boolean;
+  /** The tip already says what a press does ("Mute"), so a pressed state would contradict it. */
+  tipNamesAction?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -73,6 +76,7 @@ export function BarButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={tip}
+      aria-pressed={tipNamesAction ? undefined : on}
       class={cn(geist.ctl, on ? geist.ctlOn : geist.ctlIdle, disabled && 'opacity-50 pointer-events-none')}
     >
       {icon}
@@ -87,7 +91,7 @@ function BrandLink() {
       {...HOME_LINK_PROPS}
       class={cn(
         'flex items-center gap-1.5 h-8 px-2 rounded-md no-underline shrink-0 cursor-pointer',
-        'hover:bg-(--ds-gray-alpha-100) transition-colors duration-150',
+        'hover:bg-(--ds-gray-alpha-100) transition-colors duration-ml-fast',
       )}
     >
       <Logo size={20} />
@@ -109,7 +113,7 @@ function UrlField() {
         <Link
           size={14}
           strokeWidth={1.5}
-          class="text-(--ds-gray-900) shrink-0 cursor-pointer hover:text-(--ds-gray-1000) transition-colors duration-150"
+          class="text-(--ds-gray-900) shrink-0 cursor-pointer hover:text-(--ds-gray-1000) transition-colors duration-ml-fast"
           aria-label="Copy URL"
           onClick={() => copyText(pageUrl.value, 'URL copied')}
         />
@@ -201,7 +205,7 @@ function ZoomFill({ notch }: { notch: number }) {
     <span
       aria-hidden="true"
       class={cn(
-        'absolute top-0 h-full rounded-full bg-(--ds-gray-700) transition-colors duration-150',
+        'absolute top-0 h-full rounded-full bg-(--ds-gray-700) transition-colors duration-ml-fast',
         'group-hover:bg-(--ds-gray-900) group-data-dragging:bg-(--ds-gray-900)',
       )}
       style={{
@@ -281,7 +285,7 @@ function ZoomControl() {
         >
           <Slider.Track
             className={cn(
-              'h-1 w-full rounded-full bg-(--ds-gray-alpha-400) transition-colors duration-150',
+              'h-1 w-full rounded-full bg-(--ds-gray-alpha-400) transition-colors duration-ml-fast',
               'group-hover:bg-(--ds-gray-alpha-500) group-data-dragging:bg-(--ds-gray-alpha-500)',
             )}
           >
@@ -369,6 +373,7 @@ function InCallControls() {
         }
         tip={voiceMuted.value ? 'Unmute' : 'Mute'}
         on={!voiceMuted.value}
+        tipNamesAction
         onClick={toggleMute}
       />
       <BarButton
@@ -381,6 +386,7 @@ function InCallControls() {
         }
         tip={videoActive.value ? 'Turn off camera' : 'Turn on camera'}
         on={videoActive.value}
+        tipNamesAction
         onClick={() => {
           videoActive.value = !videoActive.value;
           capture('camera_toggled', { on: videoActive.value });
@@ -451,6 +457,7 @@ function PresentButton() {
       icon={<MonitorPlay size={16} strokeWidth={1.5} aria-hidden="true" />}
       tip={on ? 'Stop presenting' : 'Present to everyone'}
       on={on}
+      tipNamesAction
       onClick={() => {
         setPresenting(!on);
         capture('presenting_toggled', { on: !on });

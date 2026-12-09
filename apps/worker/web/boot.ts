@@ -8,6 +8,7 @@ import { DEFAULT_WIDTH, sharePath } from '@marklayer/brand/links';
 import { deviceModeSchema } from '@marklayer/types/ops';
 import { effect, type Signal } from '@preact/signals';
 import { capture, setRole } from './analytics';
+import { wirePanelInsets } from './DockedPanel';
 import { fromBase64 } from './encoding';
 import { annotationId, currentPageIdx, originalWidth, pageUrl, projectId } from './projects';
 import { wirePanelState } from './ui-state';
@@ -84,6 +85,7 @@ function readStoredZoom(): number | 'auto' {
 
 function wireViewerEffects() {
   wirePanelState();
+  wirePanelInsets();
 
   // The kernel asks `room-id` which room it is in, and Settings' Join a room answers through
   // it, so the two ids stay one: ours flows down, and a different one there means go to it.

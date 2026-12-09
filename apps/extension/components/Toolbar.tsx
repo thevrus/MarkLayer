@@ -280,7 +280,7 @@ function useDrag(ref: RefObject<HTMLElement | null>): DragApi {
       const pointerId = e.pointerId;
 
       // Measure FIRST so r reflects the toolbar's current on-screen
-      // position (Tailwind's `left-1/2` + `-translate-x-1/2` together).
+      // position (its centring `left` calc + `-translate-x-1/2` together).
       // We then atomically swap to absolute coords + cleared transforms in
       // one synchronous batch — no paint happens between mutations, so the
       // toolbar stays put.
@@ -299,6 +299,8 @@ function useDrag(ref: RefObject<HTMLElement | null>): DragApi {
       // would invalidate layout on every pointermove and re-rasterize the
       // expensive backdrop-filter, which made the drag feel laggy.
       for (const a of el.getAnimations()) a.cancel();
+      // The centring `left` eases; a pinned `left` must not, or the grab springs across the screen.
+      el.style.transition = 'none';
       el.style.transform = 'none';
       el.style.translate = '0 0';
       el.style.left = `${baseX}px`;
@@ -356,6 +358,9 @@ function useDrag(ref: RefObject<HTMLElement | null>): DragApi {
     el.style.bottom = '';
     el.style.transform = '';
     el.style.translate = '';
+    // Flush with the transition still off, so the snap back lands before the centring ease returns.
+    void el.offsetWidth;
+    el.style.transition = '';
   }, [ref]);
 
   // A drag swaps the toolbar off `bottom-5` onto absolute `left`/`top`, clamped
@@ -393,7 +398,7 @@ function DragGrip({ drag }: { drag: DragApi }) {
         'inline-flex items-center justify-center h-8 w-5 shrink-0 cursor-grab touch-none',
         // Grey-900, not the muted grey-600 Geist uses for decorative marks:
         // the grip is a real control and has to clear 3:1 on both surfaces.
-        'text-(--ds-gray-900) hover:text-(--ds-gray-1000) transition-colors duration-150 ease-out',
+        'text-(--ds-gray-900) hover:text-(--ds-gray-1000) transition-colors duration-ml-fast ease-out',
       )}
       style={drag.dragging ? { cursor: 'grabbing' } : undefined}
     >
@@ -912,13 +917,15 @@ export function Toolbar() {
         ref={tbRef}
         data-ml-toolbar
         class={cn(
-          'fixed bottom-5 left-1/2 -translate-x-1/2 z-2147483646 select-none',
+          'fixed bottom-5 -translate-x-1/2 z-2147483646 select-none',
+          // Centred in the width the viewer's side panels leave uncovered (both 0 in the extension).
+          'left-[calc(50%_+_(var(--ml-inset-left,0px)_-_var(--ml-inset-right,0px))_/_2)] transition-[left] duration-ml-slow ease-ml-spring',
           geist.surface,
           glass.font,
           // 4px gutter, which is what makes the 8px control radius concentric
           // with the shell's 12px. Same in both states, so the FLIP between
           // them only has width to animate.
-          'text-(--ds-gray-1000) max-w-[calc(100dvw-24px)] w-max p-1',
+          'text-(--ds-gray-1000) max-w-[calc(100dvw_-_24px_-_var(--ml-inset-left,0px)_-_var(--ml-inset-right,0px))] w-max p-1',
         )}
       >
         {minimized ? (
