@@ -21,6 +21,7 @@ import { ChromeIcon, ChromeStoreLink } from './landing/ChromeStoreLink';
 import { NAV_LINKS } from './landing/content';
 import { DemoStage } from './landing/DemoStage';
 import { FakeCursors } from './landing/FakeCursors';
+import { Faq } from './landing/Faq';
 import { HeroSource } from './landing/HeroSource';
 import { embedInView, isMobileDevice } from './landing/landing-state';
 import { MarginNote } from './landing/Proof';
@@ -57,6 +58,8 @@ function Phrase({ children }: { children: ComponentChildren }) {
 /* The rhythm: the head sits one step above the stage it introduces. The opening
    space is short because the hero's 108px toolbar clearance is already part of it. */
 const SECTION_CLS = 'relative pt-12 sm:pt-16';
+// The FAQ opens further from the demo than a head sits from its stage, so it reads as its own group.
+const FAQ_SECTION_CLS = 'relative pt-24 sm:pt-32';
 const STAGE_CLS = 'mt-12 sm:mt-14';
 
 /**
@@ -262,6 +265,13 @@ export function Landing() {
               </SectionHead>
               <div class={STAGE_CLS}>
                 <DemoStage />
+              </div>
+            </section>
+
+            <section class={FAQ_SECTION_CLS}>
+              <SectionHead title="Questions, answered." />
+              <div class={STAGE_CLS}>
+                <Faq />
               </div>
             </section>
 
