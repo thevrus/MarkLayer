@@ -3,14 +3,24 @@ import { geist } from '@ext/lib/geist';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
 import { displayHost, shareUrl } from '@marklayer/brand/links';
 import { cn } from '@marklayer/ui/cn';
-import { useSignal } from '@preact/signals';
-import { Link2, Settings2, Trash2 } from 'lucide-preact';
+import { type Signal, useSignal } from '@preact/signals';
+import { Globe, LayoutGrid, Link2, List, Settings2, Trash2 } from 'lucide-preact';
 import { DAY_SECONDS, deletionDeadline, type OwnedLink } from '../../shared/accounts';
 import { CopyControl } from '../shared';
 import { APP_MEASURE } from './AppBar';
 import { FolderBar, FolderDialog, inFilter, MoveMenu } from './Folders';
 import { LinkSettings } from './LinkSettings';
-import { folderFilter, links, linksLoading, releaseLink, user } from './session';
+import {
+  folderFilter,
+  type ListLayout,
+  links,
+  linksLoading,
+  listLayout,
+  releaseLink,
+  searchQuery,
+  setListLayout,
+  user,
+} from './session';
 
 /** Where the expiry stops being background information and starts being news. */
 const SOON_DAYS = 7;
@@ -99,12 +109,147 @@ function CopyButton({ id }: { id: string }) {
   );
 }
 
-function LinkRow({ link }: { link: OwnedLink }) {
-  // One signal, not two booleans — the states were already mutually exclusive
-  // by convention; this makes it structural.
-  const mode = useSignal<'idle' | 'confirming' | 'settings'>('idle');
+function LinkFacts({ link }: { link: OwnedLink }) {
   const left = daysLeft(link);
-  const path = pathOf(link.url);
+  const site = link.site;
+  return (
+    <>
+      <span class="tabular-nums whitespace-nowrap">Opened {whenText(link.lastAccessedAt)}</span>
+      <span class="px-1.5" aria-hidden="true">
+        ·
+      </span>
+      <span class={cn('tabular-nums whitespace-nowrap', expiryTone(left))}>{expiryText(left)}</span>
+      {link.access === 'view' && (
+        <>
+          <span class="px-1.5" aria-hidden="true">
+            ·
+          </span>
+          <span class="whitespace-nowrap">View only</span>
+        </>
+      )}
+      {site && (
+        <>
+          <span class="px-1.5" aria-hidden="true">
+            ·
+          </span>
+          <span class="whitespace-nowrap">
+            {site.pageCount} {site.pageCount === 1 ? 'page' : 'pages'}
+          </span>
+          {site.openCount > 0 && (
+            <>
+              <span class="px-1.5" aria-hidden="true">
+                ·
+              </span>
+              <span class="whitespace-nowrap">{site.openCount} open</span>
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** The fallback sits underneath, so a missing picture needs no state: the image just hides. */
+function Thumbnail({ link }: { link: OwnedLink }) {
+  return (
+    <div class="relative size-full">
+      <div class="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-(--ds-gray-900)">
+        <Globe size={22} strokeWidth={1.5} aria-hidden="true" />
+        <span class="text-meta max-w-full truncate">{hostOf(link.url)}</span>
+      </div>
+      <img
+        src={`/auth/links/${encodeURIComponent(link.id)}/thumbnail`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 size-full bg-(--ds-gray-alpha-100) object-cover object-top"
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+      />
+    </div>
+  );
+}
+
+/** A project row stands for every page in it, so its path is not the row's. */
+function LinkTitle({ link }: { link: OwnedLink }) {
+  const path = link.site ? '' : pathOf(link.url);
+  return (
+    <>
+      {hostOf(link.url)}
+      {path ? <span class="font-normal text-(--ds-gray-900)">{path}</span> : null}
+    </>
+  );
+}
+
+type LinkMode = 'idle' | 'confirming' | 'settings';
+
+/** The row and the card share one state machine: copy, move, settings, and a two-step remove. */
+function LinkActions({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }) {
+  if (mode.value === 'confirming') {
+    const pages = link.site?.pageCount ?? 1;
+    return (
+      <>
+        <button type="button" class={cn(geist.actionBtn, CONFIRM_BTN)} onClick={() => void releaseLink(link.id)}>
+          {pages > 1 ? `Remove ${pages} pages` : 'Remove'}
+        </button>
+        <button
+          type="button"
+          class={cn(geist.actionBtn, geist.ctlIdle, CONFIRM_LAST)}
+          onClick={() => {
+            mode.value = 'idle';
+          }}
+        >
+          Cancel
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      <CopyButton id={link.id} />
+      <MoveMenu link={link} class={cn(geist.ctlSm, geist.ctlIdle, ROW_CTL)} />
+      <button
+        type="button"
+        aria-label="Link settings"
+        aria-expanded={mode.value === 'settings'}
+        class={cn(
+          geist.ctlSm,
+          geist.ctlIdle,
+          ROW_CTL,
+          mode.value === 'settings' && 'bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)',
+        )}
+        onClick={() => {
+          mode.value = mode.value === 'settings' ? 'idle' : 'settings';
+        }}
+      >
+        <Settings2 size={14} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label="Remove from your links"
+        class={cn(geist.ctlSm, geist.ctlIdle, ROW_CTL, 'hover:text-(--ds-red-700)')}
+        onClick={() => {
+          mode.value = 'confirming';
+        }}
+      >
+        <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+    </>
+  );
+}
+
+function SettingsPanel({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }) {
+  if (mode.value !== 'settings') return null;
+  return (
+    <div class="border-t border-(--ds-gray-alpha-400) pt-3">
+      <LinkSettings link={link} />
+    </div>
+  );
+}
+
+function LinkRow({ link }: { link: OwnedLink }) {
+  const mode = useSignal<LinkMode>('idle');
   return (
     <li class="px-4 py-3.5 transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)">
       {/* `group` sits on the title row, not the <li>: hovering a toggle in the
@@ -118,85 +263,84 @@ function LinkRow({ link }: { link: OwnedLink }) {
             href={`/s/${link.id}`}
             class="text-ui tracking-ui block truncate font-medium text-(--ds-gray-1000) no-underline after:absolute after:inset-0 group-hover:underline"
           >
-            {hostOf(link.url)}
-            {path ? <span class="font-normal text-(--ds-gray-900)">{path}</span> : null}
+            <LinkTitle link={link} />
           </a>
           {/* Wraps on a narrow screen rather than truncating: the row already
               gives the title the ellipsis, and an expiry cut to "in 89 da…" is
               the one number on the line worth reading. */}
           <p class="text-meta mt-1 text-(--ds-gray-900) sm:truncate">
-            <span class="tabular-nums whitespace-nowrap">Opened {whenText(link.lastAccessedAt)}</span>
-            <span class="px-1.5" aria-hidden="true">
-              ·
-            </span>
-            <span class={cn('tabular-nums whitespace-nowrap', expiryTone(left))}>{expiryText(left)}</span>
-            {link.access === 'view' && (
-              <>
-                <span class="px-1.5" aria-hidden="true">
-                  ·
-                </span>
-                <span class="whitespace-nowrap">View only</span>
-              </>
-            )}
+            <LinkFacts link={link} />
           </p>
         </div>
         <div class="relative flex shrink-0 items-center gap-1">
-          {mode.value === 'confirming' ? (
-            <>
-              <button type="button" class={cn(geist.actionBtn, CONFIRM_BTN)} onClick={() => void releaseLink(link.id)}>
-                Remove
-              </button>
-              <button
-                type="button"
-                class={cn(geist.actionBtn, geist.ctlIdle, CONFIRM_LAST)}
-                onClick={() => {
-                  mode.value = 'idle';
-                }}
-              >
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <CopyButton id={link.id} />
-              <MoveMenu link={link} class={cn(geist.ctlSm, geist.ctlIdle, ROW_CTL)} />
-              <button
-                type="button"
-                aria-label="Link settings"
-                aria-expanded={mode.value === 'settings'}
-                class={cn(
-                  geist.ctlSm,
-                  geist.ctlIdle,
-                  ROW_CTL,
-                  mode.value === 'settings' && 'bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)',
-                )}
-                onClick={() => {
-                  mode.value = mode.value === 'settings' ? 'idle' : 'settings';
-                }}
-              >
-                <Settings2 size={14} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Remove from your links"
-                class={cn(geist.ctlSm, geist.ctlIdle, ROW_CTL, 'hover:text-(--ds-red-700)')}
-                onClick={() => {
-                  mode.value = 'confirming';
-                }}
-              >
-                <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </>
-          )}
+          <LinkActions link={link} mode={mode} />
         </div>
       </div>
-      {mode.value === 'settings' && (
-        <div class="border-t border-(--ds-gray-alpha-400) pt-3">
-          <LinkSettings link={link} />
-        </div>
-      )}
+      <SettingsPanel link={link} mode={mode} />
     </li>
   );
+}
+
+/** One to five columns as the screen widens; a card never gets narrower than its thumbnail reads at. */
+const LIST_GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+
+function LinkCard({ link }: { link: OwnedLink }) {
+  const mode = useSignal<LinkMode>('idle');
+  return (
+    <li class={cn(PANEL, 'group relative flex flex-col overflow-hidden')}>
+      <a href={`/s/${link.id}`} class="no-underline after:absolute after:inset-0">
+        <div class="aspect-[16/10] overflow-hidden border-b border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100)">
+          <Thumbnail link={link} />
+        </div>
+        <div class="flex flex-col gap-1 p-3.5 pb-0">
+          <span class="text-ui tracking-ui block truncate font-medium text-(--ds-gray-1000) group-hover:underline">
+            <LinkTitle link={link} />
+          </span>
+          <p class="text-meta leading-body text-(--ds-gray-900)">
+            <LinkFacts link={link} />
+          </p>
+        </div>
+      </a>
+      <div class="relative z-10 flex flex-col px-3.5 pt-2 pb-3.5">
+        <div class="flex justify-end gap-1">
+          <LinkActions link={link} mode={mode} />
+        </div>
+        <SettingsPanel link={link} mode={mode} />
+      </div>
+    </li>
+  );
+}
+
+function LayoutToggle() {
+  const layout = listLayout.value;
+  const options: { value: ListLayout; label: string; Icon: typeof List }[] = [
+    { value: 'list', label: 'List view', Icon: List },
+    { value: 'grid', label: 'Grid view', Icon: LayoutGrid },
+  ];
+  return (
+    <fieldset aria-label="Layout" class={cn(geist.track, 'm-0 min-w-0 border-0')}>
+      {options.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={label}
+          aria-pressed={layout === value}
+          data-pressed={layout === value ? '' : undefined}
+          class={geist.segment}
+          onClick={() => setListLayout(value)}
+        >
+          <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Matches only what the row shows: a project row hides its path, so the path cannot match it. */
+function matchesQuery({ link, query }: { link: OwnedLink; query: string }): boolean {
+  if (!query) return true;
+  const path = link.site ? '' : pathOf(link.url);
+  return `${hostOf(link.url)}${path}`.toLowerCase().includes(query);
 }
 
 /**
@@ -243,7 +387,10 @@ export function Dashboard() {
   const account = user.value;
   const all = links.value;
   const filter = folderFilter.value;
-  const list = all.filter((link) => inFilter({ link, filter }));
+  const layout = listLayout.value;
+  const query = searchQuery.value;
+  const needle = query.trim().toLowerCase();
+  const list = all.filter((link) => inFilter({ link, filter }) && matchesQuery({ link, query: needle }));
   const loading = linksLoading.value && all.length === 0;
   return (
     <div class={cn(APP_MEASURE, 'py-8 sm:py-10')}>
@@ -259,11 +406,30 @@ export function Dashboard() {
           )}
         </div>
         {all.length > 0 && (
-          <a href="/" class={cn(submitBtn, 'no-underline')}>
-            Annotate a page
-          </a>
+          <div class="flex items-center gap-2">
+            <LayoutToggle />
+            <a href="/" class={cn(submitBtn, 'no-underline')}>
+              Annotate a page
+            </a>
+          </div>
         )}
       </div>
+
+      {all.length > 0 && (
+        <div class={cn(geist.field, 'mb-4 flex h-11 items-center px-3 sm:h-10')}>
+          <input
+            type="search"
+            aria-label="Search links"
+            placeholder="Search links"
+            value={query}
+            onInput={(event) => {
+              searchQuery.value = event.currentTarget.value;
+            }}
+            /* 16px, not the text-ui step: iOS Safari zooms into any focused input below it. */
+            class={cn(geist.input, 'w-full text-base')}
+          />
+        </div>
+      )}
 
       {all.length > 0 && <FolderBar />}
 
@@ -273,15 +439,29 @@ export function Dashboard() {
         <Empty />
       ) : list.length === 0 ? (
         <div class={cn(PANEL, 'text-meta px-6 py-12 text-center text-(--ds-gray-900)')}>
-          Nothing here yet. Use <span class="text-(--ds-gray-1000)">Move to folder</span> on a link.
+          {query.trim() ? (
+            'No links match that search.'
+          ) : (
+            <>
+              Nothing here yet. Use <span class="text-(--ds-gray-1000)">Move to folder</span> on a link.
+            </>
+          )}
         </div>
       ) : (
         <>
-          <ul class={cn(PANEL, 'divide-y divide-(--ds-gray-alpha-400)')}>
-            {list.map((link) => (
-              <LinkRow key={link.id} link={link} />
-            ))}
-          </ul>
+          {layout === 'grid' ? (
+            <ul class={LIST_GRID}>
+              {list.map((link) => (
+                <LinkCard key={link.id} link={link} />
+              ))}
+            </ul>
+          ) : (
+            <ul class={cn(PANEL, 'divide-y divide-(--ds-gray-alpha-400)')}>
+              {list.map((link) => (
+                <LinkRow key={link.id} link={link} />
+              ))}
+            </ul>
+          )}
           {/* Said once, at the foot of the list, rather than re-explained on
               every row — which is what the per-row "unless opened" was doing. */}
           <p class="text-meta leading-body mt-3 text-(--ds-gray-900)">

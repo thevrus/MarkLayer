@@ -37,6 +37,7 @@ import { usePointerBroadcast } from './viewer/usePointerBroadcast';
 import { useRenderOutcome } from './viewer/useRenderOutcome';
 import { useSelectionPopover } from './viewer/useSelectionPopover';
 import { useStrokeInput } from './viewer/useStrokeInput';
+import { useThumbnailCapture } from './viewer/useThumbnailCapture';
 import { useViewerKeymap } from './viewer/useViewerKeymap';
 import { useViewerLink, viewerLink } from './viewer/viewerLink';
 import { compactChrome, cssScale, iframeScrollY, isReadonly, isStillFrame } from './viewer-state';
@@ -122,6 +123,7 @@ export default function Viewer() {
     pageSlow,
   });
   useFrameMessages({ frameRef, blockedEgressIp, blockedFirewall, failRender, frameReady });
+  useThumbnailCapture({ frameRef, iframeLoaded, renderFailed });
   useCheckFix({ frameRef, markLoading, scrollTo: scrollToAnnotation });
 
   // The landing swaps its poster for this room once there is a page to look at.

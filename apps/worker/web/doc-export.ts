@@ -31,7 +31,7 @@ function measurePages(doc: Document): Map<number, PageBox> {
   return pages;
 }
 
-function canvasBlob({ canvas, type, quality }: { canvas: HTMLCanvasElement; type: string; quality?: number }) {
+export function canvasBlob({ canvas, type, quality }: { canvas: HTMLCanvasElement; type: string; quality?: number }) {
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Canvas encode failed'))), type, quality),
   );

@@ -295,10 +295,10 @@ export function annotationStore(db: D1Database) {
     async getMany(ids: string[]): Promise<Map<string, AnnotationPage>> {
       const found = new Map<string, AnnotationPage>();
       if (ids.length === 0) return found;
-      const placeholders = ids.map(() => '?').join(',');
+      // One bound array, not a `?` per id: D1 caps a statement at 100 parameters.
       const rows = await db
-        .prepare(`SELECT id, ops, url, width FROM annotations WHERE id IN (${placeholders})`)
-        .bind(...ids)
+        .prepare('SELECT id, ops, url, width FROM annotations WHERE id IN (SELECT value FROM json_each(?))')
+        .bind(JSON.stringify(ids))
         .all<{ id: string; ops: string; url: string | null; width: number | null }>();
       for (const r of rows.results) {
         found.set(r.id, { id: r.id, ops: parseJsonArray(r.ops), url: r.url, width: r.width });

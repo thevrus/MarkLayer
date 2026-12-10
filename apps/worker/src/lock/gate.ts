@@ -25,6 +25,7 @@ export interface DoorEnv {
   DB: D1Database;
   ANNOTATION_ROOM: RoomNamespace;
   OG_BUCKET?: R2Bucket;
+  FILE_BUCKET?: R2Bucket;
 }
 
 /**

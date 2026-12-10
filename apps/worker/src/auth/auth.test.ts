@@ -1,9 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { MAX_EXPIRES_IN_SECONDS } from '../../shared/accounts';
+import { thumbnailKey } from '../rooms-lifecycle';
 import { nowInSeconds } from '../store';
 import { insertRow, migratedSqlite, SqliteD1 } from '../test-d1';
-import { FakeExecutionContext, fakeEnv } from '../test-env';
+import { FakeBucket, FakeExecutionContext, FakeObject, fakeEnv } from '../test-env';
 import { auth } from './routes';
 import { authStore, ownedStore } from './store';
 import { hashToken, mintToken } from './tokens';
@@ -259,18 +260,27 @@ describe('DELETE /links/:id', () => {
     namespace.pings.length = 0;
     await signIn({ userId: 'owner1' });
   });
+  let deleted: string[] = [];
+  const files = new FakeBucket({
+    delete: async (keys) => {
+      deleted = deleted.concat(keys);
+    },
+  });
   const release = () =>
     auth.request(
       '/links/abc',
       { method: 'DELETE', headers: { Cookie: `${SESSION_COOKIE}=tok` } },
-      { DB: db, ANNOTATION_ROOM: namespace },
+      { DB: db, ANNOTATION_ROOM: namespace, FILE_BUCKET: files },
       testCtx,
     );
 
   test('releasing pings the warm room, so a cached view-only lock lifts immediately', async () => {
+    deleted = [];
     room('abc', { owner_id: 'owner1', access: 'view' });
     const res = await release();
     expect(res.status).toBe(200);
+    // The next owner does not inherit the picture.
+    expect(deleted).toEqual([thumbnailKey('abc')]);
     expect(await res.json<{ released: boolean }>()).toEqual({ released: true });
     expect(namespace.pings).toEqual(['abc']);
   });
@@ -280,6 +290,127 @@ describe('DELETE /links/:id', () => {
     const res = await release();
     expect(await res.json<{ released: boolean }>()).toEqual({ released: false });
     expect(namespace.pings).toEqual([]);
+  });
+});
+
+describe('GET /links', () => {
+  test('folds a project into its first page', async () => {
+    await signIn({ userId: 'owner1' });
+    const open = JSON.stringify({
+      id: 'c1',
+      tool: 'comment',
+      num: 1,
+      text: 'fix',
+      x: 0,
+      y: 0,
+      ts: 1,
+      color: '#c8372d',
+      lineWidth: 2,
+    });
+    room('home', { owner_id: 'owner1', url: 'https://example.com/', ops: `[${open}]`, project_id: 'proj' });
+    room('about', { owner_id: 'owner1', url: 'https://example.com/about', project_id: 'proj' });
+    insertRow({ sqlite, table: 'projects', row: { id: 'proj', page_ids: '["home","about"]' } });
+    const res = await auth.request(
+      '/links',
+      { headers: { Cookie: `${SESSION_COOKIE}=tok` } },
+      { DB: db, ANNOTATION_ROOM: fakeRoom() },
+      testCtx,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json<{ links: { id: string; site?: { pageCount: number; openCount: number } }[] }>();
+    expect(body.links.map((l) => l.id)).toEqual(['home']);
+    expect(body.links[0]?.site).toMatchObject({ pageCount: 2, openCount: 1 });
+  });
+});
+
+describe('PUT /links/:id/thumbnail', () => {
+  beforeEach(async () => {
+    await signIn({ userId: 'owner1' });
+  });
+
+  function bucket() {
+    const objects = new Map<string, Uint8Array<ArrayBuffer>>();
+    const stored = new FakeBucket({
+      put: async (key, value, options) => {
+        if (!(value instanceof Uint8Array)) throw new Error('expected the capped bytes');
+        const data = new Uint8Array(value);
+        objects.set(key, data);
+        const meta = options?.httpMetadata;
+        const contentType =
+          meta && 'contentType' in meta ? (meta.contentType ?? 'application/octet-stream') : 'application/octet-stream';
+        return new FakeObject({ data, contentType });
+      },
+      get: async (key) => {
+        const data = objects.get(key);
+        return data ? new FakeObject({ data, contentType: 'image/jpeg' }) : null;
+      },
+    });
+    return { stored, objects };
+  }
+
+  test('the owner stores a jpeg and can read it back', async () => {
+    room('abc', { owner_id: 'owner1' });
+    const { stored, objects } = bucket();
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff]);
+    const put = await auth.request(
+      '/links/abc/thumbnail',
+      { method: 'PUT', headers: { Cookie: `${SESSION_COOKIE}=tok`, 'Content-Type': 'image/jpeg' }, body: jpeg },
+      { DB: db, ANNOTATION_ROOM: fakeRoom(), FILE_BUCKET: stored },
+      testCtx,
+    );
+    expect(put.status).toBe(200);
+    expect(await put.json<{ saved: boolean }>()).toEqual({ saved: true });
+    expect(objects.has(thumbnailKey('abc'))).toBe(true);
+    const get = await auth.request(
+      '/links/abc/thumbnail',
+      { headers: { Cookie: `${SESSION_COOKIE}=tok` } },
+      { DB: db, ANNOTATION_ROOM: fakeRoom(), FILE_BUCKET: stored },
+      testCtx,
+    );
+    expect(get.status).toBe(200);
+    expect(get.headers.get('Content-Type')).toBe('image/jpeg');
+  });
+
+  test('a signed-in stranger who knows the id cannot read the picture', async () => {
+    room('abc', { owner_id: 'someone-else' });
+    const { stored, objects } = bucket();
+    objects.set(thumbnailKey('abc'), new Uint8Array([0xff, 0xd8, 0xff]));
+    const get = await auth.request(
+      '/links/abc/thumbnail',
+      { headers: { Cookie: `${SESSION_COOKIE}=tok` } },
+      { DB: db, ANNOTATION_ROOM: fakeRoom(), FILE_BUCKET: stored },
+      testCtx,
+    );
+    expect(get.status).toBe(404);
+  });
+
+  test('someone else is a silent no-op, and a non-image is refused', async () => {
+    room('abc', { owner_id: 'someone-else' });
+    const { stored, objects } = bucket();
+    const put = await auth.request(
+      '/links/abc/thumbnail',
+      {
+        method: 'PUT',
+        headers: { Cookie: `${SESSION_COOKIE}=tok`, 'Content-Type': 'image/jpeg' },
+        body: new Uint8Array([1]),
+      },
+      { DB: db, ANNOTATION_ROOM: fakeRoom(), FILE_BUCKET: stored },
+      testCtx,
+    );
+    expect(await put.json<{ saved: boolean }>()).toEqual({ saved: false });
+    expect(objects.size).toBe(0);
+    room('mine', { owner_id: 'owner1' });
+    const bad = await auth.request(
+      '/links/mine/thumbnail',
+      {
+        method: 'PUT',
+        headers: { Cookie: `${SESSION_COOKIE}=tok`, 'Content-Type': 'image/jpeg' },
+        body: 'not a jpeg',
+      },
+      { DB: db, ANNOTATION_ROOM: fakeRoom(), FILE_BUCKET: stored },
+      testCtx,
+    );
+    expect(bad.status).toBe(415);
   });
 });
 

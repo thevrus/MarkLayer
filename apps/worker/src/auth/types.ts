@@ -9,7 +9,10 @@ import type { Env } from '../env';
  * can call captureServer without widening to the whole worker Env.
  */
 export type AuthEnv = EmailEnv &
-  Pick<Env['Bindings'], 'DB' | 'ANNOTATION_ROOM' | 'POSTHOG_KEY' | 'POSTHOG_HOST' | 'EMAIL_LIMITER'>;
+  Pick<
+    Env['Bindings'],
+    'DB' | 'ANNOTATION_ROOM' | 'POSTHOG_KEY' | 'POSTHOG_HOST' | 'EMAIL_LIMITER' | 'FILE_BUCKET' | 'UPLOAD_LIMITER'
+  >;
 
 /**
  * The same shape `/auth/me` returns, inferred from the schema both sides parse

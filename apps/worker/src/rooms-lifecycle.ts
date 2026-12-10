@@ -24,6 +24,9 @@ export interface LifecycleEnv {
 /** The R2 key a room's or project's share card is cached under. */
 export const ogCardKey = (id: string) => `${id}.png`;
 
+/** The dashboard card for a saved link. Dropped with the room, so a deleted link leaves no picture. */
+export const thumbnailKey = (id: string) => `thumbs/${id}`;
+
 /** Marketing page cards are hashed, not named, so they are swept by prefix and age rather than by id. */
 const PAGE_CARD_PREFIX = 'page/';
 
@@ -33,7 +36,7 @@ export function expiresAtFrom(expiresIn: number | null): number | null {
 }
 
 /** R2 caps a batch delete at 1000 keys. */
-async function dropKeys({ bucket, keys }: { bucket: R2Bucket | undefined; keys: string[] }): Promise<void> {
+export async function dropKeys({ bucket, keys }: { bucket: R2Bucket | undefined; keys: string[] }): Promise<void> {
   if (!bucket || keys.length === 0) return;
   const batches: Promise<void>[] = [];
   for (let i = 0; i < keys.length; i += 1000) batches.push(bucket.delete(keys.slice(i, i + 1000)));
@@ -86,6 +89,7 @@ export async function removeRooms({ env, ids }: { env: LifecycleEnv; ids: string
   const annotations = annotationStore(env.DB);
   await Promise.all(ids.map((id) => annotations.remove(id)));
   await dropKeys({ bucket: env.OG_BUCKET, keys: ids.map(ogCardKey) });
+  await dropKeys({ bucket: env.FILE_BUCKET, keys: ids.map(thumbnailKey) });
   await slackStore(env.DB).sweepOrphans();
 }
 
@@ -106,6 +110,7 @@ export async function sweepExpired({ env }: { env: LifecycleEnv }): Promise<void
   const staleBefore = nowInSeconds() - RETENTION_DAYS * DAY_SECONDS;
   const gone = await annotationStore(env.DB).deleteExpired({ unusedSince: staleBefore });
   await dropKeys({ bucket: env.OG_BUCKET, keys: gone.map(ogCardKey) });
+  await dropKeys({ bucket: env.FILE_BUCKET, keys: gone.map(thumbnailKey) });
   const projects = await projectStore(env.DB).deleteExpired({ unusedSince: staleBefore });
   await annotationStore(env.DB).unlinkProjects(projects);
   await dropKeys({ bucket: env.OG_BUCKET, keys: projects.map(ogCardKey) });

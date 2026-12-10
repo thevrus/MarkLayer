@@ -74,6 +74,19 @@ export const ownedLinkSchema = z.object({
   folderId: z.nullable(z.string()),
   /** Whether opening the link asks for a password. Never the password or its hash. */
   passwordProtected: z.boolean(),
+  /**
+   * Set when this link is the first page of a project: the dashboard row stands
+   * for every page of it. Absent on a single page, and on a later page whose
+   * first page belongs to someone else.
+   */
+  site: z.optional(
+    z.object({
+      projectId: z.string(),
+      pageCount: z.number(),
+      /** Open threads across every page of the project. */
+      openCount: z.number(),
+    }),
+  ),
 });
 export type OwnedLink = z.infer<typeof ownedLinkSchema>;
 

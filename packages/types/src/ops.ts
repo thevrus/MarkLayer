@@ -916,6 +916,16 @@ export function isClosed(status: CommentStatus): boolean {
   return isSettled(status) || status === 'dismissed';
 }
 
+/** Threads still waiting on someone. Replies are not threads, and a closed one is finished. */
+export function countOpen(ops: readonly DrawOp[]): number {
+  let open = 0;
+  for (const op of ops) {
+    if (!isRootAnnotation(op) || isClosed(resolveOpStatus(op))) continue;
+    open++;
+  }
+  return open;
+}
+
 /**
  * Merge a wire patch into an op and re-validate the result, returning null if the
  * patch would produce something that is no longer a valid op.

@@ -1,3 +1,4 @@
+import { lsGet, lsSet } from '@ext/lib/storage';
 import { postJson } from '@marklayer/types/http';
 import { signal } from '@preact/signals';
 import {
@@ -26,6 +27,17 @@ export const folders = signal<Folder[]>([]);
 
 export type FolderFilter = { kind: 'all' } | { kind: 'unfiled' } | { kind: 'folder'; id: string };
 export const folderFilter = signal<FolderFilter>({ kind: 'all' });
+
+export type ListLayout = 'list' | 'grid';
+const LAYOUT_KEY = 'marklayer:dash-layout';
+
+export const listLayout = signal<ListLayout>(lsGet(LAYOUT_KEY) === 'grid' ? 'grid' : 'list');
+export const searchQuery = signal('');
+
+export function setListLayout(layout: ListLayout): void {
+  listLayout.value = layout;
+  lsSet(LAYOUT_KEY, layout);
+}
 
 async function readJson(res: Response): Promise<unknown> {
   return res.json().catch(() => null);
