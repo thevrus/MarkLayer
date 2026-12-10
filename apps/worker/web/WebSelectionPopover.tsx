@@ -1,6 +1,6 @@
 import { SelectionComposer } from '@ext/components/SelectionComposer';
 import type { SelectionRect } from '@ext/lib/types';
-import type { CaptureViewport, TargetElement } from '@marklayer/types/ops';
+import type { CaptureViewport, TargetElement, TextQuote } from '@marklayer/types/ops';
 import { pushDeviceOp } from './viewer-state';
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   screenX: number;
   screenY: number;
   target?: TargetElement;
+  quote?: TextQuote | null;
   captureViewport?: CaptureViewport;
   /** Opened by the selection alone rather than by arming the selection tool. */
   auto: boolean;
@@ -23,6 +24,7 @@ export function WebSelectionPopover({
   screenX,
   screenY,
   target,
+  quote,
   captureViewport,
   auto,
   frameDoc,
@@ -33,6 +35,7 @@ export function WebSelectionPopover({
       text={text}
       rects={rects}
       target={target}
+      quote={quote}
       auto={auto}
       doc={frameDoc}
       anchor={() => ({ x: screenX, y: screenY })}

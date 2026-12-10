@@ -1,6 +1,6 @@
 import { type AnchorStrategy, type AnchorTarget, boxFromDelta } from '@ext/lib/anchor';
 import type { RedactOp } from '@ext/lib/types';
-import type { PageAnchor, SelectionRect } from '@marklayer/types/ops';
+import type { PageAnchor, SelectionRect, TextQuote } from '@marklayer/types/ops';
 import type { AnchorJob, AnchorResult } from '../shared/frame-protocol';
 import { type Placed, placeOnPage } from './redactions';
 
@@ -24,14 +24,16 @@ export function anchorJob({
   pdf,
   docX,
   docY,
+  quote,
 }: {
   id: string;
   target?: AnchorTarget;
   pdf?: PageAnchor;
   docX: number;
   docY: number;
+  quote?: AnchorJob['quote'];
 }): AnchorJob {
-  return { id, target: anchorTarget(target), pdf, docX, docY };
+  return { id, target: anchorTarget(target), pdf, docX, docY, quote };
 }
 
 interface Point {
@@ -96,7 +98,13 @@ export function opAnchorJobs({
     endX: number;
     endY: number;
   }>;
-  selections: ReadonlyArray<{ id: string; target?: AnchorTarget; rects: readonly SelectionRect[] }>;
+  selections: ReadonlyArray<{
+    id: string;
+    target?: AnchorTarget;
+    rects: readonly SelectionRect[];
+    text: string;
+    quote?: TextQuote;
+  }>;
   redacts: readonly RedactOp[];
 }): AnchorJob[] {
   const jobs: AnchorJob[] = [];
@@ -110,7 +118,9 @@ export function opAnchorJobs({
   }
   for (const op of selections) {
     const first = op.rects[0];
-    if (first) jobs.push(anchorJob({ id: op.id, target: op.target, docX: first.x, docY: first.y }));
+    if (!first) continue;
+    const quote = op.quote && { exact: op.text, context: op.quote };
+    jobs.push(anchorJob({ id: op.id, target: op.target, docX: first.x, docY: first.y, quote }));
   }
   for (const op of redacts) {
     const docX = Math.min(op.startX, op.endX);

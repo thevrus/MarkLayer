@@ -23,10 +23,12 @@ export function WebSelectionHighlight({ op, scrollY }: Props) {
   const status = getCommentStatus(op);
   const resolved = isSettled(status);
   const hold = useHoldLatch();
-  const anchored = rectsFromDelta({
-    rects: op.rects,
-    delta: deltaOf({ resolved: viewerLink.resolved.value, id: op.id }),
-  });
+  const delta = deltaOf({ resolved: viewerLink.resolved.value, id: op.id });
+  // The frame measured the words themselves: they are already where they sit now.
+  const anchored =
+    'rects' in delta && delta.rects
+      ? rectsFromDelta({ rects: delta.rects, delta: { dx: 0, dy: 0, scaleX: 1, scaleY: 1, strategy: delta.strategy } })
+      : rectsFromDelta({ rects: op.rects, delta });
   const peek = useMarkHover(
     anchored?.rects.map((r) => ({ x: r.x, y: r.y - scrollY, width: r.width, height: r.height })) ?? [],
   );

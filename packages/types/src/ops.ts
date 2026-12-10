@@ -29,6 +29,16 @@ export const selectionRectSchema = z.object({
 export type SelectionRect = z.infer<typeof selectionRectSchema>;
 
 /**
+ * The page text just before and after a selection, whitespace removed, so the exact
+ * words can be found again after a reflow. Only re-anchoring reads it.
+ */
+export const textQuoteSchema = z.object({
+  prefix: z.string().check(z.maxLength(64)),
+  suffix: z.string().check(z.maxLength(64)),
+});
+export type TextQuote = z.infer<typeof textQuoteSchema>;
+
+/**
  * Who wrote it. `author` is a display name, so it is only ever a snapshot of
  * what the person was called at the time; `authorId` is stable per browser, and
  * it is what lets a rename find the work it has to follow. Ops written before
@@ -423,6 +433,7 @@ export const selectionOpSchema = z.object({
    * as a diff an agent can apply, instead of parsing the intent out of prose.
    */
   suggestion: z.optional(z.string()),
+  quote: z.optional(textQuoteSchema),
   ts: z.number(),
 });
 export type SelectionOp = z.infer<typeof selectionOpSchema>;

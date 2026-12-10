@@ -276,6 +276,12 @@ describe('opAnchor', () => {
     expect(opAnchor(op)).toEqual({ x: 12, y: 34 });
   });
 
+  test('keeps a selection its quote context: an unknown key would be stripped silently', () => {
+    const quote = { prefix: 'Thequick', suffix: 'jumpsover' };
+    const op = selectionOpSchema.parse({ ...base, tool: 'selection', text: 'brown fox', rects: [], quote });
+    expect(op.quote).toEqual(quote);
+  });
+
   test('falls back to the origin for a selection with no rects', () => {
     const op = selectionOpSchema.parse({ ...base, tool: 'selection', text: 'x', rects: [] });
     expect(opAnchor(op)).toEqual({ x: 0, y: 0 });

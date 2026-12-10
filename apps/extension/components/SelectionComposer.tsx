@@ -3,6 +3,7 @@ import {
   type CommentPriority,
   normalizeSuggestion,
   type TargetElement,
+  type TextQuote,
 } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { nanoid } from 'nanoid';
@@ -26,6 +27,7 @@ export function SelectionComposer({
   text,
   rects,
   target,
+  quote,
   auto,
   suggestion: initial,
   doc,
@@ -41,6 +43,7 @@ export function SelectionComposer({
   text: string;
   rects: SelectionRect[];
   target?: TargetElement;
+  quote?: TextQuote | null;
   /** Opened by the selection alone rather than by arming the selection tool. */
   auto: boolean;
   /** Pre-filled replacement, set when the text was edited in place. */
@@ -74,6 +77,7 @@ export function SelectionComposer({
         rects,
         comment: comment || undefined,
         suggestion: normalizeSuggestion({ text, suggestion }),
+        quote: quote ?? undefined,
         priority,
         mentions: mentions(),
         color: color.value,

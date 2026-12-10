@@ -12,9 +12,13 @@ function selection(ranges: Rect[][]): Selection {
     getRangeAt: (i: number) => ({
       getClientRects: () => ranges[i] ?? [],
       commonAncestorContainer: document.body,
+      startContainer: document.body,
+      startOffset: 0,
+      endContainer: document.body,
+      endOffset: 0,
     }),
   };
-  // @ts-expect-error a stand-in for the four members the capture reads
+  // @ts-expect-error a stand-in for the members the capture reads
   return fake;
 }
 

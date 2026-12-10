@@ -63,7 +63,7 @@ describe('resolveAnchorPoint', () => {
     window.scrollTo(0, 500);
 
     const anchor = resolveAnchorPoint(target(), ctx);
-    expect(anchor).toEqual({ x: 140, y: 780, scaleX: 1, scaleY: 1, strategy: 'primary' });
+    expect(anchor).toEqual({ x: 140, y: 780, scaleX: 1, scaleY: 1, strategy: 'primary', el: pick('#hero') });
   });
 
   test('scales the stored offset by how much the element box changed', () => {

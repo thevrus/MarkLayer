@@ -1,8 +1,8 @@
-import { isClosed, type TargetElement } from '@marklayer/types/ops';
+import { isClosed, type TargetElement, type TextQuote } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { track } from '../lib/analytics';
-import { reprojectRects } from '../lib/anchor';
+import { rectsFromDelta, reprojectRects } from '../lib/anchor';
 import { CardHold, useHoldLatch } from '../lib/card-hold';
 import { geist } from '../lib/geist';
 import { hostMutationTick, scrollTick } from '../lib/host-mutations';
@@ -16,6 +16,7 @@ import { captureTarget, isExtensionElement } from '../lib/selector';
 import { fileUrl, uploadFile } from '../lib/share';
 import { getCommentStatus } from '../lib/status-ui';
 import { isTextEditing, startTextEdit } from '../lib/text-edit';
+import { quoteRects } from '../lib/text-quote';
 import { activeTool, selectionCaptureArmed } from '../lib/tool-state';
 import { toolEditsText } from '../lib/tools';
 import type { SelectionOp, SelectionRect } from '../lib/types';
@@ -30,10 +31,24 @@ interface PopoverState {
   text: string;
   rects: SelectionRect[];
   target: TargetElement | undefined;
+  quote?: TextQuote | null;
   /** Opened by the selection alone rather than by arming the selection tool. */
   auto: boolean;
   /** Pre-filled replacement, set when the text was edited in place. */
   suggestion?: string;
+}
+
+function placeSelection(op: SelectionOp) {
+  const first = op.rects[0];
+  const found =
+    op.quote && first
+      ? quoteRects({ target: op.target, exact: op.text, quote: op.quote, fallback: { docX: first.x, docY: first.y } })
+      : null;
+  if (!found) return reprojectRects({ target: op.target, rects: op.rects });
+  return rectsFromDelta({
+    rects: found.rects,
+    delta: { dx: 0, dy: 0, scaleX: 1, scaleY: 1, strategy: found.strategy },
+  });
 }
 
 function SelectionHighlight({ op }: { op: SelectionOp }) {
@@ -42,13 +57,9 @@ function SelectionHighlight({ op }: { op: SelectionOp }) {
   const status = getCommentStatus(op);
   const resolved = isClosed(status);
   const hold = useHoldLatch();
-  // Re-anchor against the captured element's CURRENT top-left when possible.
-  // The offset was recorded relative to the first rect at capture time, so
-  // shifting every rect by the same delta — and scaling each rect's offset
-  // from the first rect plus its own size by the element's current/captured
-  // size ratio — keeps the multi-rect highlight shape coherent as the
-  // element reflows, with the first rect landing exactly on the anchor.
-  const anchored = reprojectRects({ target: op.target, rects: op.rects });
+  // The words themselves when they can be found again; otherwise the stored line
+  // boxes, shifted and scaled with the anchored element.
+  const anchored = placeSelection(op);
   const peek = useMarkHover(anchored?.rects.map((r) => ({ ...r, ...toClient(r) })) ?? []);
   const lift = hold.held || peek;
   if (!anchored) return null;
@@ -122,6 +133,7 @@ function popoverAt({
   text,
   rects,
   el,
+  quote,
   auto,
   suggestion,
 }: Omit<PopoverState, 'x' | 'y' | 'target'> & { el: Element | null }): PopoverState | null {
@@ -134,6 +146,7 @@ function popoverAt({
     text,
     rects,
     target: el ? captureTarget({ el, anchor: { x: first.x, y: first.y }, selectedText: text }) : undefined,
+    quote,
     auto,
     suggestion,
   };
@@ -152,11 +165,11 @@ export function SelectionLayer() {
     // covers a mouseup that finished inside this very popover.
     armed: (e) =>
       selectionCaptureArmed.value && !isTextEditing() && !(e.target instanceof Element && isExtensionElement(e.target)),
-    onCapture: ({ text, rects, el }) => {
+    onCapture: ({ text, rects, el, quote }) => {
       // A selection that lives in our own chrome — an annotation's hover card, the
       // toolbar — is not page copy, whatever the mouseup landed on.
       if (isTextEditing() || isExtensionElement(el)) return;
-      const next = popoverAt({ text, rects, el, auto: activeTool.value !== 'selection' });
+      const next = popoverAt({ text, rects, el, quote, auto: activeTool.value !== 'selection' });
       if (next) setPopover(next);
     },
   });

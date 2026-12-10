@@ -1,7 +1,7 @@
 import { wsSend } from '@ext/lib/realtime';
 import type { CommentStatus, SelectionRect } from '@ext/lib/types';
 import { uiHidden } from '@ext/lib/ui-state';
-import type { CaptureViewport, TargetElement } from '@marklayer/types/ops';
+import type { CaptureViewport, TargetElement, TextQuote } from '@marklayer/types/ops';
 import { computed, effect, signal } from '@preact/signals';
 
 /** Where a comment is being placed, with the screenshot started the moment it was. */
@@ -13,6 +13,7 @@ export const selectionPopover = signal<{
   screenX: number;
   screenY: number;
   target?: TargetElement;
+  quote?: TextQuote | null;
   captureViewport?: CaptureViewport;
   /** Opened by the selection alone rather than by arming the selection tool. */
   auto: boolean;

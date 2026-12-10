@@ -1,4 +1,4 @@
-import { pageAnchorSchema, selectionRectSchema, targetElementSchema } from '@marklayer/types/ops';
+import { pageAnchorSchema, selectionRectSchema, targetElementSchema, textQuoteSchema } from '@marklayer/types/ops';
 import { z } from 'zod/mini';
 import { AGENT_COMMAND, FRAME_MESSAGE, PARENT_MESSAGE } from './frame-names';
 import { FIREWALL_IDS, PROXY_ERROR_LABELS } from './proxy-errors';
@@ -65,6 +65,8 @@ export const anchorJobSchema = z.object({
   pdf: z.optional(pageAnchorSchema),
   docX: z.number(),
   docY: z.number(),
+  /** A selection's words and their context, to measure them again rather than scale stored boxes. */
+  quote: z.optional(z.object({ exact: z.string(), context: textQuoteSchema })),
 });
 export type AnchorJob = z.infer<typeof anchorJobSchema>;
 
@@ -78,6 +80,8 @@ export const anchorResultSchema = z.object({
   scaleX: z.number(),
   scaleY: z.number(),
   strategy: z.nullable(z.enum(['primary', 'text', 'page'])),
+  /** The quote's line boxes now, in doc px, when its words were found. */
+  rects: z.optional(z.array(selectionRectSchema)),
 });
 export type AnchorResult = z.infer<typeof anchorResultSchema>;
 

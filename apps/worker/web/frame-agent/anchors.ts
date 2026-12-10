@@ -2,6 +2,7 @@ import { applyAnchorDelta } from '@ext/lib/anchor';
 import { bumpAnchorGeneration } from '@ext/lib/anchor-generation';
 import { frameScroller, scrollOffset } from '@ext/lib/scroller';
 import { captureTarget, pickElementAtPoint } from '@ext/lib/selector';
+import { quoteRects } from '@ext/lib/text-quote';
 import { FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AnchorJob, AnchorResult, FrameMessage, FrameViewport } from '../../shared/frame-protocol';
 import { capturePageAnchorIn, isPagedDocument, resolvePageAnchor } from '../docAnchor';
@@ -14,12 +15,16 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
   if (page) {
     return { id, x: page.x, y: page.y, dx: page.x - docX, dy: page.y - docY, scaleX: 1, scaleY: 1, strategy: 'page' };
   }
-  const { x, y, dx, dy, scaleX, scaleY, strategy } = applyAnchorDelta(
-    target,
-    { docX, docY },
-    { doc, win: doc.defaultView ?? undefined },
-  );
-  return { id, x, y, dx, dy, scaleX, scaleY, strategy };
+  const ctx = { doc, win: doc.defaultView ?? undefined };
+  const { x, y, dx, dy, scaleX, scaleY, strategy } = applyAnchorDelta(target, { docX, docY }, ctx);
+  // A PDF's text layer is rebuilt on every zoom; its selections keep scaling stored boxes.
+  const found =
+    job.quote &&
+    !isPagedDocument(doc) &&
+    quoteRects({ target, exact: job.quote.exact, quote: job.quote.context, fallback: { docX, docY }, ctx });
+  return found
+    ? { id, x, y, dx, dy, scaleX, scaleY, strategy, rects: found.rects }
+    : { id, x, y, dx, dy, scaleX, scaleY, strategy };
 }
 
 /**

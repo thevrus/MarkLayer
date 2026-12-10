@@ -28,6 +28,7 @@ export interface ResolvedAnchor {
   /** Current element size / captured element size (Y axis). 1 when unknown. */
   scaleY: number;
   strategy: AnchorStrategy;
+  el: Element;
 }
 
 const TEXT_FALLBACK_SCAN_LIMIT = 1000;
@@ -119,6 +120,7 @@ function elementScale({ rect, target }: { rect: DOMRect; target: AnchorTarget })
 // fraction of its (possibly resized) box — shared by both the memo-hit and
 // fresh-resolve paths so they can never drift out of lockstep.
 function projectAnchor({
+  el,
   rect,
   win,
   target,
@@ -126,6 +128,7 @@ function projectAnchor({
   offsetY,
   strategy,
 }: {
+  el: Element;
   rect: DOMRect;
   win: Window;
   target: AnchorTarget;
@@ -141,6 +144,7 @@ function projectAnchor({
     scaleX,
     scaleY,
     strategy,
+    el,
   };
 }
 
@@ -167,7 +171,7 @@ export function resolveAnchorPoint(
   const memo = RESOLVE_MEMO.get(target);
   if (memo && 'el' in memo && memo.el.isConnected && memo.el.ownerDocument === doc) {
     const rect = memo.el.getBoundingClientRect();
-    return projectAnchor({ rect, win, target, offsetX, offsetY, strategy: memo.strategy });
+    return projectAnchor({ el: memo.el, rect, win, target, offsetX, offsetY, strategy: memo.strategy });
   }
   if (memo && 'failedGen' in memo && memo.failedGen === anchorGeneration() && memo.doc === doc) return null;
 
@@ -188,7 +192,7 @@ export function resolveAnchorPoint(
   }
   RESOLVE_MEMO.set(target, { el, strategy });
   const rect = el.getBoundingClientRect();
-  return projectAnchor({ rect, win, target, offsetX, offsetY, strategy });
+  return projectAnchor({ el, rect, win, target, offsetX, offsetY, strategy });
 }
 
 // Returns the resolved point plus the delta from the op's stored anchor —

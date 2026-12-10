@@ -14,7 +14,7 @@ export function useSelectionPopover({
   innerRef: { current: HTMLDivElement | null };
 }) {
   const open = ({
-    captured: { text, rects, el },
+    captured: { text, rects, el, quote },
     screen,
     auto,
   }: {
@@ -31,6 +31,7 @@ export function useSelectionPopover({
       screenX: screen.x,
       screenY: screen.y,
       target: el ? captureTarget({ el, anchor: { x: first.x, y: first.y }, selectedText: text }) : undefined,
+      quote,
       captureViewport: frameViewport(),
       auto,
     };

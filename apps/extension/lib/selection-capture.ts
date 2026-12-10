@@ -1,5 +1,7 @@
+import type { TextQuote } from '@marklayer/types/ops';
 import { useEffect, useRef } from 'preact/hooks';
 import { toDoc } from './scroller';
+import { quoteContext } from './text-quote';
 import type { SelectionRect } from './types';
 
 export interface CapturedSelection {
@@ -10,6 +12,8 @@ export interface CapturedSelection {
   last: DOMRectReadOnly;
   /** Read now: once a popover takes focus the selection collapses and this context is gone. */
   el: Element | null;
+  /** The page text either side of the selection, also read before focus moves. */
+  quote: TextQuote | null;
 }
 
 const docRect = (cr: DOMRectReadOnly): SelectionRect => ({
@@ -44,8 +48,16 @@ export function captureSelection({
     }
   }
   if (!last) return null;
-  const ancestor = sel.getRangeAt(0).commonAncestorContainer;
-  return { text, rects, last, el: isElement(ancestor) ? ancestor : ancestor.parentElement };
+  const head = sel.getRangeAt(0);
+  const ancestor = head.commonAncestorContainer;
+  const el = isElement(ancestor) ? ancestor : ancestor.parentElement;
+  return {
+    text,
+    rects,
+    last,
+    el,
+    quote: el && quoteContext({ root: el, head, tail: sel.getRangeAt(sel.rangeCount - 1) }),
+  };
 }
 
 /** Reads the page's selection on mouseup, one frame later so the rects are post-layout. */
