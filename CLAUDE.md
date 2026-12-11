@@ -61,7 +61,7 @@ cd apps/mcp && node scripts/publish-if-new.mjs --check   # Publish preflight, no
 
 `bun run test` runs `bun test` in the workspaces that have specs (`packages/types`, `packages/agent-tools`, `packages/brand`, `packages/ui`, `packages/emails`, `apps/extension`, `apps/worker`, `apps/mcp`, `apps/fetcher`, `apps/site`); the rest of the monorepo has none, so `bun run check` (TypeScript) and `bun run lint` (Biome) still carry most of the verification loop. Prefer a test where the failure would be silent — a truncated stream, a guard that stops guarding — over one that restates the type signature.
 
-**`apps/site` is pinned to `typescript@^6`, deliberately.** Its `check` is `astro check`, which needs the TS programmatic API that the 7.x native compiler does not ship yet (withastro/roadmap#1321). The rest of the monorepo runs `tsc --noEmit` on 7.x and is unaffected. Do not bump the site to 7 until `astro check` supports it: the alternative, swapping it for `tsc --noEmit`, silently stops type-checking all 37 `.astro` templates.
+**`apps/site` is pinned to `typescript@^6`, deliberately.** Its `check` is `astro check`, which needs the TS programmatic API that the 7.x native compiler does not ship yet (withastro/roadmap#1321). The rest of the monorepo runs `tsc --noEmit` on 7.x and is unaffected. The root `package.json` is on 6 too, because Astro's checker is hoisted there and loads the root's copy, not the site's. Do not bump the site to 7 until `astro check` supports it: the alternative, swapping it for `tsc --noEmit`, silently stops type-checking all 37 `.astro` templates.
 
 ## Structure
 

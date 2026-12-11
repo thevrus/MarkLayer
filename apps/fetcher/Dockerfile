@@ -4,7 +4,7 @@
 # Build from the repo root, because the guard is shared with the Worker:
 #   docker build -f apps/fetcher/Dockerfile -t marklayer-fetcher .
 
-FROM oven/bun:1.3.14-slim AS build
+FROM oven/bun:1.4.2-slim AS build
 WORKDIR /src
 
 # Whole source trees, so a new import between workspace files cannot break only this
@@ -21,7 +21,7 @@ RUN mkdir -p node_modules/@marklayer \
  && ln -s /src/packages/brand node_modules/@marklayer/brand \
  && bun build apps/fetcher/src/server.ts --target=bun --minify --outfile /out/server.js
 
-FROM oven/bun:1.3.14-slim
+FROM oven/bun:1.4.2-slim
 WORKDIR /app
 COPY --from=build /out/server.js .
 

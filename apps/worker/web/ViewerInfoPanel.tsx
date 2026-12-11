@@ -6,12 +6,7 @@ import { connected, createdAt, expiresAt, isOwned } from '@ext/lib/realtime';
 import { HOW_IT_WORKS_URL, npxMcpCommand } from '@ext/lib/share';
 import { copyText } from '@ext/lib/toasts';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
-import {
-  mcpAddCommand as claudeMcpCommand,
-  displayUrl,
-  isStoredUpload,
-  mcpEndpoint,
-} from '@marklayer/brand/links';
+import { mcpAddCommand as claudeMcpCommand, displayUrl, isStoredUpload, mcpEndpoint } from '@marklayer/brand/links';
 import type { DrawOp } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { ArrowUpRight, BookOpen, Bot, Check, Columns2, Copy, Heart, X } from 'lucide-preact';
