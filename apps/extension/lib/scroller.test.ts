@@ -3,6 +3,8 @@ import { findPageScroller, scrollOffset, scrollPageBy, watchFrameScrolls } from 
 
 afterEach(() => {
   document.body.innerHTML = '';
+  // The scroller is remembered per document, which every other test file shares.
+  findPageScroller(document);
 });
 
 /** A page that renders itself in a full-size iframe, the way a design export's device switcher does. */
@@ -29,7 +31,7 @@ test('a scroll inside the frame reaches the page, though it never bubbles out of
   let heard = 0;
   watchFrameScrolls({ doc: document, onScroll: () => heard++ });
   inner.scrollTo(0, 300);
-  inner.dispatchEvent(new inner.Event('scroll'));
+  inner.dispatchEvent(new Event('scroll'));
   expect(heard).toBe(1);
   expect(findPageScroller(document)).toBe(frame);
   expect(scrollOffset(window).y).toBe(300);
