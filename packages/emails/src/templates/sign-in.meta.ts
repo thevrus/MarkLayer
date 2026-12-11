@@ -23,7 +23,7 @@ export const text = [
   `Open this address to sign in. It works once and expires in ${TTL_COPY}.`,
   PLACEHOLDER.link,
   '',
-  'If you did not ask to sign in, ignore this email. Nothing will happen.',
+  'Didn’t ask to sign in? Just ignore this email.',
   '',
   'MarkLayer · marklayer.app',
 ].join('\n');

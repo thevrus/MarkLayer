@@ -1,6 +1,7 @@
 import { ORIGIN } from '@marklayer/brand';
-import { Body, Container, Head, Hr, Html, Preview, Section, Text } from '@react-email/components';
+import { Body, Button, Container, Head, Heading, Html, Img, Link, Preview, Text } from '@react-email/components';
 import type { ReactNode } from 'react';
+import { HEADER } from './header';
 
 /**
  * The shell every MarkLayer email shares. Templates supply a body and a preview
@@ -24,24 +25,63 @@ export function Layout({ preview, children }: { preview: string; children: React
       </Head>
       {/* The line a client shows next to the subject. Left out, it fills with whatever text comes first. */}
       <Preview>{preview}</Preview>
-      <Body className="bg-white font-sans text-ml-fg m-0 p-0">
-        <Container className="mx-auto max-w-[480px] px-6 py-10">
-          {/* The wordmark as type, not an image: a remote logo is blocked by
-              default in most clients, and a sign-in email that opens with a
-              broken-image icon is the wrong first impression. */}
-          <Text className="text-ml-fg m-0 mb-8 text-[15px] font-semibold tracking-[-0.045em]">MarkLayer</Text>
+      {/* Arial is the landing page's voice, and the one brand face every inbox already has. */}
+      <Body className="m-0 bg-white p-0 font-[Arial,Helvetica,sans-serif] text-ml-fg">
+        <Container className="mx-auto max-w-[480px] px-6 py-8">
+          {/* With images blocked this is still the brand: the alt is the picture's own words, in white on the sky's blue. */}
+          <Img
+            src={`${ORIGIN}/${HEADER.file}`}
+            alt="MarkLayer: annotate any website"
+            width={HEADER.width}
+            height={HEADER.height}
+            className="block h-auto w-full rounded-[12px] bg-[#4a5885] text-[17px] font-bold text-white"
+          />
           {children}
-          <Hr className="my-8 border-0 border-t border-solid border-[#eaeaea]" />
-          <Section>
-            <Text className="m-0 text-[12px] leading-[18px] text-[#8f8f8f]">
-              MarkLayer ·{' '}
-              <a href={ORIGIN} className="text-[#8f8f8f]">
-                marklayer.app
-              </a>
-            </Text>
-          </Section>
+          <Text className="m-0 mt-12 text-[15px] leading-[23px] text-[#595959]">
+            <Link href={ORIGIN} className="text-[#595959] underline">
+              marklayer.app
+            </Link>
+          </Text>
         </Container>
       </Body>
     </Html>
   );
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  return (
+    <Heading className="m-0 mt-9 text-[32px] font-normal leading-[39px] tracking-[-0.02em] text-ml-fg">
+      {children}
+    </Heading>
+  );
+}
+
+export function Lead({ children }: { children: ReactNode }) {
+  return <Text className="m-0 mb-7 mt-3 text-[17px] leading-[27px] text-[#4d4d4d]">{children}</Text>;
+}
+
+/** The one button, and the same address in the open: some clients strip the anchor, and a mail with no visible URL is a dead end. */
+export function Action({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <>
+      <Button
+        href={href}
+        className="inline-block rounded-[8px] bg-ml-btn px-7 py-4 text-[16px] font-bold text-ml-btn-fg no-underline"
+      >
+        {children}
+      </Button>
+      <Fine>
+        Button not working? Open this link:
+        <br />
+        {/* A real link in our own grey; left as bare text, Apple Mail autolinks it in system blue. */}
+        <Link href={href} className="break-all text-[#595959] underline">
+          {href}
+        </Link>
+      </Fine>
+    </>
+  );
+}
+
+export function Fine({ children }: { children: ReactNode }) {
+  return <Text className="m-0 mt-6 text-[15px] leading-[23px] text-[#595959]">{children}</Text>;
 }

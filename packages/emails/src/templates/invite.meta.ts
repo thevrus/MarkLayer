@@ -10,12 +10,12 @@ export const subject = 'Someone invited you to an annotation on MarkLayer';
 export const PLACEHOLDER = { link: '{{link}}' } as const;
 
 export const text = [
-  "You've been invited to view an annotation",
+  'You’re invited to an annotation',
   '',
-  'Open this address to see it:',
+  'Someone marked up a page and shared it with you. Open this address to see it:',
   PLACEHOLDER.link,
   '',
-  "If you weren't expecting this, ignore this email. Nothing will happen.",
+  'Not expecting this? Just ignore this email.',
   '',
   'MarkLayer · marklayer.app',
 ].join('\n');

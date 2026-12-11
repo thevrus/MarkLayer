@@ -12,6 +12,7 @@
   "scripts": {
     "build": "bun run scripts/build.tsx",
     "check": "tsc --noEmit",
+    "header": "uv run scripts/header-gif.py",
     "preview": "email dev --dir src/templates",
     "test": "bun test"
   },

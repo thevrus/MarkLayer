@@ -25,7 +25,7 @@ is no data available when the HTML is rendered.
 ## Design tokens
 
 The build parses `--color-ml-*` out of the `@theme` block in
-`apps/worker/web/style.css`, so email colours cannot drift from the app's.
+`packages/tokens/theme.css`, so email colours cannot drift from the app's.
 
 `@react-email/tailwind@2` accepts only a Tailwind v3-shaped `config` object —
 there is no CSS-first `theme` prop, and passing one is **silently ignored**,
@@ -38,12 +38,20 @@ cannot render them.
 Caching is off for this task: it reads a file outside the package, which Turbo
 cannot track as an input, and a cache hit would ship stale brand colours.
 
+## The header loop
+
+`bun run header` cuts `apps/worker/static/email-header.gif` from the animated
+link preview, `og.mp4` (needs ffmpeg and uv; the GIF is committed). Emails load
+it from the production origin, so deploy the worker before judging it in an
+inbox. Mail already sent keeps pointing at this file: new art that should not
+change old mail needs a new name.
+
 ## Adding a template
 
 1. `src/templates/<name>.meta.ts` — id, subject, plain-text body, placeholders.
    Plain TS, because the Worker imports it.
 2. `src/templates/<name>.tsx` — the component, wrapped in `<Layout>`.
-3. Register it in the `templates` array in `scripts/build.ts`.
+3. Register it in the `templates` array in `scripts/build.tsx`.
 4. Export a `RenderedTemplate` from `src/index.ts`.
 
 `bun run preview` opens React Email's dev server.
