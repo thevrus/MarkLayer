@@ -24,13 +24,13 @@ export function unlockPage({
   const { status, title, prompt } = REFUSALS[reason];
   const body = `<h1>${title}</h1>
 <p>Enter the password the owner shared with you.</p>
-${prompt ? `<p class="alert" role="alert">${prompt}</p>` : ''}
+${prompt ? `<p class="alert" id="alert" role="alert">${prompt}</p>` : ''}
 <form class="stack" method="post" action="/s/${encodeURIComponent(roomId)}/unlock">
 <input type="hidden" name="return" value="${escapeHtml(returnTo)}">
-<input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required autofocus>
+<input type="password" name="password" aria-label="Password" placeholder="Password"${prompt ? ' aria-invalid="true" aria-describedby="alert"' : ''} autocomplete="current-password" required autofocus>
 <button type="submit">Open</button>
 </form>
-<small>If you own this link, sign in to open it without a password.</small>`;
+<small>If you own this link, <a href="/app">sign in</a> to open it without a password.</small>`;
   return new Response(page({ title: 'Password required · MarkLayer', body }), { status, headers: HTML_HEADERS });
 }
 
