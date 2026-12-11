@@ -16,7 +16,7 @@ export function useCheckFix({
   markLoading,
   scrollTo,
 }: {
-  frameRef: RefObject<HTMLIFrameElement>;
+  frameRef: RefObject<HTMLIFrameElement | null>;
   markLoading: () => void;
   scrollTo: (y: number) => void;
 }) {

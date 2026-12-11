@@ -11,7 +11,7 @@ import { Tooltip } from './Tooltip';
 
 interface DictateButtonProps {
   /** The note's uncontrolled textarea: read for the show/hide check, appended to as speech lands. */
-  field: RefObject<HTMLTextAreaElement>;
+  field: RefObject<HTMLTextAreaElement | null>;
 }
 
 const ERROR_COPY: Record<string, string> = {

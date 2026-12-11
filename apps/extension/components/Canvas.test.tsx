@@ -19,7 +19,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
   // Short of the window by a classic scrollbar each way, which `innerWidth` and `innerHeight` count.
   setBox(innerWidth - 17, innerHeight - 17);
-  document.body.append(root);
+  document.body.appendChild(root);
   act(() => render(<Canvas />, root));
 });
 

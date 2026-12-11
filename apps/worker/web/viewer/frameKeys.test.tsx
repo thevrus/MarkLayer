@@ -1,7 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
-GlobalRegistrator.register({ url: 'https://marklayer.test/s/room' });
+GlobalRegistrator.register({
+  url: 'https://marklayer.test/s/room',
+  // Off by default since happy-dom 21, which leaves even an about:blank frame without a window.
+  settings: { enableIframePageLoading: true },
+});
 
 // tinykeys reads modifiers through this, which happy-dom's KeyboardEvent does not implement.
 Object.defineProperty(KeyboardEvent.prototype, 'getModifierState', { value: () => false, configurable: true });

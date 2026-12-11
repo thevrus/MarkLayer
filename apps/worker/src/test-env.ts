@@ -12,6 +12,12 @@ class FakeSpan implements Span {
   setAttributes(): this {
     return this;
   }
+  spanContext = unsupported;
+  recordException = unsupported;
+  updateName = unsupported;
+  setStatus = unsupported;
+  addLink = unsupported;
+  addLinks = unsupported;
   end(): void {}
 }
 
@@ -23,8 +29,16 @@ export class FakeExecutionContext implements ExecutionContext {
   passThroughOnException(): void {}
   exports = {};
   props = undefined;
-  tracing = { enterSpan: unsupported, startActiveSpan: unsupported, startSpan: unsupported, Span: FakeSpan };
+  tracing = {
+    enterSpan: unsupported,
+    startActiveSpan: unsupported,
+    startSpan: unsupported,
+    getActiveSpan: unsupported,
+    withActiveSpan: unsupported,
+    Span: FakeSpan,
+  };
   abort = unsupported;
+  mapVirtualHost = unsupported;
 }
 
 class FakeFetcher implements Fetcher {
@@ -94,6 +108,7 @@ export class FakeBucket implements R2Bucket {
 class FakeAi implements Ai {
   aiGatewayLogId = null;
   gateway = unsupported;
+  websearch = unsupported;
   aiSearch = unsupported;
   autorag = unsupported;
   run = unsupported;
@@ -248,6 +263,8 @@ class FakeSqlCursor<T extends Record<string, SqlStorageValue>> implements SqlSto
   toArray = unsupported;
   one = unsupported;
   raw = unsupported;
+  close = unsupported;
+  [Symbol.dispose] = unsupported;
   [Symbol.iterator] = unsupported;
 }
 

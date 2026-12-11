@@ -1,3 +1,5 @@
+// Preact 11 appends `px` to numeric styles only where compat is loaded, and every overlay position is a bare number.
+import 'preact/compat';
 import { App } from '../../components/App';
 import { shootViewport } from '../../lib/capture';
 import { createDraftStore } from '../../lib/drafts';

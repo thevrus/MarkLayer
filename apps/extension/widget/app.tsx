@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+// Preact 11 appends `px` to numeric styles only where compat is loaded, and every overlay position is a bare number.
+import 'preact/compat';
 import { effect } from '@preact/signals';
 import css from '../entrypoints/content/style.css?inline';
 import { initHost } from '../lib/host';

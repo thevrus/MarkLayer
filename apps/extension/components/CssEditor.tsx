@@ -2,7 +2,7 @@ import type { StyleEdit } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { type Signal, useSignal } from '@preact/signals';
 import { Search, Undo2 } from 'lucide-preact';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
 import { track } from '../lib/analytics';
 import { GLYPH, geist } from '../lib/geist';
@@ -19,8 +19,8 @@ const ROW_GRID = 'grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-
  */
 export function CssEditor({ el, onChange }: { el: Element; onChange: (edits: StyleEdit[]) => void }) {
   const session = useMemo(() => createStyleSession(el), [el]);
-  // The page's DOM is not a signal; the session is the integration boundary to clean up.
-  useEffect(() => () => session.revertAll(), [session]);
+  // Layout, not passive: Preact 11 runs passive cleanups after paint, so a pin shot or re-inspect could still see the edit.
+  useLayoutEffect(() => () => session.revertAll(), [session]);
 
   const query = useSignal('');
   // Bumped after every mutation: computed values shift with an edit (font-size moves line-height).

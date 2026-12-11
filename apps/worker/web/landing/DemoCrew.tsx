@@ -45,7 +45,7 @@ interface PeerProps {
   chat?: string;
   /** Offsets the idle drift, so the two do not move in step. */
   delay: number;
-  elRef?: RefObject<HTMLDivElement>;
+  elRef?: RefObject<HTMLDivElement | null>;
 }
 
 /** A teammate on the board: the product's own cursor and tag, laid out as the hero's FakeCursors lay theirs. */

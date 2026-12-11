@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Gzipped at Bun's default level. Raise it deliberately, naming the feature in the commit.
-const GZ_BUDGET = 104_896;
+const GZ_BUDGET = 106_496;
 
 const FORBIDDEN = [
   // Identity in a customer's localStorage: a visitor's is one page load long.
@@ -40,6 +40,10 @@ describe('the widget bundle', () => {
 
   test('stays in budget', () => {
     expect(Bun.gzipSync(app).length).toBeLessThanOrEqual(GZ_BUDGET);
+  });
+
+  test('carries compat, without which Preact 11 drops the px from every numeric position', () => {
+    expect(app).toMatch(/\+= ?[`'"]px[`'"]/);
   });
 
   test('scopes Tailwind to the widget graph', () => {

@@ -1,3 +1,5 @@
+// Preact 11 appends `px` to numeric styles only where compat is loaded, and every overlay position is a bare number.
+import 'preact/compat';
 import { initHost } from '@ext/lib/host';
 import { render } from 'preact';
 import { Route, Router, Switch, useLocation, useParams } from 'wouter-preact';

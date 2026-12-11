@@ -1,8 +1,8 @@
 {
   "name": "marklayer",
   "devDependencies": {
-    "@biomejs/biome": "^2.5.11",
-    "turbo": "^2.10.12",
+    "@biomejs/biome": "^2.6.10",
+    "turbo": "^2.11.13",
     "typescript": "^6.0.3"
   },
   "packageManager": "bun@1.4.2",

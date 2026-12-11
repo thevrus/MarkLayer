@@ -1,5 +1,6 @@
 import { geist } from '@ext/lib/geist';
 import { cn } from '@marklayer/ui/cn';
+import type { TargetedInputEvent, TargetedKeyboardEvent } from 'preact';
 import type { ConfigFieldInfo } from './integrations';
 
 /**
@@ -42,24 +43,24 @@ export function Input({
   onInput: (name: string, value: string) => void;
   onEnter: () => void;
 }) {
-  const type = field.type === 'url' ? 'url' : field.type === 'secret' ? 'password' : 'text';
-  return (
-    <input
-      id={id}
-      name={field.name}
-      type={type}
-      value={value}
-      placeholder={field.placeholder}
-      aria-label={field.label}
-      spellcheck={false}
-      autocomplete="off"
-      class={cn(geist.input, 'min-w-0 flex-1')}
-      onInput={(e) => onInput(field.name, e.currentTarget.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onEnter();
-      }}
-    />
-  );
+  const props = {
+    id,
+    name: field.name,
+    value,
+    placeholder: field.placeholder,
+    'aria-label': field.label,
+    spellcheck: false,
+    autocomplete: 'off',
+    class: cn(geist.input, 'min-w-0 flex-1'),
+    onInput: (e: TargetedInputEvent<HTMLInputElement>) => onInput(field.name, e.currentTarget.value),
+    onKeyDown: (e: TargetedKeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') onEnter();
+    },
+  };
+  // One literal type per branch: Preact's input props are a union keyed on it.
+  if (field.type === 'secret') return <input {...props} type="password" />;
+  if (field.type === 'url') return <input {...props} type="url" />;
+  return <input {...props} type="text" />;
 }
 
 /** The help line under a field, as a link where the provider gave one. */

@@ -35,18 +35,18 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "nanoid": "^6.0.1",
-    "ws": "^8.21.3",
-    "zod": "^4.5.2"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "nanoid": "^6.0.2",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@marklayer/agent-tools": "workspace:*",
     "@marklayer/brand": "workspace:*",
     "@marklayer/types": "workspace:*",
-    "@types/bun": "^1.4.0",
-    "@types/node": "^26.4.0",
-    "@types/ws": "^8.18.1",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2"
   }
 }

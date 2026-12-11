@@ -121,7 +121,7 @@ function NameRow({
   apply,
   onDone,
 }: {
-  inputRef: RefObject<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
   draft: string;
   /** What the name resolves to right now — the draft, or the applied name while the field sits empty. */
   shown: string;

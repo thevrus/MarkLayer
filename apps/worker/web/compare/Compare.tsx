@@ -5,7 +5,7 @@ import { geist } from '@ext/lib/geist';
 import { displayHost } from '@marklayer/brand/links';
 import { cn } from '@marklayer/ui/cn';
 import { signal, useSignal, useSignalEffect } from '@preact/signals';
-import type { JSX } from 'preact';
+import type { TargetedEvent } from 'preact';
 import { useLocation, useSearch } from 'wouter-preact';
 import {
   FRAME_MESSAGE,
@@ -210,7 +210,7 @@ function CompareBar({ a, b, compared }: { a: string; b: string; compared: boolea
   const draftB = useSignal(b);
   const error = useSignal<string | null>(null);
 
-  const submit = (e: JSX.TargetedEvent<HTMLFormElement, Event>) => {
+  const submit = (e: TargetedEvent<HTMLFormElement, Event>) => {
     e.preventDefault();
     const nextA = parseCompareUrl(draftA.value);
     const nextB = parseCompareUrl(draftB.value);

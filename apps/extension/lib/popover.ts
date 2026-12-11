@@ -81,7 +81,7 @@ export function useSelectionDismiss({
   /** Document holding the watched selection — an iframe's, when the page is proxied. */
   doc?: Document | null;
   /** The field a summoned popover takes the caret with. */
-  focusRef: RefObject<HTMLTextAreaElement>;
+  focusRef: RefObject<HTMLTextAreaElement | null>;
   onDismiss: () => void;
 }) {
   const engaged = useRef(false);
