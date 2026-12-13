@@ -1,0 +1,4 @@
+# 2.2.0 was published 2026-12-12, so a 7-day install gate rejects every current
+# version until 2026-12-19. Remove the exclude after that.
+[install]
+minimumReleaseAgeExcludes = ["@winkfold/avatars"]

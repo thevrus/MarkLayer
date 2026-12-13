@@ -21,6 +21,7 @@
         "@marklayer/types": "workspace:*",
         "@marklayer/ui": "workspace:*",
         "@preact/signals": "^2.11.1",
+        "@winkfold/avatars": "^2.2.0",
         "idb-keyval": "^6.3.0",
         "lucide-preact": "^1.37.0",
         "nanoid": "^6.0.0",
@@ -975,6 +976,8 @@
     "@webext-core/isolated-element": ["@webext-core/isolated-element@1.1.4", "", { "dependencies": { "is-potential-custom-element-name": "^1.0.1" } }, "sha512-JXF0F3b9JvSFmgrZ9fiaR1kiRZHXCSvwSctdahzIDmZXk2eq5H1Qev/Xk2wo3FxuwHPbdkcqDqvAowGZKLR9Ew=="],
 
     "@webext-core/match-patterns": ["@webext-core/match-patterns@2.0.0", "", {}, "sha512-EsyMMKfQuSE4rWCjP/TifwvUWlhC/OhiGn5OK3p9F0d57UmtLib0nzguzPKyxM1/kZV7SkE+jYXkE8gsdPRLmw=="],
+
+    "@winkfold/avatars": ["@winkfold/avatars@2.2.0", "", { "peerDependencies": { "react": ">=18.0.0" }, "optionalPeers": ["react"] }, "sha512-XeoyU8Fqbm/Al5L/h0b6eb2IwhRjtbkI835XPKZxQojEWMr2khXfZwQ62xtMssxtgcLeueMDkfu2rNLwo+4hwg=="],
 
     "@wxt-dev/browser": ["@wxt-dev/browser@0.2.2", "", { "dependencies": { "@types/filesystem": "*", "@types/har-format": "*" } }, "sha512-QqLOdEE1UQxieRuMbv9rwczD+xUv45fy+i5gw1eo+/vlPtGX+/rBd6tlIfLFCU3xAN/UTH57bxqOeU2IZg7dEg=="],
 

@@ -34,6 +34,7 @@
     "@marklayer/types": "workspace:*",
     "@marklayer/ui": "workspace:*",
     "@preact/signals": "^2.11.1",
+    "@winkfold/avatars": "^2.2.0",
     "idb-keyval": "^6.3.0",
     "lucide-preact": "^1.37.0",
     "nanoid": "^6.0.0",

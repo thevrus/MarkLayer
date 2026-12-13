@@ -20,7 +20,7 @@ export function pageHasMarkLayer(): boolean {
 export function mountOverlay({ container, app }: { container: HTMLElement; app: ComponentChild }): () => void {
   const root = container.getRootNode();
   const hostEl = root instanceof ShadowRoot ? root.host : null;
-  let zoomWatch: MutationObserver | undefined;
+  let zoomWatch: ResizeObserver | undefined;
   let zoomFrame = 0;
 
   if (hostEl instanceof HTMLElement) {
@@ -50,15 +50,16 @@ export function mountOverlay({ container, app }: { container: HTMLElement; app: 
       scrollTick.value++;
     };
     unzoom();
-    // One style read per frame: pages that churn <html> classes would force a recalc per batch.
-    zoomWatch = new MutationObserver(() => {
+    // The host fills the viewport, so any page zoom resizes its box, one set by a media query or a
+    // late stylesheet included. Next frame, as zooming the observed box in its own callback loops.
+    zoomWatch = new ResizeObserver(() => {
       if (zoomFrame) return;
       zoomFrame = requestAnimationFrame(() => {
         zoomFrame = 0;
         unzoom();
       });
     });
-    zoomWatch.observe(document.documentElement, { attributeFilter: ['style', 'class'] });
+    zoomWatch.observe(hostEl);
   }
 
   // Named rather than matched by shape: style.css styles `.ml-root`, and the

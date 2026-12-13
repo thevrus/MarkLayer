@@ -145,18 +145,28 @@ export function Canvas() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const resize = () => {
-      // Size the drawing buffer at DPR so strokes are sharp on Retina/4K. `size-full`
-      // pins the CSS box to the viewport; `inset-0` alone leaves a <canvas> at its
-      // buffer size. Setting `width`/`height` resets all ctx state — re-apply the
-      // DPR transform every resize.
+      // The canvas's own box, never `innerWidth`: that counts a classic scrollbar the box
+      // stops short of, which squeezes every stroke left of the pointer.
+      const { width, height } = canvas.getBoundingClientRect();
+      // Hidden by the page: a zero buffer would drop the stroke and throw on the next read.
+      if (!width || !height) return;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(innerWidth * dpr);
-      canvas.height = Math.floor(innerHeight * dpr);
+      const w = Math.round(width * dpr);
+      const h = Math.round(height * dpr);
+      // The observer and the window both report one resize, and the observer's first call repeats mount.
+      if (w === canvas.width && h === canvas.height) return;
+      canvas.width = w;
+      canvas.height = h;
+      // Setting the size reset the context, transform included.
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      redrawCanvas(canvas, operations.value);
+      redrawCanvas(canvas, operations.peek());
+      engine.resnapshot();
     };
     resize();
+    // A scrollbar coming or going resizes the box with no window `resize`.
+    const box = new ResizeObserver(resize);
+    box.observe(canvas);
     window.addEventListener('resize', resize);
     window.addEventListener('mousemove', onMove, { passive: false });
     window.addEventListener('touchmove', onMove, { passive: false });
@@ -180,6 +190,7 @@ export function Canvas() {
     const unbindShiftDown = tinykeys(window, { Shift: () => engine.setShift(true) });
     const unbindShiftUp = tinykeys(window, { Shift: () => engine.setShift(false) }, { event: 'keyup' });
     return () => {
+      box.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('touchmove', onMove);
