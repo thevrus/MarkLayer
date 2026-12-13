@@ -10,6 +10,7 @@ import { agentLabel, isAgentPeer } from '@marklayer/types/agents';
 import { cn } from '@marklayer/ui/cn';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { capture } from './analytics';
 import { PresenceDot } from './shared';
 import { timeAgo } from './timeAgo';
 
@@ -85,7 +86,13 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next: boolean) => {
+        setOpen(next);
+        if (next) capture('panel_toggled', { panel: 'presence', open: true });
+      }}
+    >
       <Popover.Trigger
         aria-label="Who is in this room"
         className={cn(

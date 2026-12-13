@@ -825,6 +825,7 @@ function ExpandedToolbar({ onMinimize, drag }: { onMinimize: () => void; drag: D
           showSettings.value = !showSettings.value;
         }}
         tip="Settings"
+        action="settings"
         anchor="settings"
       />
     </BaseToolbar.Root>

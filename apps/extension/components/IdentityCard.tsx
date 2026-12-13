@@ -53,8 +53,10 @@ export function IdentityCard() {
       open={open}
       onOpenChange={(next: boolean) => {
         setOpen(next);
-        if (next) openedAs.current = localUser.name;
-        else close();
+        if (next) {
+          openedAs.current = localUser.name;
+          track('panel_toggled', { panel: 'identity', open: true });
+        } else close();
       }}
     >
       <Popover.Trigger

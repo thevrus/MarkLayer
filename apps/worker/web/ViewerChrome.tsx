@@ -113,7 +113,10 @@ function UrlField() {
           strokeWidth={1.5}
           class="text-(--ds-gray-900) shrink-0 cursor-pointer hover:text-(--ds-gray-1000) transition-colors duration-ml-fast"
           aria-label="Copy URL"
-          onClick={() => copyText(pageUrl.value, 'URL copied')}
+          onClick={() => {
+            copyText(pageUrl.value, 'URL copied');
+            capture('url_copied');
+          }}
         />
       )}
       <input
@@ -259,6 +262,7 @@ function ZoomControl() {
         onValueChange={(next: number) => {
           viewerZoom.value = notchToZoom(next);
         }}
+        onValueCommitted={(next: number) => capture('zoom_changed', { pct: Math.round(notchToZoom(next) * 100) })}
         // The one place Root's drag state is readable. A tooltip left up mid-drag
         // would cover the page being resized.
         render={(props, state) => (

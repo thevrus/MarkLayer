@@ -214,6 +214,7 @@ function ChevronLinkRow({ icon, label, href, hint }: { icon: IconName; label: st
       rel="noopener noreferrer"
       onMouseEnter={() => setHint(hint)}
       onFocus={() => setHint(hint)}
+      onClick={() => track('settings_row_clicked', { row: label })}
       class={cn(geist.row, geist.rowHover)}
     >
       <span class="inline-flex items-center gap-2.5">
@@ -237,6 +238,7 @@ function ShareRow() {
       onMouseEnter={() => setHint('Get a public link and the command to connect an AI agent.')}
       onFocus={() => setHint('Get a public link and the command to connect an AI agent.')}
       onClick={() => {
+        track('settings_row_clicked', { row: 'Share' });
         requestShare();
         showSettings.value = false;
       }}
@@ -264,6 +266,7 @@ function SupportRow({ open }: { open: () => void }) {
       onMouseEnter={() => setHint(hint)}
       onFocus={() => setHint(hint)}
       onClick={() => {
+        track('settings_row_clicked', { row: 'Support MarkLayer' });
         open();
         showSettings.value = false;
       }}
@@ -288,7 +291,10 @@ function RoomIdRow() {
       type="button"
       onMouseEnter={() => setHint(hint)}
       onFocus={() => setHint(hint)}
-      onClick={() => copy(roomId)}
+      onClick={() => {
+        track('settings_row_clicked', { row: 'Room ID' });
+        copy(roomId);
+      }}
       class={cn(geist.row, geist.rowHover)}
     >
       <span class="inline-flex items-center gap-2.5">
@@ -345,7 +351,10 @@ function JoinRoomRow() {
         type="button"
         onMouseEnter={() => setHint(hint)}
         onFocus={() => setHint(hint)}
-        onClick={() => setEditing(true)}
+        onClick={() => {
+          track('settings_row_clicked', { row: 'Join a room' });
+          setEditing(true);
+        }}
         class={cn(geist.row, geist.rowHover, 'justify-start gap-2.5')}
       >
         <span class="text-(--ds-gray-900)">

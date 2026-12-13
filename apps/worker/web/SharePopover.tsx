@@ -260,6 +260,7 @@ function useShareOpen() {
   const asked = useRef(false);
   const onOpenChange = (next: boolean) => {
     setOpen(next);
+    if (next) capture('panel_toggled', { panel: 'share', open: true });
     if (next && !asked.current && !user.value) {
       asked.current = true;
       void loadSession();
