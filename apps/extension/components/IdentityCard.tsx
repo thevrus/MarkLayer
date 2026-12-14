@@ -70,7 +70,7 @@ export function IdentityCard() {
         )}
         aria-label={`You, ${localUser.name}. Edit your name and color`}
       >
-        <Avatar name={localUser.name} color={localUser.color} />
+        <Avatar name={localUser.name} uid={localUser.id} color={localUser.color} />
         <span class="max-w-24 truncate text-ui font-medium text-(--ds-gray-1000)">{localUser.name}</span>
       </Popover.Trigger>
       <Popover.Portal container={portalContainer.value ?? undefined}>
@@ -132,7 +132,7 @@ function NameRow({
 }) {
   return (
     <div class="flex items-center gap-2">
-      <Avatar name={shown} color={localUser.color} />
+      <Avatar name={shown} uid={localUser.id} color={localUser.color} />
       <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-1 pl-2.5 pr-1')}>
         <input
           ref={inputRef}

@@ -3,6 +3,7 @@ import { cn } from '@marklayer/ui/cn';
 import { renderStampsSvg } from '@winkfold/avatars/stamps';
 import { useId, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { AgentMark } from '../lib/agents';
+import { faceOf } from '../lib/faces';
 
 /** XML, not innerHTML: the clip paths and the keyframe `<style>` have to stay in the SVG namespace. */
 function Stamp({ markup }: { markup: string }) {
@@ -24,13 +25,14 @@ const SIZES = {
 } as const;
 
 /**
- * Presence avatar: a stamp generated from the name, filled with the person's
+ * Presence avatar: a stamp dealt to the person (see `faceOf`), filled with the person's
  * colour, and ringed in that same colour. `stacked` adds the surface-coloured
  * outer ring that lets overlapping avatars read as separate. An agent stays a
  * disc with its mark — a stamp would hide which product it is.
  */
 export function Avatar({
   name,
+  uid,
   color,
   agent,
   size = 'lg',
@@ -42,6 +44,8 @@ export function Avatar({
   style,
 }: {
   name: string;
+  /** Their stable client id (`uid`, `authorId`): picks the face. Omitted, the name is looked up in the room. */
+  uid?: string;
   /** The person's assigned colour — the stamp fill and the ring. */
   color: string;
   /** An agent's id: drawn as its app icon — a disc in `color` with the white mark — instead of a stamp. */
@@ -66,19 +70,21 @@ export function Avatar({
   // Per-instance clip-path ids: the stamp's own id hashes the name, so equal names would collide.
   const faceId = useId().replaceAll(':', '');
   // Avatars re-render on every presence tick; only these inputs change the face.
+  const face = agent ? '' : faceOf({ uid, name });
   const markup = useMemo(
     () =>
       agent
         ? ''
         : renderStampsSvg({
             name,
+            avatar: face,
             size: box,
             shape: 'circle',
             colors: [color],
             motion: dim ? 'off' : 'auto',
             idPrefix: faceId,
           }),
-    [agent, name, box, color, dim, faceId],
+    [agent, name, face, box, color, dim, faceId],
   );
   return (
     <div

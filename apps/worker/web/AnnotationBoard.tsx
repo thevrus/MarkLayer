@@ -386,7 +386,7 @@ function Card({
       <div class="pointer-events-none relative">
         <div class="flex items-center gap-2">
           <span class="flex min-w-0 items-center gap-2" aria-hidden="true">
-            <Avatar name={author} color={op.color} agent={agent} size="md" />
+            <Avatar name={author} uid={op.authorId} color={op.color} agent={agent} size="md" />
             <span class="min-w-0 truncate text-meta font-medium text-(--ds-gray-1000)">{author}</span>
             <span class="shrink-0 text-meta tabular-nums text-(--ds-gray-900)">{timeAgo(op.ts)}</span>
           </span>

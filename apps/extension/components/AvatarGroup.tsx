@@ -38,6 +38,8 @@ function useAvatarSpring() {
 export interface AvatarGroupItem {
   key: string;
   name: string;
+  /** Stable client id — see `Avatar`. */
+  uid?: string;
   color: string;
   /** An agent's id — see `Avatar`. */
   agent?: string;
@@ -77,6 +79,7 @@ export function AvatarGroup({ items, max, className }: { items: AvatarGroupItem[
         <Avatar
           key={item.key}
           name={item.name}
+          uid={item.uid}
           color={item.color}
           agent={item.agent}
           stacked

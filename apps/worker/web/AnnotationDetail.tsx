@@ -299,7 +299,14 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
         const agent = isAgentAuthored(reply) ? reply.author : undefined;
         return (
           <div key={reply.id} class="flex gap-2 py-2">
-            <Avatar name={reply.author || '?'} color={reply.color} agent={agent} size="sm" style={{ marginTop: 2 }} />
+            <Avatar
+              name={reply.author || '?'}
+              uid={reply.authorId}
+              color={reply.color}
+              agent={agent}
+              size="sm"
+              style={{ marginTop: 2 }}
+            />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-meta text-(--ds-gray-1000) font-semibold truncate">
@@ -322,7 +329,7 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
 
       {isReadonly.value ? null : replying ? (
         <div class="flex gap-2 mt-1">
-          <Avatar name={localUser.name} color={color.value} size="sm" style={{ marginTop: 6 }} />
+          <Avatar name={localUser.name} uid={localUser.id} color={color.value} size="sm" style={{ marginTop: 6 }} />
           <div class="flex-1">
             <div class={composerCls}>
               <MentionTextarea
@@ -628,7 +635,7 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
               {item.op.num}
             </div>
           ) : (
-            <Avatar name={author || '?'} color={op.color} agent={agent} />
+            <Avatar name={author || '?'} uid={op.authorId} color={op.color} agent={agent} />
           )}
           <div class="min-w-0 flex-1">
             <span class="text-ui text-(--ds-gray-1000) font-semibold block truncate">

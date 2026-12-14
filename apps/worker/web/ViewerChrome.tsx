@@ -330,6 +330,7 @@ function PresenceGroup() {
     return {
       key: p.id,
       name: p.name,
+      uid: p.uid,
       color: p.color,
       agent: agent ? p.name : undefined,
       dim: !agent && p.cursor == null,
