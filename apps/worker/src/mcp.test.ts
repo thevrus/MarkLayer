@@ -68,10 +68,20 @@ function fakeRoom({
   return { stub, heartbeats, watches, removed, pushed };
 }
 
-function post({ stub, body, session }: { stub: ReturnType<typeof fakeRoom>['stub']; body: unknown; session?: string }) {
+function post({
+  stub,
+  body,
+  session,
+  agent = AGENT,
+}: {
+  stub: ReturnType<typeof fakeRoom>['stub'];
+  body: unknown;
+  session?: string;
+  agent?: string | null;
+}) {
   const db = fakeDb({ first: { password_hash: null, password_gen: 0, owner_id: null } });
   return rooms.fetch(
-    new Request(`https://marklayer.app/s/${ID}/mcp?agent=${AGENT}`, {
+    new Request(`https://marklayer.app/s/${ID}/mcp${agent ? `?agent=${agent}` : ''}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -117,6 +127,23 @@ describe('D4 an HTTP agent’s session', () => {
     if (!session) throw new Error('no session minted');
     await (await post({ stub, body: toolsList, session })).text();
     expect(heartbeats).toEqual([agentPeerId({ agentId: AGENT, session }), agentPeerId({ agentId: AGENT, session })]);
+  });
+
+  test('with no ?agent=, the client’s own name brands every later request, not only initialize', async () => {
+    const { stub, heartbeats } = fakeRoom();
+    const hello = {
+      ...initialize,
+      params: { ...initialize.params, clientInfo: { name: 'claude-code', version: '2' } },
+    };
+    const res = await post({ stub, body: hello, agent: null });
+    await res.text();
+    const session = res.headers.get('Mcp-Session-Id');
+    if (!session) throw new Error('no session minted');
+    await (await post({ stub, body: toolsList, session, agent: null })).text();
+    expect(heartbeats).toEqual([
+      agentPeerId({ agentId: 'claude', session }),
+      agentPeerId({ agentId: 'claude', session }),
+    ]);
   });
 
   test('two initializes are two peers, so unnamed agents stop collapsing', async () => {

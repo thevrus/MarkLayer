@@ -76,9 +76,10 @@ rooms.get('/s/:id/page.json', async (c) => {
  * shuts an agent out on its next call. The 401 carries no `WWW-Authenticate`,
  * which would send MCP clients hunting for an OAuth server that does not exist.
  *
- * `?agent=` names the tool for the people watching the room. It defaults to
- * something generic rather than a brand, because guessing wrong would put
- * someone else's logo on Cursor's annotations.
+ * `?agent=` names the tool for the people watching the room. Without it the
+ * name comes from the client's own `initialize` (`clientInfo.name`), and an
+ * unrecognised client stays generic: guessing would put someone else's logo
+ * on Cursor's annotations.
  */
 rooms.all('/s/:id/mcp', async (c) => {
   if (await overRateLimit({ limiter: c.env.ROOM_LIMITER, req: c.req })) return c.text('Too many requests', 429);
@@ -89,7 +90,7 @@ rooms.all('/s/:id/mcp', async (c) => {
     stub: room.stub,
     roomId: room.id,
     apiBase: new URL(c.req.url).origin,
-    agentId: agentIdentityFrom(c.req.query('agent')),
+    requestedAgent: c.req.query('agent') ? agentIdentityFrom(c.req.query('agent')) : null,
     env: c.env,
     ctx: c.executionCtx,
   });

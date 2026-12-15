@@ -73,6 +73,19 @@ export const agentBrand = (id: string): string => {
   return AGENT_BRANDS[brand] ? brand : 'other';
 };
 
+/**
+ * The brand behind an MCP `initialize` `clientInfo.name`, or null when none is named in it.
+ * By word, not equality: clients ship `cursor-vscode`, `Claude Code`, `gemini-cli-mcp-client`.
+ * VS Code's own client is Copilot's agent mode, and names itself only `Visual Studio Code`.
+ */
+export function agentFromClientName(name: string): string | null {
+  const lower = name.toLowerCase();
+  const words = lower.split(/[^a-z0-9]+/);
+  const brand = words.find((word) => word in AGENT_BRANDS);
+  if (brand) return brand;
+  return lower === 'visual studio code' ? 'copilot' : null;
+}
+
 /** MCP agents connect as peers under this prefix (apps/mcp/src/room.ts). */
 export const isAgentPeer = (peerId: string) => peerId.startsWith('mcp-');
 

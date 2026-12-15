@@ -12,7 +12,7 @@ import {
   toolsFor,
 } from '@marklayer/agent-tools';
 import { parseHostedPath } from '@marklayer/brand/links';
-import { agentBrand, agentPresence } from '@marklayer/types/agents';
+import { agentBrand, agentFromClientName, agentPresence } from '@marklayer/types/agents';
 import { McpServer, WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/server';
 import { nanoid } from 'nanoid';
 import { z } from 'zod/mini';
@@ -153,17 +153,22 @@ function buildServer({
 /** What a client that never initialized shares: one presence entry, not a new peer on every call. */
 const NO_SESSION = 'http';
 /** Echoed into a peer id everyone in the room receives, so only the shape minted below is taken back. */
-const SESSION_ID = /^[\w-]{1,64}$/;
-const initializeRequest = z.object({ method: z.literal('initialize') });
+const SESSION_ID = /^(?:([a-z]+)\.)?[\w-]{1,64}$/;
+const initializeRequest = z.object({
+  method: z.literal('initialize'),
+  params: z.optional(z.object({ clientInfo: z.optional(z.object({ name: z.string() })) })),
+});
 
 /**
  * The SDK stays stateless (a transport per request cannot validate a session), so a session
  * here is only a name: minted on `initialize`, as the spec lets a server do, and sent back
  * by the client on every later request. Without this no HTTP client would ever have one.
+ * The brand the client announced rides in front of it, since only `initialize` carries it.
  */
-async function mcpSession(request: Request): Promise<{ session: string; minted: boolean }> {
+async function mcpSession(request: Request): Promise<{ session: string; brand: string | null; minted: boolean }> {
   const sent = request.headers.get('mcp-session-id');
-  if (sent && SESSION_ID.test(sent)) return { session: sent, minted: false };
+  const match = sent ? SESSION_ID.exec(sent) : null;
+  if (sent && match) return { session: sent, brand: knownBrand(match[1]), minted: false };
   const body: unknown =
     request.method === 'POST'
       ? await request
@@ -171,17 +176,22 @@ async function mcpSession(request: Request): Promise<{ session: string; minted: 
           .json()
           .catch(() => null)
       : null;
-  return initializeRequest.safeParse(body).success
-    ? { session: nanoid(), minted: true }
-    : { session: NO_SESSION, minted: false };
+  const init = initializeRequest.safeParse(body);
+  if (!init.success) return { session: NO_SESSION, brand: null, minted: false };
+  const name = init.data.params?.clientInfo?.name;
+  const brand = name ? agentFromClientName(name) : null;
+  return { session: brand ? `${brand}.${nanoid()}` : nanoid(), brand, minted: true };
 }
+
+/** A brand prefix comes back from the client, so only one we know names the agent. */
+const knownBrand = (prefix: string | undefined) => (prefix && agentBrand(prefix) === prefix ? prefix : null);
 
 export async function handleMcpRequest({
   request,
   stub,
   roomId,
   apiBase,
-  agentId,
+  requestedAgent,
   env,
   ctx,
 }: {
@@ -189,11 +199,13 @@ export async function handleMcpRequest({
   stub: RoomStub;
   roomId: string;
   apiBase: string;
-  agentId: string;
+  /** `?agent=`, which outranks what the client calls itself. */
+  requestedAgent: string | null;
   env: PageSettings & Pick<Env['Bindings'], 'DB' | 'UPLOAD_BUDGET' | 'POSTHOG_KEY' | 'POSTHOG_HOST'>;
   ctx: WaitUntil;
 }): Promise<Response> {
-  const { session, minted } = await mcpSession(request);
+  const { session, brand, minted } = await mcpSession(request);
+  const agentId = requestedAgent ?? brand ?? 'agent';
   if (minted) captureServer(env, ctx, 'mcp_room_connected', { transport: 'http', agent: agentBrand(agentId) });
   // `?readonly=1` narrows an editable link for one agent; the room's own view-only check runs regardless.
   const readOnly = flagOn(new URL(request.url).searchParams.get('readonly'));
