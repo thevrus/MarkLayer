@@ -2,6 +2,7 @@ import { MentionText } from '@ext/components/MentionText';
 import { ThreadHeader, threadCard } from '@ext/components/ThreadCard';
 import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
+import { isAgentAuthored } from '@marklayer/types/agents';
 import { cn } from '@marklayer/ui/cn';
 import { computed } from '@preact/signals';
 import { Globe } from 'lucide-preact';
@@ -88,7 +89,8 @@ function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number 
               )}
             >
               <ThreadHeader
-                label={String(op.num)}
+                uid={op.authorId}
+                agent={isAgentAuthored(op) ? op.author : undefined}
                 color={op.color}
                 author={op.author}
                 ts={op.ts}

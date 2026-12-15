@@ -1,3 +1,4 @@
+import { isAgentAuthored } from '@marklayer/types/agents';
 import type { CommentPriority } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { useSignalEffect } from '@preact/signals';
@@ -13,6 +14,7 @@ import { canWrite } from '../lib/session-rights';
 import { timeAgo } from '../lib/time';
 import type { CommentOp } from '../lib/types';
 import { AttachmentGallery, AttachmentThumbs, ComposerActions, useAttachments } from './AttachmentPicker';
+import { Avatar } from './Avatar';
 import { MentionText } from './MentionText';
 import { MentionTextarea, useMentions } from './MentionTextarea';
 import { PriorityBadge } from './PriorityPicker';
@@ -24,32 +26,6 @@ import { Reactions } from './Reactions';
  * thread a comment does, so it reads the same wherever it opens instead of each
  * surface growing its own header and its own reply box.
  */
-
-const DISC_SIZES = { sm: 'w-4 h-4 text-micro', md: 'w-5 h-5 text-meta' } as const;
-
-/** A thread's identity disc: a comment's number, or a person's initial. */
-export function ThreadDisc({
-  label,
-  color,
-  size = 'md',
-}: {
-  label: string;
-  color: string;
-  size?: keyof typeof DISC_SIZES;
-}) {
-  return (
-    <div
-      class={cn(
-        'rounded-full text-white font-medium grid place-items-center shrink-0',
-        'shadow-[inset_0_1px_0_oklch(1_0_0/0.15)]',
-        DISC_SIZES[size],
-      )}
-      style={{ background: color }}
-    >
-      {label}
-    </div>
-  );
-}
 
 /**
  * Card shell for a hover card floating over the proxied page in the viewer. The
@@ -63,15 +39,18 @@ export const threadCard = trim(`
 
 /** Author, time and priority row that opens a thread card. */
 export function ThreadHeader({
-  label,
+  uid,
+  agent,
   color,
   author,
   ts,
   priority,
   onDelete,
 }: {
-  /** What sits in the disc — a comment's number, or an author's initial. */
-  label: string;
+  /** The author's stable client id (`authorId`): picks their face. */
+  uid: string | undefined;
+  /** Set when an agent wrote it: drawn as the agent's mark instead of a face. */
+  agent: string | undefined;
   color: string;
   author: string | undefined;
   ts: number;
@@ -80,7 +59,7 @@ export function ThreadHeader({
 }) {
   return (
     <div class="flex items-center gap-2.5 px-3.5 pt-3 pb-2">
-      <ThreadDisc label={label} color={color} />
+      <Avatar name={author || '?'} uid={uid} agent={agent} color={color} size="md" />
       <span class="text-meta text-(--ds-gray-1000) font-semibold flex-1 truncate">{author || 'Anonymous'}</span>
       {priority && <PriorityBadge priority={priority} />}
       <span class="text-meta text-(--ds-gray-900) font-medium tabular-nums">{timeAgo(ts)}</span>
@@ -114,7 +93,13 @@ export function ThreadReplies({
       {replies.map((reply) => (
         <div key={reply.id} class="px-3.5 py-2 border-l-2 border-(--ds-gray-alpha-400) ml-3">
           <div class="flex items-center gap-2 mb-1">
-            <ThreadDisc size="sm" color={reply.color} label={(reply.author || '?').charAt(0).toUpperCase()} />
+            <Avatar
+              name={reply.author || '?'}
+              uid={reply.authorId}
+              agent={isAgentAuthored(reply) ? reply.author : undefined}
+              color={reply.color}
+              size="sm"
+            />
             <span class="text-meta text-(--ds-gray-1000) font-semibold truncate">{reply.author || 'Anonymous'}</span>
             <span class="text-meta text-(--ds-gray-900) tabular-nums">{timeAgo(reply.ts)}</span>
           </div>

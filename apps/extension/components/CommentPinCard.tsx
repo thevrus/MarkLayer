@@ -273,7 +273,8 @@ export function CommentPinCard({
                 onClick={(e) => e.stopPropagation()}
               >
                 <ThreadHeader
-                  label={String(op.num)}
+                  uid={op.authorId}
+                  agent={isAgentAuthored(op) ? op.author : undefined}
                   color={op.color}
                   author={isAgentAuthored(op) && op.author ? agentLabel(op.author) : op.author}
                   ts={op.ts}

@@ -1,3 +1,4 @@
+import { isAgentAuthored } from '@marklayer/types/agents';
 import { type CommentStatus, isClosed } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import type { ComponentChildren } from 'preact';
@@ -115,7 +116,8 @@ export function SelectionMarker({
           onClick={(e) => e.stopPropagation()}
         >
           <ThreadHeader
-            label={(op.author || '?').charAt(0).toUpperCase()}
+            uid={op.authorId}
+            agent={isAgentAuthored(op) ? op.author : undefined}
             color={op.color}
             author={op.author}
             ts={op.ts}
