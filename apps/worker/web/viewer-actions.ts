@@ -1,10 +1,17 @@
+import { operations } from '@ext/lib/ops';
+import { getCommentStatus } from '@ext/lib/status-ui';
 import { batch } from '@preact/signals';
 import { capture } from './analytics';
-import { focusedAnnotationId, showAnnotationPanel, showBoard } from './ui-state';
+import { commentFilter, focusedAnnotationId, showAnnotationPanel, showBoard } from './ui-state';
 
 /** Shows an annotation's detail. Focus without the panel renders nothing, so the two are written together. */
 export function openAnnotation(id: string) {
+  const op = operations.peek().find((o) => o.id === id);
+  // A comment the status filter hides would land on the list instead of its thread.
+  const hidden =
+    op?.tool === 'comment' && commentFilter.peek() !== 'all' && getCommentStatus(op) !== commentFilter.peek();
   batch(() => {
+    if (hidden) commentFilter.value = 'all';
     focusedAnnotationId.value = id;
     showAnnotationPanel.value = true;
   });

@@ -110,6 +110,8 @@ export function CommentPinCard({
   cardClass,
   pinStyle,
   onPinClick,
+  hoverCard = true,
+  active = false,
   move,
   upload,
   resolveUrl,
@@ -124,8 +126,12 @@ export function CommentPinCard({
   /** The card's surface and height cap, which differ between host page and viewer. */
   cardClass: string;
   pinStyle?: CSSProperties;
-  /** For a host with no hover: the pin takes the click and no card opens. */
+  /** A click on the pin itself; clicks inside the card don't reach it. */
   onPinClick?: (e: MouseEvent) => void;
+  /** Off for a host with no hover, where the pin's click is the only way in. */
+  hoverCard?: boolean;
+  /** Its thread is open elsewhere (a sidebar): the pin keeps its hover ring and the card stays out of the way. */
+  active?: boolean;
   /** Lets the author drag the pin. `scale` is layer px per client px; `drop` gets the move in layer px. */
   move?: { scale: number; drop: (delta: Point) => void };
   upload: (file: File | Blob) => Promise<string | null>;
@@ -195,6 +201,7 @@ export function CommentPinCard({
         <div class="relative -translate-x-1/2 -translate-y-1/2">
           <div
             onPointerDown={drag.onPointerDown}
+            data-active={active || undefined}
             // A marker on someone else's page: flat fill, a surface-coloured ring
             // to separate it from whatever is behind, and one tight shadow. The
             // ring thickens on hover instead of the pin growing.
@@ -202,7 +209,8 @@ export function CommentPinCard({
                  grid place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2
                  shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
                  transition-[box-shadow] duration-ml-fast ease-out
-                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
+                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]
+                 data-active:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
             style={{
               background: op.color,
               opacity: styles.pinOpacity,
@@ -239,7 +247,7 @@ export function CommentPinCard({
           {/* Hover card. The pin-to-card gap is padding on this wrapper, not a
             positional offset — as dead space it drops :hover mid-crossing and the
             card vanishes before the pointer arrives. */}
-          {!onPinClick && (
+          {hoverCard && (
             <div
               class={cn(
                 'absolute',
@@ -248,7 +256,7 @@ export function CommentPinCard({
                 'pointer-events-none group-hover/pin:pointer-events-auto',
                 hold.wrapCls,
                 // Hidden, not unmounted: a half-written reply must survive the drag.
-                offset && 'invisible',
+                (offset || active) && 'invisible',
               )}
             >
               <div

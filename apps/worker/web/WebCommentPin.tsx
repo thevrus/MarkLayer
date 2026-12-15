@@ -7,6 +7,7 @@ import { canReply } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { pointAt } from './anchor-jobs';
 import { cardFlip, frameViewport } from './iframeOverlay';
+import { annotationPanelOpen, focusedAnnotationId } from './ui-state';
 import { viewerLink } from './viewer/viewerLink';
 import { openAnnotation } from './viewer-actions';
 import { compactChrome, cssScale, hoverless } from './viewer-state';
@@ -42,15 +43,14 @@ export function WebCommentPin({ op, scrollY, movable = false }: Props) {
       // a narrow desktop window still hovers, and its card must not grow with it.
       // A string, since Preact suffixes a bare number with px.
       pinStyle={compactChrome.value ? { scale: String(1 / cssScale.value) } : undefined}
-      onPinClick={
-        hoverless.value
-          ? (e) => {
-              // The overlay under the pin places a new comment on a tap.
-              e.stopPropagation();
-              openAnnotation(op.id);
-            }
-          : undefined
-      }
+      // Hover previews the thread; a click opens it in the sidebar.
+      hoverCard={!hoverless.value}
+      active={annotationPanelOpen.value && focusedAnnotationId.value === op.id}
+      onPinClick={(e) => {
+        // The overlay under the pin places a new comment on a click.
+        e.stopPropagation();
+        openAnnotation(op.id);
+      }}
       move={
         movable
           ? {
