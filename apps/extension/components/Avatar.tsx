@@ -1,9 +1,28 @@
 import { agentLabel } from '@marklayer/types/agents';
 import { cn } from '@marklayer/ui/cn';
-import { renderStampsSvg } from '@winkfold/avatars/stamps';
+import { signal } from '@preact/signals';
 import { useId, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { AgentMark } from '../lib/agents';
 import { faceOf } from '../lib/faces';
+
+// Its own chunk (~10 KB gz), fetched by the first avatar drawn, so nothing waits on it.
+// Avatars are plain discs until it lands; a failed fetch may retry after a pause.
+const renderStamp = signal<typeof import('../lib/stamps').renderStamp | null>(null);
+let requested = false;
+function loadStamps() {
+  if (requested) return;
+  requested = true;
+  import('../lib/stamps').then(
+    (m) => {
+      renderStamp.value = m.renderStamp;
+    },
+    () => {
+      setTimeout(() => {
+        requested = false;
+      }, 10_000);
+    },
+  );
+}
 
 /** XML, not innerHTML: the clip paths and the keyframe `<style>` have to stay in the SVG namespace. */
 function Stamp({ markup }: { markup: string }) {
@@ -70,21 +89,23 @@ export function Avatar({
   // Per-instance clip-path ids: the stamp's own id hashes the name, so equal names would collide.
   const faceId = useId().replaceAll(':', '');
   // Avatars re-render on every presence tick; only these inputs change the face.
-  const face = agent ? '' : faceOf({ uid, name });
+  const face = faceOf({ uid, name });
+  if (!agent) loadStamps();
+  const render = agent ? null : renderStamp.value;
   const markup = useMemo(
     () =>
-      agent
+      !render
         ? ''
-        : renderStampsSvg({
+        : render({
             name,
-            avatar: face,
+            face,
             size: box,
             shape: 'circle',
             colors: [color],
             motion: dim ? 'off' : 'auto',
             idPrefix: faceId,
           }),
-    [agent, name, face, box, color, dim, faceId],
+    [render, name, face, box, color, dim, faceId],
   );
   return (
     <div
@@ -105,7 +126,7 @@ export function Avatar({
       onMouseEnter={onMouseEnter}
       onClick={onClick}
     >
-      {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : <Stamp markup={markup} />}
+      {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : markup && <Stamp markup={markup} />}
     </div>
   );
 }

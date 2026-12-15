@@ -1,12 +1,12 @@
 import { isAgentPeer } from '@marklayer/types/agents';
 import { computed } from '@preact/signals';
-import { STAMPS_AVATARS } from '@winkfold/avatars/stamps';
 import { localUser } from './identity';
 import { peers } from './presence';
 
-const FACES = STAMPS_AVATARS.map((a) => a.id);
+/** How many stamps the library ships (pinned in the test); faces are dealt as indices so this module never loads it. */
+export const FACE_COUNT = 16;
 
-/** FNV-1a: cheap, and spreads short nanoids evenly over 16 faces. */
+/** FNV-1a: cheap, and spreads short nanoids evenly over the faces. */
 function hash(input: string): number {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
@@ -16,7 +16,7 @@ function hash(input: string): number {
   return h >>> 0;
 }
 
-const homeFace = (seed: string) => FACES[hash(seed) % FACES.length] ?? '';
+const homeFace = (seed: string) => hash(seed) % FACE_COUNT;
 
 /**
  * Who is in the room now, each dealt a face no one else holds. Sorted by uid so
@@ -25,14 +25,14 @@ const homeFace = (seed: string) => FACES[hash(seed) % FACES.length] ?? '';
 const dealt = computed(() => {
   const people = new Map<string, string>([[localUser.id, localUser.name]]);
   for (const p of peers.value.values()) if (p.uid && !isAgentPeer(p.id)) people.set(p.uid, p.name);
-  const faceByUid = new Map<string, string>();
+  const faceByUid = new Map<string, number>();
   const uidByName = new Map<string, string>();
-  const taken = new Set<string>();
+  const taken = new Set<number>();
   for (const uid of [...people.keys()].sort()) {
     const start = hash(uid);
     let face = homeFace(uid);
-    for (let step = 0; step < FACES.length; step++) {
-      const candidate = FACES[(start + step) % FACES.length] ?? face;
+    for (let step = 0; step < FACE_COUNT; step++) {
+      const candidate = (start + step) % FACE_COUNT;
       if (!taken.has(candidate)) {
         face = candidate;
         break;
@@ -51,7 +51,7 @@ const dealt = computed(() => {
  * so two people both called "Sneaky Puffin" still look different; a bare name is
  * matched against the room first and hashed only when nobody there carries it.
  */
-export function faceOf({ uid, name }: { uid?: string; name: string }): string {
+export function faceOf({ uid, name }: { uid?: string; name: string }): number {
   const { faceByUid, uidByName } = dealt.value;
   const id = uid ?? uidByName.get(name);
   if (id) return faceByUid.get(id) ?? homeFace(id);

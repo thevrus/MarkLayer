@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
-import { faceOf } from './faces';
+import { FACE_COUNT, faceOf } from './faces';
 import { localUser } from './identity';
 import { peers } from './presence';
+import { STAMPS_AVATARS } from './stamps';
 import type { Peer } from './types';
 
 const peer = (uid: string, name: string): Peer => ({
@@ -36,4 +37,9 @@ test('a bare name finds the face its owner was dealt', () => {
   const ada = peer('ada-uid', 'Ada');
   peers.value = new Map([[ada.id, ada]]);
   expect(faceOf({ name: 'Ada' })).toBe(faceOf({ uid: 'ada-uid', name: 'Ada' }));
+});
+
+test('deals over exactly the stamps the library ships', () => {
+  // More stamps than FACE_COUNT go unused; fewer wrap two people onto one face.
+  expect(STAMPS_AVATARS.length).toBe(FACE_COUNT);
 });
