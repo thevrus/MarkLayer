@@ -553,6 +553,15 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
             >
               <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              onClick={() => (showAnnotationPanel.value = false)}
+              title="Close panel"
+              aria-label="Close panel"
+              class={cn(geist.ctlSm, geist.ctlIdle, 'ml-1 -mr-1.5')}
+            >
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
           </div>
         </div>
         <AnnotationDetail key={focused.op.id} item={focused} onScrollTo={onScrollTo} />
