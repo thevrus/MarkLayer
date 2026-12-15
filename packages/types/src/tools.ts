@@ -9,6 +9,7 @@
  */
 const TOOL_CATALOG_ROWS = {
   navigate: { label: 'Move', shortcuts: ['KeyV'] },
+  comment: { label: 'Comment', shortcuts: ['KeyC'] },
   pen: { label: 'Pen', shortcuts: ['KeyP'], group: 'draw' },
   highlight: { label: 'Highlight', shortcuts: ['Shift+KeyH'], group: 'draw' },
   line: { label: 'Line', shortcuts: ['KeyL'], group: 'shapes' },
@@ -16,13 +17,12 @@ const TOOL_CATALOG_ROWS = {
   rectangle: { label: 'Rectangle', shortcuts: ['KeyR'], group: 'shapes' },
   circle: { label: 'Circle', shortcuts: ['KeyO'], group: 'shapes' },
   text: { label: 'Text', shortcuts: ['KeyT'] },
-  comment: { label: 'Comment', shortcuts: ['KeyC'] },
   selection: { label: 'Selection', shortcuts: ['KeyS'] },
   area: { label: 'Area', shortcuts: ['KeyG', 'KeyF'] },
+  inspect: { label: 'Inspector', shortcuts: ['KeyI'] },
   // Figma has no redact; B for black out, a key Figma leaves free.
   redact: { label: 'Redact', shortcuts: ['KeyB'] },
   eraser: { label: 'Eraser', shortcuts: ['KeyE'] },
-  inspect: { label: 'Inspector', shortcuts: ['KeyI'] },
   multiInspect: { label: 'Multi-select', shortcuts: ['KeyX'] },
   measure: { label: 'Measure', shortcuts: ['KeyM'] },
   guide: { label: 'Guide', shortcuts: ['KeyU'] },

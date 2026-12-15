@@ -619,9 +619,9 @@ describe('moveSlot', () => {
     toolSlots.value = parseToolSlots(null);
     try {
       moveSlot({ slot: 'navigate', to: 'shapes' });
-      expect(toolSlots.value.slice(0, 3)).toEqual(['draw', 'shapes', 'navigate']);
-      moveSlot({ slot: 'comment', to: 'draw' });
-      expect(toolSlots.value.slice(0, 2)).toEqual(['comment', 'draw']);
+      expect(toolSlots.value.slice(0, 4)).toEqual(['comment', 'draw', 'shapes', 'navigate']);
+      moveSlot({ slot: 'text', to: 'draw' });
+      expect(toolSlots.value.slice(0, 3)).toEqual(['comment', 'text', 'draw']);
       expect(toolSlots.value).toHaveLength(before.length);
     } finally {
       toolSlots.value = before;
