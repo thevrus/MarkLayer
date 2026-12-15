@@ -1,10 +1,3 @@
-import { CommentPopover } from '@ext/components/CommentPopover';
-import { InspectorLayer } from '@ext/components/InspectorLayer';
-import { Toasts } from '@ext/components/Toasts';
-import { Toolbar } from '@ext/components/Toolbar';
-import { comments as commentsComputed, selections } from '@ext/lib/ops';
-import { color, lineWidth } from '@ext/lib/prefs';
-import { makeTextOp } from '@ext/lib/text-op';
 import { activeTool, isDrawingTool } from '@ext/lib/tool-state';
 import { CHROME_STORE_URL } from '@marklayer/brand';
 import { cn } from '@marklayer/ui/cn';
@@ -12,10 +5,10 @@ import { useSignal } from '@preact/signals';
 import copy from '@site/data/home-copy.json';
 import { ASK_AI, ASK_AI_LABEL, COLOPHON, FOOTER_COLUMNS, TRADEMARK_NOTICE } from '@site/lib/footer';
 import type { ComponentChildren } from 'preact';
+import { lazy, Suspense } from 'preact/compat';
 import { useEffect } from 'preact/hooks';
 import { siProducthunt } from 'simple-icons';
 import { capture } from './analytics';
-import { frameViewport } from './iframeOverlay';
 import { ChannelCycle } from './landing/ChannelCycle';
 import { ChromeIcon, ChromeStoreLink } from './landing/ChromeStoreLink';
 import { NAV_LINKS } from './landing/content';
@@ -28,13 +21,12 @@ import { MarginNote } from './landing/Proof';
 import { useLandingCanvas } from './landing/useLandingCanvas';
 import { useLandingSelection } from './landing/useLandingSelection';
 import { useLandingShortcuts } from './landing/useLandingShortcuts';
-import { GithubLink, ICON_LINK_CLS, Logo, TextInputOverlay } from './shared';
+import { GithubLink, ICON_LINK_CLS, Logo } from './shared';
 import { STATUS_LABEL, systemStatus } from './status';
-import { commentPopover, selectionPopover, textInput } from './ui-state';
-import { pushDeviceOp } from './viewer-state';
-import { WebCommentPin } from './WebCommentPin';
-import { WebSelectionHighlight } from './WebSelectionHighlight';
-import { WebSelectionPopover } from './WebSelectionPopover';
+
+const layers = () => import('./landing/LandingLayers');
+const LandingMarks = lazy(() => layers().then((m) => m.LandingMarks));
+const LandingChrome = lazy(() => layers().then((m) => m.LandingChrome));
 
 /* One display step for every section head and one reading step for every
    paragraph, so no section sets its own scale. */
@@ -99,9 +91,6 @@ export function Landing() {
 
   const tool = activeTool.value;
   const showCanvas = isDrawingTool(tool) && tool !== 'comment' && tool !== 'text' && tool !== 'selection';
-  const showTextCursor = tool === 'text';
-  const showCommentCursor = tool === 'comment';
-  const comments = commentsComputed.value;
 
   return (
     <>
@@ -407,84 +396,9 @@ export function Landing() {
           </footer>
         </main>
 
-        {/* Comment overlay: absolute, spanning the document, with `scrollY` held at 0 like the canvas
-            below. A `fixed` layer needed `window.scrollY` read at render, which goes stale on scroll
-            because nothing re-renders it, so pins froze at a viewport offset. */}
-        <div
-          class="absolute inset-0 z-2147483646 overflow-hidden"
-          style={{
-            pointerEvents: showCommentCursor ? 'auto' : 'none',
-            cursor: showCommentCursor ? 'crosshair' : 'default',
-          }}
-          onClick={(e) => {
-            if (tool !== 'comment') return;
-            commentPopover.value = { x: e.clientX, y: e.clientY + (window.scrollY || 0) };
-          }}
-        >
-          {comments.map((c) => (
-            <WebCommentPin key={c.id} op={c} scrollY={0} />
-          ))}
-          {commentPopover.value && (
-            <CommentPopover
-              at={{ x: commentPopover.value.x, y: commentPopover.value.y }}
-              anchorAt={{ x: commentPopover.value.x, y: commentPopover.value.y }}
-              capture={() => ({ captureViewport: frameViewport() })}
-              push={pushDeviceOp}
-              onClose={() => {
-                commentPopover.value = null;
-              }}
-            />
-          )}
-        </div>
-
-        {/* Selection highlights. A hovered or held card steps up to the comment
-            layer's z and wins on DOM order, or the pins and canvas cover it. */}
-        <div
-          class="absolute inset-0 z-2147483645 pointer-events-none overflow-hidden
-                 has-[[data-marker]:hover]:z-2147483646 has-[[data-held]]:z-2147483646"
-        >
-          {selections.value.map((op) => (
-            <WebSelectionHighlight key={op.id} op={op} scrollY={0} />
-          ))}
-        </div>
-        {selectionPopover.value && (
-          <WebSelectionPopover
-            {...selectionPopover.value}
-            onClose={() => {
-              selectionPopover.value = null;
-            }}
-          />
-        )}
-
-        <div
-          class="absolute inset-0 z-2147483646"
-          style={{ pointerEvents: showTextCursor ? 'auto' : 'none', cursor: showTextCursor ? 'text' : 'default' }}
-          onClick={(e) => {
-            if (tool !== 'text') return;
-            textInput.value = { x: e.clientX, y: e.clientY + (window.scrollY || 0) };
-          }}
-        />
-        {textInput.value && (
-          <TextInputOverlay
-            x={textInput.value.x}
-            y={textInput.value.y}
-            scrollY={0}
-            onCommit={(text) => {
-              if (text && textInput.value) {
-                pushDeviceOp(
-                  makeTextOp({
-                    text,
-                    ...textInput.value,
-                    color: color.value,
-                    lineWidth: lineWidth.value,
-                    viewport: { width: window.innerWidth, height: window.innerHeight },
-                  }),
-                );
-              }
-              textInput.value = null;
-            }}
-          />
-        )}
+        <Suspense fallback={null}>
+          <LandingMarks />
+        </Suspense>
 
         <canvas
           ref={canvasRef}
@@ -498,16 +412,9 @@ export function Landing() {
           }}
         />
 
-        <InspectorLayer />
-
-        {/* Steps aside while the demo window fills the screen: its own toolbar
-            is the one to use there, and two identical bars stacked at the
-            bottom edge read as a rendering fault. */}
-        <div class="lp-toolbar-in hidden sm:block z-2147483647" data-away={embedInView.value ? 'true' : undefined}>
-          <Toolbar />
-        </div>
-
-        <Toasts offset="below-bar" />
+        <Suspense fallback={null}>
+          <LandingChrome />
+        </Suspense>
       </div>
     </>
   );
