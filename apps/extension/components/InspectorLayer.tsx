@@ -506,9 +506,9 @@ function shortenSourcePath(path: string): string {
  * Rendered separately from SelectedPanel so it stays visible while the user
  * keeps picking new elements.
  */
-export function InspectorStackPanel() {
+export function InspectorStackPanel({ emptyHint = false }: { emptyHint?: boolean }) {
   const items = inspectorStack.value;
-  if (!items.length) return null;
+  if (!items.length) return emptyHint ? <EmptyStackHint /> : null;
   const open = inspectorStackOpen.value;
 
   return (
@@ -617,6 +617,32 @@ export function InspectorStackPanel() {
   );
 }
 
+/** Shown while Inspect is armed so the stack can be found before its first item. */
+function EmptyStackHint() {
+  return (
+    <div
+      role="note"
+      class={cn(
+        'fixed bottom-5 right-5 z-2147483646 pointer-events-none w-70 flex items-center gap-2 px-3.5 py-2.5',
+        'animate-ml-fade-in',
+        geist.surface,
+        glass.font,
+      )}
+    >
+      <span
+        class="inline-flex items-center justify-center min-w-5.5 h-5.5 px-1.5 rounded-full text-meta font-medium tabular-nums
+               bg-(--ds-gray-alpha-200) text-(--ds-gray-900)"
+      >
+        0
+      </span>
+      <span class="text-meta text-(--ds-gray-900) leading-snug">
+        Pick elements and press <span class="text-(--ds-gray-1000) font-medium">Add to stack</span> to copy them as one
+        prompt
+      </span>
+    </div>
+  );
+}
+
 export function SelectedHighlight({ rect }: { rect: DOMRect }) {
   return (
     <div
@@ -659,7 +685,7 @@ export function InspectorOverlay({
           <SelectedPanel state={selected} el={el} onClose={onClose} onStyleChange={onStyleChange} />
         </>
       )}
-      <InspectorStackPanel />
+      <InspectorStackPanel emptyHint={!selected} />
     </>
   );
 }

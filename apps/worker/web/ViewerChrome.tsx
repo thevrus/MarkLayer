@@ -26,6 +26,7 @@ import {
   Mic,
   MicOff,
   MonitorPlay,
+  SquareKanban,
   Video,
   VideoOff,
 } from 'lucide-preact';
@@ -47,8 +48,10 @@ import {
   presenting,
   setPresenting,
   showAnnotationPanel,
+  showBoard,
   showInfoPanel,
 } from './ui-state';
+import { setBoardOpen } from './viewer-actions';
 import { cssScale, deviceMode, deviceOverview, isReadonly, viewerZoom } from './viewer-state';
 import { toggleMute, videoActive, voiceActive, voiceMuted } from './voiceSignals';
 import { notchToZoom, thumbNotch, ZOOM_LARGE_STEP, ZOOM_NOTCHES } from './zoomScale';
@@ -67,9 +70,11 @@ export function BarButton({
   on,
   disabled,
   tipNamesAction,
+  shortcut,
 }: {
   icon: ComponentChildren;
   tip: string;
+  shortcut?: string;
   onClick: () => void;
   on?: boolean;
   /** The tip already says what a press does ("Mute"), so a pressed state would contradict it. */
@@ -86,7 +91,7 @@ export function BarButton({
       class={cn(geist.ctl, on ? geist.ctlOn : geist.ctlIdle, disabled && 'opacity-50 pointer-events-none')}
     >
       {icon}
-      <Tooltip text={tip} placement="bottom" />
+      <Tooltip text={tip} shortcut={shortcut} placement="bottom" />
     </button>
   );
 }
@@ -554,6 +559,13 @@ export function ViewerTopBar() {
             showAnnotationPanel.value = !showAnnotationPanel.value;
             capture('panel_toggled', { panel: 'annotations', open: showAnnotationPanel.value });
           }}
+        />
+        <BarButton
+          icon={<SquareKanban size={16} strokeWidth={1.5} aria-hidden="true" />}
+          tip="Board"
+          shortcut="⌘B"
+          on={showBoard.value}
+          onClick={() => setBoardOpen({ open: !showBoard.value, via: 'bar' })}
         />
         {!isReadonly.value && <SharePopover />}
         {!isReadonly.value && <SupportButton />}

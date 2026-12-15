@@ -9,7 +9,7 @@ import { toggleUiHidden, uiHidden } from '@ext/lib/ui-state';
 import { displayUrl } from '@marklayer/brand/links';
 import { isClosed } from '@marklayer/types/ops';
 import { TOOL_CATALOG } from '@marklayer/types/tools';
-import { Columns3, Expand, MessageSquare } from 'lucide-preact';
+import { Expand, MessageSquare, SquareKanban } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { collectAnnotationItems, itemAnchor, itemLabel, opBody } from '../annotationItems';
 import { currentPageIdx, pageUrl, projectPages, switchPage } from '../projects';
@@ -40,7 +40,7 @@ export interface Command extends Searchable {
 
 const glyph = (name: IconName) => <Icon name={name} size={16} strokeWidth={1.5} />;
 /** The top bar draws these with lucide directly; the row matches the button it stands in for. */
-const barGlyph = (Glyph: typeof Columns3) => <Glyph size={16} strokeWidth={1.5} aria-hidden="true" />;
+const barGlyph = (Glyph: typeof SquareKanban) => <Glyph size={16} strokeWidth={1.5} aria-hidden="true" />;
 
 /** The comment's own pin, as the panel draws it, so a row is recognisable as the mark on the page. */
 function CommentDisc({ color, num, closed }: { color: string; num: number; closed: boolean }) {
@@ -119,7 +119,7 @@ function actionCommands(): Command[] {
       group: 'actions',
       title: showBoard.value ? 'Close board' : 'Open board',
       keywords: 'triage kanban status',
-      glyph: barGlyph(Columns3),
+      glyph: barGlyph(SquareKanban),
       hint: '⌘B',
       run: () => setBoardOpen({ open: !showBoard.peek(), via: 'palette' }),
     },
