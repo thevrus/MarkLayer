@@ -40,7 +40,15 @@ import { SharePopover } from './SharePopover';
 import { DEVICE_ICONS, HOME_LINK_PROPS, Logo } from './shared';
 import { openSupportCard } from './support-ui';
 import { switchTheme, THEMES } from './theme-ui';
-import { onFollowScroll, presenting, setPresenting, showAnnotationPanel, showInfoPanel } from './ui-state';
+import {
+  follow,
+  followingPeer,
+  onFollowScroll,
+  presenting,
+  setPresenting,
+  showAnnotationPanel,
+  showInfoPanel,
+} from './ui-state';
 import { cssScale, deviceMode, deviceOverview, isReadonly, viewerZoom } from './viewer-state';
 import { toggleMute, videoActive, voiceActive, voiceMuted } from './voiceSignals';
 import { notchToZoom, thumbNotch, ZOOM_LARGE_STEP, ZOOM_NOTCHES } from './zoomScale';
@@ -334,10 +342,22 @@ function PresenceGroup() {
       color: p.color,
       agent: agent ? p.name : undefined,
       dim: !agent && p.cursor == null,
-      title: agent ? `${label} (connected)` : p.cursor != null ? label : `${label} (inactive)`,
+      title: agent
+        ? `${label} (connected)`
+        : followingPeer.value === p.id
+          ? `Stop following ${label}`
+          : p.cursor != null
+            ? `Follow ${label}`
+            : `${label} (inactive)`,
       onClick: () => {
+        if (followingPeer.value === p.id) {
+          follow(null);
+          return;
+        }
         if (!p.cursor) return;
         capture('peer_followed', { agent });
+        setPresenting(false);
+        follow(p.id);
         onFollowScroll.value?.(p.cursor.y);
       },
     };

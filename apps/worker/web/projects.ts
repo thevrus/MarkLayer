@@ -1,6 +1,7 @@
 import { operations } from '@ext/lib/ops';
 import { pageErrors } from '@ext/lib/page-errors';
 import { peers } from '@ext/lib/presence';
+import { wsSend } from '@ext/lib/realtime';
 import { uploadFile } from '@ext/lib/share';
 import { toast as showToast } from '@ext/lib/toasts';
 import type { DrawOp } from '@ext/lib/types';
@@ -128,6 +129,8 @@ const pagesWithLiveOps = () =>
 function activatePage(i: number) {
   const page = projectPages.value[i];
   if (!page) return;
+  // Still on the old room's socket: anyone following us there comes along.
+  if (annotationId.value && annotationId.value !== page.id) wsSend.value?.({ type: 'moved', page: page.id });
   batch(() => {
     currentPageIdx.value = i;
     if (annotationId.value === page.id) return;
@@ -151,6 +154,36 @@ export function switchPage(i: number) {
   if (i === currentPageIdx.value) return;
   projectPages.value = pagesWithLiveOps();
   activatePage(i);
+}
+
+/** Show the page a followed peer moved to, re-reading the project when they added it after our load. */
+export async function followToPage({
+  pageId,
+  stillWanted,
+}: {
+  pageId: string;
+  /** Re-checked after the reload, so breaking away mid-fetch is not overruled. */
+  stillWanted: () => boolean;
+}): Promise<boolean> {
+  if (!projectPages.value.some((p) => p.id === pageId)) {
+    const pid = projectId.value;
+    const data = pid ? await loadProject(pid) : null;
+    if (!data || !stillWanted()) return false;
+    const live = pagesWithLiveOps();
+    const pages = data.pages.map((p) => live.find((l) => l.id === p.id) ?? p);
+    batch(() => {
+      projectPages.value = pages;
+      // -1 when someone removed the page on screen, so its live ops are cached nowhere.
+      currentPageIdx.value = pages.findIndex((p) => p.id === annotationId.value);
+    });
+  }
+  const i = projectPages.value.findIndex((p) => p.id === pageId);
+  if (i === -1) return false;
+  if (annotationId.value !== pageId) {
+    projectPages.value = pagesWithLiveOps();
+    activatePage(i);
+  }
+  return true;
 }
 
 /** Load `/p/:id` and show the page its URL selected. */

@@ -69,6 +69,15 @@ export const showCommandPanel = signal(false);
 /** Peer ID we're currently following (auto-scroll to their cursor) */
 export const followingPeer = signal<string | null>(null);
 
+/** The `uid` of a followed peer who just moved page: whoever joins the next room with it is followed again. */
+export const followAcross = signal<string | null>(null);
+
+/** Start following a peer, or stop with null. Any choice cancels a follow still in transit between pages. */
+export function follow(peerId: string | null) {
+  followAcross.value = null;
+  followingPeer.value = peerId;
+}
+
 /** Callback for follow-mode scrolling — set by Viewer (owns iframe ref) */
 export const onFollowScroll = signal<((y: number) => void) | null>(null);
 
@@ -85,6 +94,6 @@ export const presenting = signal(false);
 export function setPresenting(on: boolean) {
   if (presenting.value === on) return;
   presenting.value = on;
-  if (on) followingPeer.value = null;
+  if (on) follow(null);
   wsSend.value?.({ type: 'flock', on });
 }

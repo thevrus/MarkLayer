@@ -3,7 +3,7 @@ import { activeRipples } from '@ext/lib/presence-fx';
 import { peerCursorSamples } from '@ext/lib/realtime';
 import { useEffect, useRef } from 'preact/hooks';
 import { CursorArrow } from './CursorArrow';
-import { followingPeer } from './ui-state';
+import { follow, followingPeer } from './ui-state';
 import { expandedPeers, peerConnQuality, peerVideoStreams, qualityRing, voiceSpeaking } from './voiceSignals';
 
 /**
@@ -172,7 +172,7 @@ export function CursorLayer({ scrollY }: Props) {
               }}
               onClick={(e) => {
                 e.stopPropagation();
-                followingPeer.value = isFollowing ? null : peer.id;
+                follow(isFollowing ? null : peer.id);
               }}
               title={isFollowing ? 'Stop following' : `Follow ${peer.name}`}
             >

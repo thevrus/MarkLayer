@@ -65,6 +65,8 @@ export const clientMsgSchema = z.discriminatedUnion('type', [
    * scroll or click releases them, so it grants no control they cannot take back.
    */
   z.object({ type: z.literal('flock'), on: z.boolean() }),
+  /** Sent on the way out of a project page, naming the one this peer is going to, so followers can come along. */
+  z.object({ type: z.literal('moved'), page: z.string().check(z.minLength(1), z.maxLength(64)) }),
 ]);
 export type ClientMsg = z.infer<typeof clientMsgSchema>;
 
@@ -138,6 +140,7 @@ export const serverMsgSchema = z.discriminatedUnion('type', [
     color: z.optional(z.string()),
   }),
   z.object({ type: z.literal('flock'), peerId: z.string(), name: z.optional(z.string()), on: z.boolean() }),
+  z.object({ type: z.literal('moved'), peerId: z.string(), page: z.string() }),
   z.object({ type: z.literal('ice_refresh'), iceServers: z.array(iceServerSchema) }),
   z.object({ type: z.literal('pong') }),
   rtcRelaySchema,

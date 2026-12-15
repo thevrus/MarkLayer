@@ -13,7 +13,7 @@ import {
   proxyFrameOrigin,
   tellFrameAgent,
 } from '../../shared/frame-protocol';
-import { followingPeer, onFollowScroll, presenting } from '../ui-state';
+import { follow, followAcross, followingPeer, onFollowScroll, presenting } from '../ui-state';
 import { cssScale, iframeScrollY, isStillFrame } from '../viewer-state';
 
 /** Quiet time after which a programmatic scroll counts as finished. */
@@ -39,7 +39,7 @@ export function useFrameSession({ frameRef }: { frameRef: { current: HTMLIFrameE
   const lastCursorX = useRef(0);
 
   const breakFollow = () => {
-    if (followingPeer.value) followingPeer.value = null;
+    if (followingPeer.value || followAcross.value) follow(null);
   };
 
   const onScroll = ({ y, innerHeight }: AgentMessage<typeof FRAME_MESSAGE.agentScroll>) => {

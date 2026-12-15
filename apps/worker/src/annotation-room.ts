@@ -43,7 +43,7 @@ type RoomEnv = SlackEnv &
 
 /** Non-mutating types — always allowed. Everything else goes through `mutate`,
  * so a new mutating type is guarded by default, not by someone remembering. */
-const READ_ONLY_SAFE_TYPES = new Set<ClientMsg['type']>(['ping', 'cursor', 'ripple', 'profile', 'flock']);
+const READ_ONLY_SAFE_TYPES = new Set<ClientMsg['type']>(['ping', 'cursor', 'ripple', 'profile', 'flock', 'moved']);
 
 /**
  * How long an agent stays in the peer list without calling again. Longer than
@@ -955,6 +955,12 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
         // Not persisted and not replayed on join: presenting is a live gesture,
         // so someone arriving after it started is not dragged into it.
         this.broadcast({ type: 'flock', peerId: info.id, name: info.name, on: msg.on }, ws);
+        return;
+      }
+      case 'moved': {
+        const info = this.getPeerInfo(ws);
+        if (!info) return;
+        this.broadcast({ type: 'moved', peerId: info.id, page: msg.page }, ws);
         return;
       }
     }

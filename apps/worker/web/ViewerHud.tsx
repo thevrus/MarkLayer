@@ -6,7 +6,7 @@ import { cn } from '@marklayer/ui/cn';
 import { Lock, Mic, MicOff, MonitorPlay, X } from 'lucide-preact';
 import { lazy, Suspense } from 'preact/compat';
 import { DOCK_GUTTER, DOCKED_ANNOTATION_WIDTH } from './DockedPanel';
-import { annotationPanelOpen, followingPeer, presenting, setPresenting } from './ui-state';
+import { annotationPanelOpen, follow, followingPeer, presenting, setPresenting } from './ui-state';
 import {
   audioBlocked,
   expandedPeers,
@@ -222,7 +222,7 @@ export function FollowIndicator() {
       label={`Following ${peer.name}`}
       dismissLabel="Stop following"
       onDismiss={() => {
-        followingPeer.value = null;
+        follow(null);
       }}
     />
   );
