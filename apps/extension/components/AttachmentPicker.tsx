@@ -1,4 +1,3 @@
-import { Dialog } from '@base-ui/react/dialog';
 import { MAX_ATTACHMENTS } from '@marklayer/types/ops';
 import { UPLOAD_IMAGE_ACCEPT } from '@marklayer/types/uploads';
 import { cn } from '@marklayer/ui/cn';
@@ -7,7 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useCardHold } from '../lib/card-hold';
 import { geist } from '../lib/geist';
 import { compressImage } from '../lib/image';
-import { portalContainer } from '../lib/portal';
+import { Lightbox } from './Lightbox';
 import { Tooltip } from './Tooltip';
 
 /**
@@ -328,31 +327,7 @@ export function AttachmentGallery({ ids, resolveUrl }: { ids: string[]; resolveU
           />
         </button>
       ))}
-      <Dialog.Root open={open !== null} onOpenChange={(next: boolean) => !next && show(null)}>
-        <Dialog.Portal container={portalContainer.value ?? undefined}>
-          <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/70 animate-ml-fade-in" />
-          <Dialog.Popup
-            className="fixed inset-0 z-2147483647 grid place-items-center p-6 outline-none pointer-events-auto"
-            onClick={() => show(null)}
-          >
-            <Dialog.Title className="sr-only">Screenshot</Dialog.Title>
-            {open && (
-              <img
-                src={resolveUrl(open)}
-                alt="Attached screenshot"
-                class="max-w-full max-h-full rounded-lg shadow-2xl object-contain"
-                onClick={(e) => e.stopPropagation()}
-              />
-            )}
-            <Dialog.Close
-              aria-label="Close"
-              className={cn(geist.ctlSm, geist.ctlIdle, 'absolute top-4 right-4 text-white hover:text-white')}
-            >
-              <X size={16} aria-hidden="true" />
-            </Dialog.Close>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <Lightbox src={open ? resolveUrl(open) : null} alt="Attached screenshot" onClose={() => show(null)} />
     </div>
   );
 }

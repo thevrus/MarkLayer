@@ -2,6 +2,7 @@
  * Builds the embeddable widget into the worker's asset output:
  *   widget.js           the loader site owners paste (short cache, stable URL)
  *   widget/app-<hash>.js the comment-only overlay it imports (immutable)
+ *   widget/<name>-<hash>.js what the app imports on demand, e.g. the avatar stamps (immutable)
  *
  * Run by apps/worker's build after `vite build` + `embed:site`, since `vite build`
  * empties public/ and embed:site supplies the _headers this appends to.
@@ -38,6 +39,7 @@ const SWAPS = new Map([
   [join(extRoot, 'components/BatchSwitch.tsx'), join(import.meta.dir, 'lite/BatchSwitch.tsx')],
   [join(extRoot, 'lib/pin-drag.ts'), join(import.meta.dir, 'lite/pin-drag.ts')],
   [join(extRoot, 'components/SiteSwitch.tsx'), join(import.meta.dir, 'lite/SiteSwitch.tsx')],
+  [join(extRoot, 'components/Lightbox.tsx'), join(import.meta.dir, 'lite/Lightbox.tsx')],
 ]);
 
 const swapModules: Plugin = {
@@ -65,7 +67,9 @@ const scopeTailwind = (sources: string[]): Plugin => ({
   },
 });
 
-async function buildApp({ sources, write }: { sources?: string[]; write: boolean }) {
+async function buildApp({ sources }: { sources?: string[] }) {
+  // Without `sources` this is the probe, which only reads the module graph.
+  const final = sources !== undefined;
   const output = await build({
     configFile: false,
     root: extRoot,
@@ -75,32 +79,35 @@ async function buildApp({ sources, write }: { sources?: string[]; write: boolean
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     build: {
       outDir,
-      write,
+      write: final,
       emptyOutDir: false,
       copyPublicDir: false,
-      minify: true,
       lib: { entry: join(import.meta.dir, 'app.tsx'), formats: ['es'] },
       rolldownOptions: {
-        output: { entryFileNames: 'widget/app-[hash].js', codeSplitting: false },
+        output: {
+          entryFileNames: 'widget/app-[hash].js',
+          chunkFileNames: 'widget/[name]-[hash].js',
+          // Lib mode keeps `es` whitespace for downstream tree-shaking; nothing shakes the widget after us.
+          minify: final,
+        },
       },
     },
   });
   const results: Rolldown.RolldownOutput[] = Array.isArray(output) ? output : 'output' in output ? [output] : [];
-  const chunk = results
-    .flatMap((r) => r.output)
-    .find((c): c is Rolldown.OutputChunk => c.type === 'chunk' && c.isEntry);
-  if (!chunk) throw new Error('widget build: the app bundle produced no entry chunk');
-  return chunk;
+  const chunks = results.flatMap((r) => r.output).filter((c): c is Rolldown.OutputChunk => c.type === 'chunk');
+  const entry = chunks.find((c) => c.isEntry);
+  if (!entry) throw new Error('widget build: the app bundle produced no entry chunk');
+  return { entry, modules: chunks.flatMap((c) => Object.entries(c.modules)) };
 }
 
-const probe = await buildApp({ write: false });
-const sources = Object.keys(probe.modules)
-  .map((id) => id.split('?')[0] ?? id)
+const probe = await buildApp({});
+const sources = probe.modules
+  .map(([id]) => id.split('?')[0] ?? id)
   .filter((file) => /\.(tsx?|jsx?|mjs)$/.test(file) && !file.includes('/node_modules/'));
-if (!Object.values(probe.modules).some((m) => m.renderedExports.includes('CommentPin'))) {
+if (!probe.modules.some(([, m]) => m.renderedExports.includes('CommentPin'))) {
   throw new Error('widget build: module graph looks wrong, refusing to scope Tailwind to it');
 }
-const entry = await buildApp({ sources, write: true });
+const { entry } = await buildApp({ sources });
 
 const loader = await Bun.build({
   entrypoints: [join(import.meta.dir, 'loader.ts')],

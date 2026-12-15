@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Gzipped at Bun's default level. Raise it deliberately, naming the feature in the commit.
-const GZ_BUDGET = 106_496;
+const GZ_BUDGET = 81_920;
 
 const FORBIDDEN = [
   // Identity in a customer's localStorage: a visitor's is one page load long.
@@ -20,6 +20,8 @@ const FORBIDDEN = [
 describe('the widget bundle', () => {
   const out = mkdtempSync(join(tmpdir(), 'marklayer-widget-'));
   let app = '';
+  // Every chunk, the lazy ones included: a forbidden import can land in any of them.
+  let all = '';
 
   beforeAll(async () => {
     const proc = Bun.spawn(['bun', 'widget/build.ts', out], {
@@ -31,9 +33,14 @@ describe('the widget bundle', () => {
     });
     const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
     if (code !== 0) throw new Error(`widget build failed:\n${stderr}`);
-    const file = readdirSync(join(out, 'widget')).find((f) => f.startsWith('app-'));
-    if (!file) throw new Error('widget build wrote no app chunk');
-    app = readFileSync(join(out, 'widget', file), 'utf8');
+    const chunks = readdirSync(join(out, 'widget')).map((f) => ({
+      name: f,
+      code: readFileSync(join(out, 'widget', f), 'utf8'),
+    }));
+    const entry = chunks.find((c) => c.name.startsWith('app-'));
+    if (!entry) throw new Error('widget build wrote no app chunk');
+    app = entry.code;
+    all = chunks.map((c) => c.code).join('\n');
   }, 60_000);
 
   afterAll(() => rmSync(out, { recursive: true, force: true }));
@@ -53,6 +60,6 @@ describe('the widget bundle', () => {
   });
 
   test.each(FORBIDDEN)('carries no %s', (needle) => {
-    expect(app).not.toContain(needle);
+    expect(all).not.toContain(needle);
   });
 });

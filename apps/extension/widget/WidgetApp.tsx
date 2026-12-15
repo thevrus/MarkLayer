@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { CommentLayer } from '../components/CommentLayer';
 import { Toasts } from '../components/Toasts';
 import { useOverlayHost } from '../components/useOverlayHost';
-import { bindKeymap } from '../lib/keymap';
+import { bindKeymap, dismissTop } from '../lib/keymap';
 import { activeTool } from '../lib/tool-state';
 
 /** The extension's overlay cut down to commenting: pins, the comment popover and toasts, nothing else. */
@@ -18,6 +18,7 @@ export function WidgetApp() {
           {
             keys: 'Escape',
             on: () => {
+              if (dismissTop()) return;
               activeTool.value = 'navigate';
             },
           },
