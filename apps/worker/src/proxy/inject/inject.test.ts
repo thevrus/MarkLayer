@@ -6,6 +6,7 @@ import { proxyRouting } from '../rewrite';
 import { injectedHead } from '.';
 import { hostedFetchShimScript } from './fetch-shim';
 import { linksScript } from './links';
+import { signInGuardScript } from './sign-in';
 
 const SELF = 'https://marklayer.test';
 
@@ -279,5 +280,62 @@ describe('linksScript', () => {
   test('hands any other link to the viewer', () => {
     const { posted } = click({ raw: '/about', resolved: 'https://example.com/about' });
     expect(posted).toEqual([{ type: FRAME_MESSAGE.navigate, url: 'https://example.com/about' }]);
+  });
+});
+
+describe('signInGuardScript', () => {
+  function install() {
+    const listeners = new Map<string, (e: object) => void>();
+    const appended: Array<{ textContent: string }> = [];
+    const fakeDocument = {
+      addEventListener: (type: string, listener: (e: object) => void) => listeners.set(type, listener),
+      createElement: () => ({
+        style: {},
+        setAttribute: () => {},
+        textContent: '',
+        isConnected: false,
+        remove: () => {},
+      }),
+      documentElement: { appendChild: (el: { textContent: string }) => appended.push(el) },
+    };
+    const body = signInGuardScript().replace(/<\/?script>/g, '');
+    new Function('document', 'setTimeout', 'clearTimeout', body)(
+      fakeDocument,
+      () => 0,
+      () => {},
+    );
+    return { listeners, appended };
+  }
+
+  test('a password field cannot keep focus', () => {
+    const { listeners, appended } = install();
+    let blurred = false;
+    const field = { tagName: 'INPUT', type: 'Password', blur: () => (blurred = true) };
+    listeners.get('focusin')?.({ composedPath: () => [field], target: field });
+    expect(blurred).toBe(true);
+    expect(appended).toHaveLength(1);
+  });
+
+  test('an email field is left alone', () => {
+    const { listeners, appended } = install();
+    let blurred = false;
+    const field = { tagName: 'INPUT', type: 'email', blur: () => (blurred = true) };
+    listeners.get('focusin')?.({ composedPath: () => [field], target: field });
+    expect(blurred).toBe(false);
+    expect(appended).toHaveLength(0);
+  });
+
+  test.each([
+    ['holding a password', true],
+    ['without one', false],
+  ])('a form %s', (_, hasPassword) => {
+    const { listeners } = install();
+    let prevented = false;
+    listeners.get('submit')?.({
+      target: { querySelector: () => (hasPassword ? {} : null) },
+      preventDefault: () => (prevented = true),
+      stopImmediatePropagation: () => {},
+    });
+    expect(prevented).toBe(hasPassword);
   });
 });

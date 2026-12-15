@@ -12,6 +12,7 @@ import { isRefusedSubResource } from './challenge';
 import { proxyErrorResponse } from './error-page';
 import { fetchPage, upstreamRequest } from './fetch';
 import { injectedHead } from './inject';
+import { isStreamedMedia, refusedMedia } from './media';
 import { parsePxPath, pxTarget } from './px-path';
 import { isolateBreaker, type RelayBreaker, relayConfig, relaySubResource } from './relay';
 import { pageRewriter, proxyRouting, rewriteCssUrls } from './rewrite';
@@ -102,6 +103,7 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
         via: resp.via,
         challenged: resp.challenged,
         status: resp.status,
+        host: gate.url.hostname,
         html: resp.contentType.includes('text/html'),
         relay_configured: Boolean(relayConfig(c.env)),
         duration_ms: Date.now() - fetchStart,
@@ -117,6 +119,12 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
           status: resp.status,
           via: resp.via,
         });
+      }
+
+      if (isStreamedMedia(resp.contentType)) {
+        void resp.stream?.cancel();
+        captureServer(c.env, c.executionCtx, 'proxy_render_failed', { reason: PROXY_ERRORS.media.label });
+        return proxyErrorResponse({ req: c.req, error: PROXY_ERRORS.media, status: 415 });
       }
 
       if (!resp.contentType.includes('text/html')) {
@@ -242,6 +250,10 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
         void resp.body?.cancel();
         return proxyErrorResponse({ req: c.req, error: PROXY_ERRORS.restricted, status: 422 });
       }
+      if (isStreamedMedia(resp.headers.get('content-type'))) {
+        void resp.body?.cancel();
+        return refusedMedia();
+      }
 
       const headers = new Headers();
       const ct = resp.headers.get('content-type') || '';
@@ -280,6 +292,10 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
       if (landedOnRestricted(resp)) {
         void resp.body?.cancel();
         return c.env.ASSETS.fetch(c.req.raw);
+      }
+      if (isStreamedMedia(resp.headers.get('content-type'))) {
+        void resp.body?.cancel();
+        return refusedMedia();
       }
 
       const headers = new Headers();

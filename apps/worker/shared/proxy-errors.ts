@@ -17,6 +17,7 @@ export const PROXY_ERRORS = {
   subProxy: { message: 'Sub-proxy error', label: 'sub-proxy' },
   claudeApp: { message: 'Claude artifacts only open inside claude.ai', label: 'claude-app' },
   restricted: { message: 'This site is not available through MarkLayer', label: 'restricted-site' },
+  media: { message: 'Video and audio files are not opened through MarkLayer', label: 'streamed-media' },
 } as const;
 
 export type ProxyErrorLabel = (typeof PROXY_ERRORS)[keyof typeof PROXY_ERRORS]['label'];

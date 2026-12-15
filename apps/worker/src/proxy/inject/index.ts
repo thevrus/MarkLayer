@@ -9,6 +9,7 @@ import { keysScript } from './keys';
 import { linksScript } from './links';
 import { readyScript } from './ready';
 import { scrollBridgeScript } from './scroll-bridge';
+import { signInGuardScript } from './sign-in';
 
 /**
  * The block every proxied or uploaded page starts with, opened by its routing's own head. Order
@@ -31,6 +32,7 @@ export function injectedHead({
     errorRelayScript(selfOrigin),
     historyGuardScript(),
     linksScript({ selfOrigin }),
+    signInGuardScript(),
     scrollBridgeScript({ selfOrigin }),
     keysScript({ selfOrigin }),
     blockedNotice({ resp, env, selfOrigin }),

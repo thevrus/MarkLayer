@@ -738,3 +738,50 @@ describe('restricted sites', () => {
       expect(isRestrictedUrl(url)).toBe(true);
   });
 });
+
+describe('streamed media is refused, not relayed', () => {
+  let fetched = 0;
+  const serve = (type: string) => {
+    fetched = 0;
+    globalThis.fetch = Object.assign(
+      async () => {
+        fetched++;
+        return new Response('bytes', { headers: { 'content-type': type } });
+      },
+      { preconnect: realFetchForRoutes.preconnect },
+    );
+  };
+  afterEach(() => {
+    globalThis.fetch = realFetchForRoutes;
+  });
+
+  const request = (path: string, headers: Record<string, string> = {}) =>
+    proxy.request(path, { headers }, fakeEnv(), new FakeExecutionContext());
+
+  test.each(['video/mp4', 'audio/mpeg; codecs=mp3', 'application/vnd.apple.mpegurl', 'application/vnd.yt-ump'])(
+    '%s through /px and the catch-all',
+    async (type) => {
+      serve(type);
+      const px = await request('/px/https/cdn.example/clip');
+      expect(px.status).toBe(415);
+      expect(await px.text()).toBe('');
+      const caught = await request('/clip.mp4', {
+        Referer: `http://localhost/proxy?url=${encodeURIComponent('https://example.com/')}`,
+      });
+      expect(caught.status).toBe(415);
+      expect(fetched).toBe(2);
+    },
+  );
+
+  test('opened directly, it says why', async () => {
+    serve('video/webm');
+    const res = await request(`/proxy?url=${encodeURIComponent('https://example.com/a.webm')}&raw=1`);
+    expect(res.status).toBe(415);
+    expect(await res.text()).toBe(PROXY_ERRORS.media.message);
+  });
+
+  test('images and stylesheets still pass', async () => {
+    serve('image/png');
+    expect((await request('/px/https/cdn.example/a.png')).status).toBe(200);
+  });
+});

@@ -17,7 +17,7 @@ export function proxyErrorResponse({
 }: {
   req: HonoRequest;
   error: ProxyError;
-  status: 400 | 422 | 429 | 502;
+  status: 400 | 415 | 422 | 429 | 502;
 }): Response {
   if (req.header('Sec-Fetch-Dest') !== 'iframe') {
     return new Response(error.message, { status, headers: { 'Content-Type': 'text/plain; charset=UTF-8' } });
