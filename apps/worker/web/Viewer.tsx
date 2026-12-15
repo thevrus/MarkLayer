@@ -9,7 +9,7 @@ import { isLikelyEmbedHostile } from '@ext/lib/share';
 import type { Point } from '@ext/lib/types';
 import { uiHidden } from '@ext/lib/ui-state';
 import { cn } from '@marklayer/ui/cn';
-import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
+import { signal, useComputed, useSignal, useSignalEffect } from '@preact/signals';
 import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 import { isClaudeAppUrl } from '../shared/claude-app';
@@ -17,11 +17,11 @@ import { AGENT_COMMAND, FRAME_MESSAGE, tellFrameAgent } from '../shared/frame-pr
 import type { Firewall } from '../shared/proxy-errors';
 import { isRestrictedUrl } from '../shared/restricted-hosts';
 import { placeRedaction } from './anchor-jobs';
-import { CommandPanel } from './command/CommandPanel';
 import { useFrameScrollerMirror } from './iframeOverlay';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
 import { watchUse } from './support-ui';
+import { showCommandPanel } from './ui-state';
 import { useCheckFix } from './useCheckFix';
 import { useRealtimeSync } from './useRealtimeSync';
 import { ViewerTopBar } from './ViewerChrome';
@@ -49,6 +49,16 @@ const VoiceEngine = lazy(() => import('./VoiceEngine'));
 
 // A whole second screen most sessions never open, so it loads on first use.
 const AnnotationBoard = lazy(() => import('./AnnotationBoard').then((m) => ({ default: m.AnnotationBoard })));
+
+// ⌘K's palette carries Base UI's combobox (~15 KB gz). Fetched once the viewer goes idle,
+// so it is off first load yet the first ⌘K still opens at once; ⌘K before then mounts it early.
+const CommandPanel = lazy(() => import('./command/CommandPanel').then((m) => ({ default: m.CommandPanel })));
+const commandPanelIdle = signal(false);
+const markIdle = () => {
+  commandPanelIdle.value = true;
+};
+if ('requestIdleCallback' in window) requestIdleCallback(markIdle, { timeout: 4000 });
+else setTimeout(markIdle, 2000);
 
 /**
  * The one place that knows how the viewer is wired. Every ref, local signal and
@@ -194,7 +204,11 @@ export default function Viewer() {
 
         <ContextMenu />
         {/* A keyboard surface: a phone has no ⌘K to open it, and its sheets would cover it. */}
-        {!isStillFrame.value && !compactChrome.value && <CommandPanel />}
+        {!isStillFrame.value && !compactChrome.value && (commandPanelIdle.value || showCommandPanel.value) && (
+          <Suspense fallback={null}>
+            <CommandPanel />
+          </Suspense>
+        )}
         {/* One bar at the bottom: the phone's, or the desktop toolbar (a guest's badge in its place). */}
         {!chromeHidden && (compactChrome.value ? <PhoneBar /> : readonly ? <ViewOnlyBadge /> : <Toolbar />)}
         {!chromeHidden && !readonly && <AuthoringChrome />}
