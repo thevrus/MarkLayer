@@ -1,4 +1,4 @@
-import { agentColor, agentPeerId, isAgentAuthored } from '@marklayer/types/agents';
+import { agentColor, agentPeerId, canonicalAgent, isAgentAuthored } from '@marklayer/types/agents';
 import type {
   AnnotationOp,
   CommentOp,
@@ -145,6 +145,9 @@ export interface RoomOps {
   ask(question: QuestionRequest): Awaitable<{ id: string } | null>;
 }
 
+/** Folds aliases: a thread from before handshake naming still says `claude-code`, not `claude`. */
+const isMe = (id: string | null | undefined, agentId: string) => !!id && canonicalAgent(id) === canonicalAgent(agentId);
+
 /**
  * What one arriving op means to this agent, given what the room already holds.
  *
@@ -170,11 +173,11 @@ export function classifyOp({
   // it first would leave the else branch typed as everything a reply is not.
   const reply = op.tool === 'comment' && op.parentId ? op : null;
   if (!reply) return isRootAnnotation(op) ? { kind: 'new', op } : null;
-  if (reply.author === agentId) return null;
+  if (isMe(reply.author, agentId)) return null;
   const parent = ops.find((o): o is AnnotationOp => isRootAnnotation(o) && o.id === reply.parentId);
   if (!parent) return null;
-  const named = (reply.mentions ?? []).some((mention) => mention.id === agentId);
-  const mine = parent.author === agentId || parent.assignedAgent === agentId || parent.assignee === agentId;
+  const named = (reply.mentions ?? []).some((mention) => isMe(mention.id, agentId));
+  const mine = [parent.author, parent.assignedAgent, parent.assignee].some((id) => isMe(id, agentId));
   return named || mine ? { kind: 'handoff', op: parent, reply } : null;
 }
 
@@ -201,7 +204,7 @@ function classifyMessage({
     return event && { event, fromOwner: msg.op.fromOwner === true };
   }
   if (msg.type !== 'update_op') return null;
-  const assigned = (op: DrawOp | undefined) => !!op && 'assignee' in op && op.assignee === agentId;
+  const assigned = (op: DrawOp | undefined) => !!op && 'assignee' in op && isMe(op.assignee, agentId);
   const now = ops.find((op) => op.id === msg.opId);
   return now && isRootAnnotation(now) && assigned(now) && !assigned(before)
     ? { event: { kind: 'handoff', op: now }, fromOwner: msg.fromOwner === true }
@@ -403,7 +406,7 @@ export class RoomCore implements RoomOps {
    */
   catchUp(messages: ServerMsg[]): void {
     for (const msg of messages) {
-      if (msg.type === 'op' && msg.op.author === this.agentId && isAgentAuthored(msg.op)) this.ops.push(msg.op);
+      if (msg.type === 'op' && isMe(msg.op.author, this.agentId) && isAgentAuthored(msg.op)) this.ops.push(msg.op);
       else this.apply(msg);
     }
   }

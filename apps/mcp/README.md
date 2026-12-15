@@ -38,7 +38,7 @@ For any other MCP client, add a stdio server entry pointing at the same command 
 }
 ```
 
-Set `MARKLAYER_AGENT` (or `--agent`) to identify which agent this is — it's what humans see as the comment author and the "assigned to" badge, so a non-Claude client should not leave it at the default.
+The agent is named from the client's own MCP handshake (Claude, Cursor, Codex, Gemini…), which is what humans see as the comment author and the "assigned to" badge. Set `MARKLAYER_AGENT` (or `--agent`) only to override it, for example when a client we don't recognise would otherwise show as "agent".
 
 ## Usage
 
@@ -75,7 +75,7 @@ The agent will call `marklayer_watch_annotations` in a loop and process incoming
 ```
 --room <url-or-id>   Connect at startup; otherwise call marklayer_connect_room.
 --api-base <url>     Override worker URL (default https://marklayer.app).
---agent <name>       Identifier shown to humans (default "claude-code").
+--agent <name>       Identifier shown to humans (default: the client's name from the MCP handshake, else "agent").
 --readonly           Refuse every tool that changes the room.
 --channel            Push annotations into a Claude Code session (see below).
 ```

@@ -18,6 +18,7 @@ import {
   toolsFor,
   type WatchEvent,
 } from '@marklayer/agent-tools';
+import { agentFromClientName } from '@marklayer/types/agents';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -28,7 +29,8 @@ import { type ConnectedRoom, connectRoom } from './room.js';
 interface ServerOptions {
   apiBase: string;
   initialRoom: string | null;
-  agentId: string;
+  /** Null: taken from the client's `initialize` handshake. */
+  agentId: string | null;
   /** For a password-protected room. */
   password: string | null;
   /** Refuse every write tool, whatever the room allows. */
@@ -59,10 +61,22 @@ export async function startServer(opts: ServerOptions): Promise<void> {
 
   // Held until the client has initialized: a notification sent before that is lost, not queued.
   let queue: ChannelParams[] | null = [];
+  // The startup room waits for the handshake too: it names the agent in that room.
+  let initialRoom: Promise<void> | null = null;
   server.oninitialized = () => {
     const held = queue ?? [];
     queue = null;
     for (const params of held) push(params);
+    startInitial();
+  };
+  // Also from the first tool call, for a client that never sends `initialized`; once either way.
+  const startInitial = () => {
+    if (opts.initialRoom) initialRoom ??= connectInitial(opts.initialRoom);
+  };
+
+  const agentId = () => {
+    const name = server.getClientVersion()?.name;
+    return opts.agentId ?? (name ? agentFromClientName(name) : null) ?? 'agent';
   };
 
   // Claude Code never acknowledges these: a write that fails is the only failure there is to see.
@@ -89,7 +103,7 @@ export async function startServer(opts: ServerOptions): Promise<void> {
     connectRoom({
       apiBase: opts.apiBase,
       roomId,
-      agentId: opts.agentId,
+      agentId: agentId(),
       password: roomPassword,
       readOnly: opts.readOnly,
       ...channelHooks(roomId),
@@ -106,7 +120,7 @@ export async function startServer(opts: ServerOptions): Promise<void> {
     const created = await postPreview({
       apiBase: opts.apiBase,
       request: { ...request, previous },
-      agentId: opts.agentId,
+      agentId: agentId(),
       password: roomPassword,
     });
     if ('error' in created) return created;
@@ -116,9 +130,9 @@ export async function startServer(opts: ServerOptions): Promise<void> {
     return created;
   };
 
-  if (opts.initialRoom) {
+  async function connectInitial(ref: string): Promise<void> {
     try {
-      connected = await open(parseRoomRef(opts.initialRoom));
+      connected = await open(parseRoomRef(ref));
     } catch (e) {
       console.error(`marklayer-mcp: failed to connect to initial room: ${messageOf(e)}`);
     }
@@ -129,6 +143,8 @@ export async function startServer(opts: ServerOptions): Promise<void> {
   server.setRequestHandler(CallToolRequestSchema, async (req): Promise<ToolContent> => {
     const name = req.params.name;
     const rawArgs = req.params.arguments ?? {};
+    startInitial();
+    await initialRoom;
     try {
       // The one tool that exists only here: over HTTP the URL names the room.
       if (name === 'marklayer_connect_room') {

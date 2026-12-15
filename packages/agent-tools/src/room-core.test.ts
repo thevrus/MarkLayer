@@ -27,7 +27,9 @@ function room({
   arrivals = [],
   readOnlyByChoice = false,
   onEvent,
+  agentId = AGENT,
 }: {
+  agentId?: string;
   canSend?: boolean;
   arrivals?: ServerMsg[][];
   readOnlyByChoice?: boolean;
@@ -50,7 +52,7 @@ function room({
   };
   const core = new RoomCore({
     roomId: 'r1',
-    agentId: AGENT,
+    agentId,
     session: 's1',
     transport,
     newId: () => `id-${++id}`,
@@ -62,7 +64,13 @@ function room({
 
 const loaded = (
   ops: DrawOp[],
-  over: { canEdit?: boolean; arrivals?: ServerMsg[][]; canSend?: boolean; readOnlyByChoice?: boolean } = {},
+  over: {
+    canEdit?: boolean;
+    arrivals?: ServerMsg[][];
+    canSend?: boolean;
+    readOnlyByChoice?: boolean;
+    agentId?: string;
+  } = {},
 ) => {
   const made = room(over);
   made.core.apply({ type: 'init', ops, url: 'https://example.com', canEdit: over.canEdit });
@@ -79,6 +87,16 @@ describe('RoomCore.watch', () => {
     expect(events.map((e) => `${e.kind}:${e.op.id}`)).toEqual(['handoff:c1']);
     core.apply({ type: 'update_op', opId: 'c1', patch: { status: 'in_progress' } });
     expect(await core.watch(quickly)).toEqual([]);
+  });
+
+  // 0.8 names the agent `claude` from its handshake; threads from 0.7 still say `claude-code`.
+  test('a reply on a thread its old alias holds still hands off', async () => {
+    const reply = comment({ id: 'r1', parentId: 'c1', author: 'Ada' });
+    const { core } = loaded([comment({ assignee: 'claude-code' })], {
+      agentId: 'claude',
+      arrivals: [[{ type: 'op', op: reply }]],
+    });
+    expect((await core.watch(quickly)).map((e) => `${e.kind}:${e.op.id}`)).toEqual(['handoff:c1']);
   });
 
   test('assigning someone else wakes nobody', async () => {

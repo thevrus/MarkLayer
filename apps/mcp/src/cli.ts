@@ -6,7 +6,8 @@ import { startServer } from './server.js';
 interface Args {
   apiBase: string;
   room: string | null;
-  agentId: string;
+  /** Null: named from the client's MCP handshake. */
+  agentId: string | null;
   readOnly: boolean;
   channel: boolean;
   help: boolean;
@@ -23,7 +24,9 @@ Options:
                        bare id. Otherwise the agent must call marklayer_connect_room.
   --api-base <url>     Override the MarkLayer worker base URL (default https://marklayer.app).
                        Useful when running against a local dev worker.
-  --agent <name>       Identifier shown to humans for this agent. Default: "claude-code".
+  --agent <name>       Identifier shown to humans for this agent. Default: the
+                       client's own name from the MCP handshake (Claude, Cursor,
+                       Codex…), or "agent" for a client we don't recognise.
   --readonly           Read and watch only: every tool that changes the room is refused,
                        even on a link that allows edits.
   --channel            Run as a Claude Code channel: new annotations and replies
@@ -51,7 +54,7 @@ function parseArgs(argv: string[]): Args {
   const out: Args = {
     apiBase: process.env.MARKLAYER_API_BASE ?? ORIGIN,
     room: process.env.MARKLAYER_ROOM ?? null,
-    agentId: process.env.MARKLAYER_AGENT ?? 'claude-code',
+    agentId: process.env.MARKLAYER_AGENT || null,
     readOnly: flagOn(process.env.MARKLAYER_READONLY),
     channel: flagOn(process.env.MARKLAYER_CHANNEL),
     help: false,
