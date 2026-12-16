@@ -10,6 +10,7 @@ import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
 import { CURSOR_COLORS, cursorColorName, localUser, randomUserName, setUserColor } from '../lib/identity';
 import { portalContainer } from '../lib/portal';
+import { color as activeColor } from '../lib/prefs';
 import { peers } from '../lib/presence';
 import { relabelOwnWork, setUserName } from '../lib/rename';
 import { Avatar } from './Avatar';
@@ -70,7 +71,7 @@ export function IdentityCard() {
         )}
         aria-label={`You, ${localUser.name}. Edit your name and color`}
       >
-        <Avatar name={localUser.name} uid={localUser.id} color={localUser.color} />
+        <Avatar name={localUser.name} uid={localUser.id} color={localUser.color} drawingColor={activeColor.value} />
         <span class="max-w-24 truncate text-ui font-medium text-(--ds-gray-1000)">{localUser.name}</span>
       </Popover.Trigger>
       <Popover.Portal container={portalContainer.value ?? undefined}>
@@ -132,7 +133,7 @@ function NameRow({
 }) {
   return (
     <div class="flex items-center gap-2">
-      <Avatar name={shown} uid={localUser.id} color={localUser.color} />
+      <Avatar name={shown} uid={localUser.id} color={localUser.color} drawingColor={activeColor.value} />
       <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-1 pl-2.5 pr-1')}>
         <input
           ref={inputRef}

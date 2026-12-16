@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { isAgentPeer } from '@marklayer/types/agents';
-import { readPeerInfo, sanitizeColor, sanitizeName, sanitizeUid } from './peers';
+import { readPeerInfo, sanitizeColor, sanitizeDrawingColor, sanitizeName, sanitizeUid } from './peers';
 
 describe('sanitizeName', () => {
   test('falls back for a non-string value', () => {
@@ -69,6 +69,20 @@ describe('sanitizeColor', () => {
   test('honors an explicit fallback argument', () => {
     expect(sanitizeColor('not-a-color', '#000000')).toBe('#000000');
     expect(sanitizeColor('#123abc', '#000000')).toBe('#123abc');
+  });
+});
+
+describe('sanitizeDrawingColor', () => {
+  test('keeps a valid colour and holds the previous one for anything else', () => {
+    expect(sanitizeDrawingColor({ value: '#22c55e' })).toBe('#22c55e');
+    expect(sanitizeDrawingColor({ value: 'red', fallback: '#22c55e' })).toBe('#22c55e');
+    expect(sanitizeDrawingColor({ value: undefined, fallback: '#22c55e' })).toBe('#22c55e');
+  });
+
+  test('is absent rather than a default when nobody has picked yet', () => {
+    expect(sanitizeDrawingColor({ value: undefined })).toBeUndefined();
+    expect(sanitizeDrawingColor({ value: '' })).toBeUndefined();
+    expect(sanitizeDrawingColor({ value: 42 })).toBeUndefined();
   });
 });
 

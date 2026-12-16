@@ -47,6 +47,20 @@ test('an idle person holds still', () => {
   expect(stamp()?.getAttribute('data-wf-motion')).toBe('off');
 });
 
+test('the drawing colour rides as a dot, not the fill', () => {
+  act(() => render(<Avatar name="Ada Lovelace" color="#f43f5e" drawingColor="#22c55e" />, host));
+  const dot = host.querySelector('[data-drawing-color]');
+  expect(dot?.getAttribute('data-drawing-color')).toBe('#22c55e');
+  expect(host.querySelector('.ml-avatar')?.getAttribute('title')).toContain('drawing in Green');
+});
+
+test('no dot when the drawing colour is the identity colour, or absent', () => {
+  act(() => render(<Avatar name="Ada Lovelace" color="#f43f5e" drawingColor="#F43F5E" />, host));
+  expect(host.querySelector('[data-drawing-color]')).toBeNull();
+  act(() => render(<Avatar name="Ada Lovelace" color="#f43f5e" />, host));
+  expect(host.querySelector('[data-drawing-color]')).toBeNull();
+});
+
 test('an agent keeps its mark', () => {
   act(() => render(<Avatar name="Claude" color="#D97757" agent="claude" />, host));
   expect(stamp()).toBeNull();

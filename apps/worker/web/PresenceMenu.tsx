@@ -4,6 +4,7 @@ import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
 import { localUser } from '@ext/lib/identity';
 import { portalContainer } from '@ext/lib/portal';
+import { color as activeColor } from '@ext/lib/prefs';
 import { type DepartedPeer, departedPeers, peers } from '@ext/lib/presence';
 import type { Peer } from '@ext/lib/types';
 import { agentLabel, isAgentPeer } from '@marklayer/types/agents';
@@ -31,6 +32,7 @@ function Row({
   name,
   label,
   color,
+  drawingColor,
   agent,
   detail,
   dim,
@@ -40,6 +42,7 @@ function Row({
   /** What the row displays, if it differs from `name` (e.g. "Vadym (you)"). */
   label?: ComponentChildren;
   color: string;
+  drawingColor?: string;
   agent?: boolean;
   detail: string;
   dim?: boolean;
@@ -47,7 +50,14 @@ function Row({
   const shown = label ?? (agent ? agentLabel(name) : name);
   return (
     <div class="flex items-center gap-2.5 px-3.5 py-1.5">
-      <Avatar name={name} color={color} size="md" dim={dim} agent={agent ? name : undefined} />
+      <Avatar
+        name={name}
+        color={color}
+        drawingColor={drawingColor}
+        size="md"
+        dim={dim}
+        agent={agent ? name : undefined}
+      />
       <span
         class={cn(
           'text-ui tracking-ui min-w-0 flex-1 truncate font-medium',
@@ -118,6 +128,7 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
             <Row
               name={localUser.name}
               color={localUser.color}
+              drawingColor={activeColor.value}
               detail="active now"
               label={
                 <>
@@ -130,6 +141,7 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
                 key={peer.id}
                 name={peer.name}
                 color={peer.color}
+                drawingColor={isAgentPeer(peer.id) ? undefined : peer.drawingColor}
                 agent={isAgentPeer(peer.id)}
                 detail={status(peer)}
               />

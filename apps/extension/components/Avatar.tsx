@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import { useId, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { AgentMark } from '../lib/agents';
 import { faceOf } from '../lib/faces';
+import { colorName } from '../lib/prefs';
 
 // Its own chunk (~10 KB gz), fetched by the first avatar drawn, so nothing waits on it.
 // Avatars are plain discs until it lands; a failed fetch may retry after a pause.
@@ -53,6 +54,7 @@ export function Avatar({
   name,
   uid,
   color,
+  drawingColor,
   agent,
   size = 'lg',
   stacked,
@@ -67,6 +69,8 @@ export function Avatar({
   uid?: string;
   /** The person's assigned colour — the stamp fill and the ring. */
   color: string;
+  /** What this person is drawing with right now, as a dot in the corner. Omitted, or equal to `color`, no dot: identity never restates itself. */
+  drawingColor?: string;
   /** An agent's id: drawn as its app icon — a disc in `color` with the white mark — instead of a stamp. */
   agent?: string;
   size?: keyof typeof SIZES;
@@ -107,10 +111,17 @@ export function Avatar({
           }),
     [render, name, face, box, color, dim, faceId],
   );
+  // The drawing colour rides as a dot, never the fill: two people drawing in
+  // step still read as themselves, and the stamp stays the person's own.
+  const dot = drawingColor && drawingColor.toLowerCase() !== color.toLowerCase() ? drawingColor : null;
+  const dotSize = Math.round(box * 0.36);
+  // Inset far enough that the dot sits whole inside the disc the overflow clips.
+  const dotInset = box * 0.11;
+  const label = title ?? (agent ? agentLabel(agent) : dot ? `${name}, drawing in ${colorName(dot)}` : name);
   return (
     <div
       class={cn(
-        'ml-avatar rounded-full grid place-items-center shrink-0 select-none overflow-hidden',
+        'ml-avatar relative rounded-full grid place-items-center shrink-0 select-none overflow-hidden',
         filled ? 'text-white' : ['bg-(--ds-gray-100)', dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)'],
         onClick && !dim ? 'cursor-pointer' : 'cursor-default',
         'transition-[color,box-shadow] duration-ml-base',
@@ -122,11 +133,26 @@ export function Avatar({
         background: filled ? color : undefined,
         ...style,
       }}
-      title={title ?? (agent ? agentLabel(agent) : name)}
+      title={label}
       onMouseEnter={onMouseEnter}
       onClick={onClick}
     >
       {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : markup && <Stamp markup={markup} />}
+      {dot && (
+        <span
+          aria-hidden="true"
+          data-drawing-color={dot}
+          class="absolute rounded-full transition-[background-color] duration-ml-base"
+          style={{
+            width: dotSize,
+            height: dotSize,
+            right: dotInset,
+            bottom: dotInset,
+            backgroundColor: dot,
+            boxShadow: '0 0 0 1.5px var(--ds-background-100)',
+          }}
+        />
+      )}
     </div>
   );
 }

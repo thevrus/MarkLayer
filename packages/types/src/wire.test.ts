@@ -11,6 +11,15 @@ describe('clientMsgSchema', () => {
     expect(clientMsgSchema.safeParse({ type: 'flock' }).success).toBe(false);
     expect(clientMsgSchema.safeParse({ type: 'flock', on: 'yes' }).success).toBe(false);
   });
+
+  test('carries the drawing colour on profile and cursor, and takes either without it', () => {
+    const profile = clientMsgSchema.safeParse({ type: 'profile', drawingColor: '#22c55e' });
+    expect(profile.success && profile.data.type === 'profile' && profile.data.drawingColor).toBe('#22c55e');
+    const cursor = clientMsgSchema.safeParse({ type: 'cursor', x: 1, y: 2, drawingColor: '#22c55e' });
+    expect(cursor.success && cursor.data.type === 'cursor' && cursor.data.drawingColor).toBe('#22c55e');
+    expect(clientMsgSchema.safeParse({ type: 'profile', name: 'Ada' }).success).toBe(true);
+    expect(clientMsgSchema.safeParse({ type: 'cursor', x: 1, y: 2 }).success).toBe(true);
+  });
 });
 
 // A socket message that fails to parse is dropped, so each of these is a silent failure if it regresses.
@@ -52,6 +61,18 @@ describe('serverMsgSchema', () => {
 
   test('takes a peer_join from a worker that does not send uid', () => {
     expect(parse({ type: 'peer_join', peer: { id: 'mcp-a', name: 'a', color: '#000' } }).success).toBe(true);
+  });
+
+  test('carries a peer drawing colour through join, profile and cursor', () => {
+    const joined = parse({
+      type: 'peer_join',
+      peer: { id: 'p1', name: 'Ada', color: '#f43f5e', drawingColor: '#22c55e' },
+    });
+    expect(joined.success && joined.data.type === 'peer_join' && joined.data.peer.drawingColor).toBe('#22c55e');
+    const profiled = parse({ type: 'profile', peerId: 'p1', drawingColor: '#3b82f6' });
+    expect(profiled.success && profiled.data.type === 'profile' && profiled.data.drawingColor).toBe('#3b82f6');
+    const moved = parse({ type: 'cursor', peerId: 'p1', x: 1, y: 2, drawingColor: '#3b82f6' });
+    expect(moved.success && moved.data.type === 'cursor' && moved.data.drawingColor).toBe('#3b82f6');
   });
 
   test('keeps the SDP and ICE fields the room forwards unread', () => {
