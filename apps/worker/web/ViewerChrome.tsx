@@ -35,7 +35,7 @@ import { lazy, Suspense } from 'preact/compat';
 import { capture } from './analytics';
 import { canvasFitted, canvasZoom, toggleCanvasFit } from './deviceCamera';
 import { PresenceMenu } from './PresenceMenu';
-import { navigateTo, pageUrl, withScheme } from './projects';
+import { navigateTo, pageUrl, submittedPageUrl } from './projects';
 import { type PreviewInfo, previewInfo } from './review';
 import { SharePopover } from './SharePopover';
 import { DEVICE_ICONS, HOME_LINK_PROPS, Logo } from './shared';
@@ -141,9 +141,8 @@ function UrlField() {
         title="Edit URL and press Enter to navigate"
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;
-          const url = e.currentTarget.value.trim();
-          if (!url) return;
-          navigateTo({ url: withScheme(url), source: 'url_bar' });
+          const url = submittedPageUrl(e.currentTarget.value);
+          if (url) navigateTo({ url, source: 'url_bar' });
         }}
         onFocus={(e) => e.currentTarget.select()}
       />
@@ -345,6 +344,7 @@ function PresenceGroup() {
       name: p.name,
       uid: p.uid,
       color: p.color,
+      drawingColor: agent ? undefined : p.drawingColor,
       agent: agent ? p.name : undefined,
       dim: !agent && p.cursor == null,
       title: agent

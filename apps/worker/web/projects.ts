@@ -5,8 +5,10 @@ import { wsSend } from '@ext/lib/realtime';
 import { uploadFile } from '@ext/lib/share';
 import { toast as showToast } from '@ext/lib/toasts';
 import type { DrawOp } from '@ext/lib/types';
+import { MAX_PAGES_PER_PROJECT } from '@marklayer/brand';
 import { DEFAULT_WIDTH, uploadPath } from '@marklayer/brand/links';
 import { postBody, postJson } from '@marklayer/types/http';
+import { parseFetchableUrl } from '@marklayer/types/net';
 import { transcribeResponseSchema } from '@marklayer/types/uploads';
 import { batch, computed, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
@@ -116,6 +118,37 @@ async function createAnnotationFor(url: string): Promise<string | null> {
 
 /** A typed address as a fetchable URL: `example.com` means https, and an Outlook Safe Link means its target. */
 export const withScheme = (url: string): string => unwrapSafeLink(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+
+/** One hostname label: letters, digits and hyphens, never leading or trailing a hyphen. */
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+
+/**
+ * A typed address worth opening, or null. The shared gate alone passes junk the URL
+ * parser accepts as an opaque host (`https://......` parses), so the hostname also
+ * has to look like one: dotted labels, or an address literal the gate already cleared.
+ */
+export function inputPageUrl(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  const candidate = withScheme(text);
+  const parsed = parseFetchableUrl(candidate);
+  if (!parsed.ok) return null;
+  const { hostname } = parsed.url;
+  // A bracketed IPv6 literal the shared gate already cleared (private ranges refused there).
+  if (hostname.startsWith('[')) return candidate;
+  // One trailing dot is the same host (`example.com.`), not an empty label.
+  const labels = (hostname.endsWith('.') ? hostname.slice(0, -1) : hostname).split('.');
+  const isAddress = labels.length === 4 && labels.every((label) => /^\d+$/.test(label));
+  if (!isAddress && (labels.length < 2 || !labels.every((label) => HOST_LABEL.test(label)))) return null;
+  return candidate;
+}
+
+/** `inputPageUrl` for a submit: junk says so in a toast, an empty field stays quiet. */
+export function submittedPageUrl(raw: string): string | null {
+  const url = inputPageUrl(raw);
+  if (!url && raw.trim()) showToast('That does not look like a website address', { type: 'error' });
+  return url;
+}
 
 /** The page list with the open page's cached ops brought up to date, before leaving it or rewriting the list. */
 const pagesWithLiveOps = () =>
@@ -234,6 +267,13 @@ export async function addProjectPage(url: string): Promise<'added' | 'existing' 
   if (existing !== -1) {
     switchPage(existing);
     return 'existing';
+  }
+  // The server refuses a 51st page with a 400; refusing here keeps the room that
+  // would be created for it from being orphaned by the refused save.
+  if (projectPages.value.length >= MAX_PAGES_PER_PROJECT) {
+    capture('page_open_failed', { mode: 'project_page', step: 'project_full' });
+    showToast(`A project can hold ${MAX_PAGES_PER_PROJECT} pages`, { type: 'error' });
+    return null;
   }
   projectLoading.value = true;
   const newPageId = await createAnnotationFor(url);

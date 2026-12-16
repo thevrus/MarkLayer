@@ -14,9 +14,9 @@ import { ArrowRight, FileCode, FileText, Globe, Image, type LucideIcon } from 'l
 import { useRef } from 'preact/hooks';
 import { capture } from '../analytics';
 import type { UploadKind } from '../projects';
-import { navigateTo, withScheme } from '../projects';
+import { inputPageUrl, navigateTo, submittedPageUrl } from '../projects';
 import { useHeroPin } from './useHeroPin';
-import { ADDRESS_START, useLandingUpload } from './useLandingUpload';
+import { useLandingUpload } from './useLandingUpload';
 import { useTypedPlaceholder } from './useTypedPlaceholder';
 
 type Source = 'website' | UploadKind;
@@ -126,8 +126,8 @@ export function HeroSource() {
               e.preventDefault();
               const el = e.currentTarget.elements.namedItem('url');
               if (!(el instanceof HTMLInputElement)) return;
-              const input = el.value.trim();
-              if (input) navigateTo({ url: withScheme(input), source: 'hero_form' });
+              const url = submittedPageUrl(el.value);
+              if (url) navigateTo({ url, source: 'hero_form' });
             }}
           >
             <div class={FIELD_CLS} data-dropping={dragging.value ? 'true' : undefined}>
@@ -145,8 +145,7 @@ export function HeroSource() {
                 onFocus={placeholder.stop}
                 class="h-11 flex-1 bg-transparent border-none text-ml-fg text-base sm:text-body placeholder:text-ml-fg/60 outline-none"
                 onInput={(e) => {
-                  const v = e.currentTarget.value.trim();
-                  urlReady.value = v.length > 0 && ADDRESS_START.test(v);
+                  urlReady.value = inputPageUrl(e.currentTarget.value) !== null;
                 }}
               />
               <button

@@ -13,7 +13,7 @@ import { type Signal, useSignal } from '@preact/signals';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import { capture } from '../analytics';
 import type { OpenedKind, UploadKind } from '../projects';
-import { navigateTo, withScheme } from '../projects';
+import { inputPageUrl, navigateTo } from '../projects';
 
 /** What a drag in flight will become on release: a stored file, or a page to open. */
 export type DragKind = UploadKind | 'link';
@@ -48,10 +48,6 @@ const REFUSALS: Record<OpenedKind, Record<number, string>> = {
 
 /** dragover repeats every ~350ms in Firefox, the slowest; a longer silence means the drag went elsewhere. */
 const DRAG_IDLE_MS = 800;
-/** What an address starts with: an optional scheme, then a dotted host. */
-export const ADDRESS_START = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i;
-/** One token, so prose that merely contains a domain is not taken for an address. */
-const ADDRESS = new RegExp(`${ADDRESS_START.source}\\S*$`, 'i');
 
 /** A file with no type (some drags report none) is judged by its name; the server sniffs either way. */
 function kindOf(file: File): OpenedKind {
@@ -80,7 +76,7 @@ function droppedLink(dt: DataTransfer): string | null {
     .split(/\r?\n/)
     .find((line) => line && !line.startsWith('#'));
   const text = listed?.trim() ?? '';
-  return ADDRESS.test(text) ? withScheme(text) : null;
+  return inputPageUrl(text);
 }
 
 /**

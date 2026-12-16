@@ -15,8 +15,8 @@ import {
   projectLoading,
   projectPages,
   removeProjectPage,
+  submittedPageUrl,
   switchPage,
-  withScheme,
 } from './projects';
 import { isReadonly } from './viewer-state';
 
@@ -70,9 +70,9 @@ export function ProjectTabs() {
 
   const submitAdd = async (e: Event) => {
     e.preventDefault();
-    const typed = newUrl.trim();
-    if (!typed) return;
-    const added = await addProjectPage(withScheme(typed));
+    const url = submittedPageUrl(newUrl);
+    if (!url) return;
+    const added = await addProjectPage(url);
     if (!added) return;
     if (added === 'added') capture('project_page_added', { pages: projectPages.value.length });
     setNewUrl('');
