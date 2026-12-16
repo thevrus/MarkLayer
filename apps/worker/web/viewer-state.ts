@@ -70,7 +70,7 @@ export function pushDeviceOp(op: DrawOp) {
   // Gates session replay, which needs a stable event name of its own — the first
   // `annotation_created` of a session would do as a number, but not as a trigger.
   captureOnce('annotation_started', { tool: op.tool });
-  pushOp({ ...op, device: deviceMode.value });
+  return pushOp({ ...op, device: deviceMode.value });
 }
 
 /** Same device tagging, for ops the app places itself — never counts as the visitor annotating. */

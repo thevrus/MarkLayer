@@ -175,6 +175,8 @@ export function MentionTextarea({ taRef, onMentionsChange, onKeyDown, onInput, o
     node.setSelectionRange(pos, pos);
     setQuery(null);
     node.focus();
+    // A programmatic write fires no `input`: notify mirroring composers or their Post state lags the text.
+    node.dispatchEvent(new Event('input', { bubbles: true }));
     report(node.value);
   }
 

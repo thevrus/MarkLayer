@@ -14,6 +14,7 @@ import { commentCounter, patchOp } from '../lib/ops';
 import { useEdgeClamp } from '../lib/popover';
 import { color, lineWidth } from '../lib/prefs';
 import type { RecorderKind } from '../lib/recorder';
+import { toast } from '../lib/toasts';
 import type { CommentOp } from '../lib/types';
 import { AttachButton, AttachmentThumbs, useAttachments } from './AttachmentPicker';
 import { BatchSwitch } from './BatchSwitch';
@@ -33,7 +34,8 @@ interface DraftProps {
   capture: () =>
     | { target?: TargetElement; captureViewport: CaptureViewport }
     | Promise<{ target?: TargetElement; captureViewport: CaptureViewport }>;
-  push: (op: CommentOp) => void;
+  /** `refused` when the session may not write: the draft stays open rather than vanishing. */
+  push: (op: CommentOp) => 'held' | 'sent' | 'refused';
   onClose: () => void;
   /** Omitted where uploads shouldn't be offered — the marketing page's live demo, which
    *  stays text-only rather than opening an anonymous upload endpoint to public traffic. */
@@ -100,52 +102,73 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
   /** Post was pressed while an upload was still landing; the comment goes up the moment it does. */
   const posting = useSignal(false);
 
+  /** How long Post waits for a still-uploading attachment before posting without it. */
+  const ATTACHMENT_WAIT_MS = 15_000;
+
   const commit = async (save: boolean) => {
     // Once Post is pressed the comment is on its way; a stray Escape must not drop it.
     if (posting.value) return;
     const txt = taRef.current?.value.trim();
-    if (save && (txt || picker.picked || voice.id.value || video.id.value)) {
+    if (save && (txt || picker.picked || picker.uploading || voice.id.value || video.id.value)) {
       if (recording) return;
-      posting.value = picker.uploading;
-      const attachments = await picker.settled();
-      const id = nanoid();
-      const mentioned = mentions();
-      const anchors = await capture();
-      const scope = scopeFor({ siteWide: siteWide.value, anchored: Boolean(anchors.target) });
-      track('comment_submitted', {
-        chars: txt?.length ?? 0,
-        has_attachment: attachments.length > 0,
-        has_voice: voice.id.value !== null,
-        has_video: video.id.value !== null,
-        has_priority: priority.value !== undefined,
-        site_wide: scope === 'site',
-        mentions: mentioned?.length ?? 0,
-      });
-      // The screenshot uploads after the comment lands: a Post held for it felt broken.
-      picker.late().then((shot) => {
-        if (shot) patchOp({ opId: id, patch: { attachments: [...attachments, shot] } });
-      });
-      push({
-        id,
-        tool: 'comment' as const,
-        num,
-        text: txt ?? '',
-        x: at.x,
-        y: at.y,
-        color: color.value,
-        lineWidth: lineWidth.value,
-        ts: Date.now(),
-        ...signedBy(),
-        status: 'open',
-        priority: priority.value,
-        mentions: mentioned,
-        attachments: attachments.length ? attachments : undefined,
-        voice: voice.id.value ?? undefined,
-        video: video.id.value ?? undefined,
-        meta: getCommentMeta(),
-        scope,
-        ...anchors,
-      });
+      // Posting from the first await, not only while an upload drains: the anchor
+      // capture is a round trip too, and a second press inside it posted twice.
+      posting.value = true;
+      try {
+        const attachments = await picker.settled(ATTACHMENT_WAIT_MS);
+        const id = nanoid();
+        const mentioned = mentions();
+        const anchors = await capture();
+        const scope = scopeFor({ siteWide: siteWide.value, anchored: Boolean(anchors.target) });
+        track('comment_submitted', {
+          chars: txt?.length ?? 0,
+          has_attachment: attachments.length > 0,
+          has_voice: voice.id.value !== null,
+          has_video: video.id.value !== null,
+          has_priority: priority.value !== undefined,
+          site_wide: scope === 'site',
+          mentions: mentioned?.length ?? 0,
+        });
+        // The screenshot uploads after the comment lands: a Post held for it felt broken.
+        picker.late().then((shot) => {
+          if (shot) patchOp({ opId: id, patch: { attachments: [...attachments, shot] } });
+        });
+        const outcome = push({
+          id,
+          tool: 'comment' as const,
+          num,
+          text: txt ?? '',
+          x: at.x,
+          y: at.y,
+          color: color.value,
+          lineWidth: lineWidth.value,
+          ts: Date.now(),
+          ...signedBy(),
+          status: 'open',
+          priority: priority.value,
+          mentions: mentioned,
+          attachments: attachments.length ? attachments : undefined,
+          voice: voice.id.value ?? undefined,
+          video: video.id.value ?? undefined,
+          meta: getCommentMeta(),
+          scope,
+          ...anchors,
+        });
+        // Refused (the room turned view-only under this draft): `admitWrite` already
+        // said why in a toast. Keep the words where they are rather than closing on
+        // nothing — a lost draft reads exactly like a Post that did nothing.
+        if (outcome === 'refused') {
+          posting.value = false;
+          return;
+        }
+      } catch (err) {
+        // Stay open on failure: closing (or leaving "Posting…" spinning) strands or discards the draft.
+        posting.value = false;
+        console.error('Error posting comment:', err);
+        track('comment_post_failed', {});
+        toast('Could not post your comment. Try again.', { type: 'error' });
+        return;
+      }
     }
     onClose();
   };
