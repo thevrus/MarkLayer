@@ -19,6 +19,7 @@ import { capturePointer, pointerSampler } from '../lib/pointer';
 import { portalContainer } from '../lib/portal';
 import { color, colorName, toggleToolbarMinimized, toolbarMinimized } from '../lib/prefs';
 import { connectionStatus } from '../lib/presence';
+import { retryConnection } from '../lib/realtime';
 import {
   activeTool,
   groupFaces,
@@ -433,24 +434,43 @@ function ConnectionDot() {
     disconnected: 'Disconnected',
   } as const;
   const c = colors[status];
-  return (
+  const retry = retryConnection.value;
+  const dot = (
     <span
-      role="status"
-      // A full-height slot so the dot sits on the same axis as the controls.
-      class="inline-flex items-center justify-center h-8 w-4 shrink-0"
-      title={labels[status]}
+      class="w-1.5 h-1.5 rounded-full"
+      style={{
+        backgroundColor: c,
+        boxShadow: `0 0 0 3px color-mix(in oklab, ${c} 20%, transparent)`,
+        animation:
+          status === 'disconnected' || prefersReducedMotion() ? undefined : 'mlStatusPulse 2.4s ease-in-out infinite',
+      }}
+    />
+  );
+  const label = <span class="sr-only">{labels[status]}</span>;
+  // A full-height slot so the dot sits on the same axis as the controls.
+  const slot = 'inline-flex items-center justify-center h-8 w-4 shrink-0';
+  // The dot is the retry the outage toast promises: pressing it forces the next
+  // attempt now rather than at the backoff's pace.
+  if (!retry)
+    return (
+      <span role="status" class={slot} title={labels[status]}>
+        {dot}
+        {label}
+      </span>
+    );
+  const retryLabel =
+    status === 'disconnected' ? 'Disconnected. Click to retry now.' : 'Reconnecting… Click to retry now.';
+  return (
+    <button
+      type="button"
+      onClick={() => retry()}
+      class={`${slot} bg-transparent border-none p-0 cursor-pointer`}
+      title={retryLabel}
+      aria-label={retryLabel}
     >
-      <span
-        class="w-1.5 h-1.5 rounded-full"
-        style={{
-          backgroundColor: c,
-          boxShadow: `0 0 0 3px color-mix(in oklab, ${c} 20%, transparent)`,
-          animation:
-            status === 'disconnected' || prefersReducedMotion() ? undefined : 'mlStatusPulse 2.4s ease-in-out infinite',
-        }}
-      />
-      <span class="sr-only">{labels[status]}</span>
-    </span>
+      {dot}
+      {label}
+    </button>
   );
 }
 

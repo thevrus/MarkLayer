@@ -119,6 +119,23 @@ describe('createDraftStore', () => {
     expect(db.get('ml-draft-test')).toEqual(ops);
   });
 
+  test('flush writes a pending save now, and writes nothing when none is pending', async () => {
+    const store = createDraftStore({
+      key: 'ml-draft-test',
+      getOps: () => [op('a')],
+      setOps: () => {},
+      debounceMs: 5000,
+    });
+    store.flush();
+    await tick(0);
+    expect(db.get('ml-draft-test')).toBeUndefined();
+
+    store.scheduleSave();
+    store.flush();
+    await tick(0);
+    expect(db.get('ml-draft-test')).toEqual([op('a')]);
+  });
+
   test('clears the saved draft', async () => {
     db.set('ml-draft-test', [op('a')]);
     harness().store.clear();

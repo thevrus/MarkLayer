@@ -4,6 +4,8 @@ import type { DrawOp } from './types';
 export interface DraftStore {
   restore: () => Promise<void>;
   scheduleSave: () => void;
+  /** Write the pending save now, instead of when its debounce fires — for a page going away. */
+  flush: () => void;
   /** Fire-and-forget. */
   clear: () => void;
 }
@@ -38,8 +40,15 @@ export function createDraftStore(opts: DraftStoreOptions): DraftStore {
     scheduleSave: () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
+        timer = null;
         set(keyNow(), getOps(), store).catch(() => {});
       }, debounceMs);
+    },
+    flush: () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      set(keyNow(), getOps(), store).catch(() => {});
     },
     clear: () => {
       del(keyNow(), store).catch(() => {});

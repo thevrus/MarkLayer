@@ -1,5 +1,6 @@
 import { parseOps } from '@marklayer/types/ops';
 import {
+  clientMsgSchema,
   ROOM_ERROR_READ_ONLY,
   ROOM_LOCKED_CLOSE_CODE,
   type ServerMsg,
@@ -7,7 +8,7 @@ import {
   SOCKET_REFILL_PER_S,
   serverMsgSchema,
 } from '@marklayer/types/wire';
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
 import { track } from './analytics';
 import { announceAgentFix, syncAgentFixes } from './checkFix';
@@ -15,6 +16,7 @@ import { host } from './host-config';
 import { FALLBACK_PEER_COLOR, localUser, onProfileChange } from './identity';
 import { mergeOps } from './mergeOps';
 import { applyChange, onChange, operations } from './ops';
+import { color } from './prefs';
 import { clearDeparture, connectionStatus, noteDeparture, onCursorMove, peers } from './presence';
 import { isJoinedRoom } from './room-id';
 import { canEditFromRoom, forcedReadonly } from './session-rights';
@@ -36,11 +38,19 @@ export const serverWidth = signal<number | null>(null);
 /** Offline-queue flush pacing, derived from the room's per-socket budget with a margin for live traffic. */
 const DRAIN_BURST = SOCKET_BURST * 0.8;
 const DRAIN_SLICE = SOCKET_REFILL_PER_S * 0.75;
+/** How long a socket may sit in CONNECTING before it counts as failed. */
+const CONNECT_TIMEOUT_MS = 10_000;
+/** Failed attempts before an outage is called disconnected (and said out loud) instead of connecting. */
+const OUTAGE_ATTEMPTS = 3;
+/** How long a socket must live to count as recovered; resetting on `open` alone cycled accept-then-drop at the 1s floor. */
+const STABLE_SOCKET_MS = 30_000;
 
 /** Exposed so voice room can send signaling messages through the same WS */
 export const wsSend = signal<((msg: unknown) => void) | null>(null);
 /** Callback for incoming WebRTC signaling messages */
 export const onRtcMessage = signal<((msg: { type: string; from: string; [k: string]: unknown }) => void) | null>(null);
+/** Forces the next connection attempt now, instead of at the backoff's pace. Set while a room is joined. */
+export const retryConnection = signal<(() => void) | null>(null);
 /** ICE servers bundled into the WS init message — used by useVoiceRoom. */
 export const turnIceServers = signal<RTCIceServer[] | null>(null);
 
@@ -149,41 +159,123 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
   let pongTimeout: ReturnType<typeof setTimeout> | null = null;
+  let connectTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The outage toast has had its say until a socket lives stable. */
+  let outageToastShown = false;
+  /** Failures since the last successful open: drives outage status/toast, unlike `retries`. */
+  let outageAttempts = 0;
+  /** Drain pacing tokens for the current socket, refilled per second while a queue waits. */
+  let drainTokens = DRAIN_BURST;
+  /** When the current socket opened, for the stable-socket reset in `onclose`. */
+  let socketOpenedAt = 0;
 
   /** Everything tied to one socket's life. A closed socket and a teardown both end here. */
   function stopSocketTimers() {
     if (pingTimer) clearInterval(pingTimer);
     if (pongTimeout) clearTimeout(pongTimeout);
     if (drainTimer) clearTimeout(drainTimer);
-    pingTimer = pongTimeout = drainTimer = null;
+    if (connectTimer) clearTimeout(connectTimer);
+    pingTimer = pongTimeout = drainTimer = connectTimer = null;
+    socketOpenedAt = 0;
     connected.value = false;
   }
 
   // The room closes a socket past its burst budget, and an offline guide drag alone
   // can queue more, so a long queue goes out in paced slices.
-  function drain({ socket, budget }: { socket: WebSocket; budget: number }) {
+  function drain({ socket }: { socket: WebSocket }) {
+    // A direct call (flushQueue on hide) must not fork a second timer chain alongside the pending one.
+    if (drainTimer) clearTimeout(drainTimer);
     drainTimer = null;
     if (socket.readyState !== WebSocket.OPEN) return;
-    for (const msg of pending.splice(0, budget)) socket.send(msg);
-    if (pending.length > 0) drainTimer = setTimeout(() => drain({ socket, budget: DRAIN_SLICE }), 1000);
+    const count = Math.min(pending.length, Math.floor(drainTokens));
+    drainTokens -= count;
+    for (const msg of pending.splice(0, count)) socket.send(msg);
+    if (pending.length > 0) {
+      drainTimer = setTimeout(() => {
+        drainTokens = Math.min(DRAIN_BURST, drainTokens + DRAIN_SLICE);
+        drain({ socket });
+      }, 1000);
+    }
   }
 
   // Debounced REST API save as fallback persistence. Never for a joined room: the room
   // merges this bare array, so a stale list would bring back what the others deleted.
   // Not `canPushSnapshot`, which is false for every socket and would end the fallback
   // for the owner it exists for. Refused, the ops stay queued for the reconnect.
+  /** Browsers refuse a keepalive body past 64 KiB outright, so a larger one goes as a plain POST. */
+  const KEEPALIVE_MAX_BYTES = 60_000;
+
+  function postOps({ ops, leaving }: { ops: unknown[]; leaving: boolean }) {
+    const body = JSON.stringify(ops);
+    const keepalive = leaving && new TextEncoder().encode(body).length < KEEPALIVE_MAX_BYTES;
+    return fetch(`${origin}/api/${roomId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive,
+    }).catch(() => null);
+  }
+
+  async function saveNow({ leaving }: { leaving: boolean }) {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    const res = await postOps({ ops: operations.value, leaving });
+    if (!res?.ok && !destroyed && !connected.peek()) connectionStatus.value = 'disconnected';
+  }
+
   function scheduleSave() {
     if (isJoinedRoom()) return;
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      const res = await fetch(`${origin}/api/${roomId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(operations.value),
-      }).catch(() => null);
-      if (!res?.ok && !destroyed && !connected.peek()) connectionStatus.value = 'disconnected';
-    }, 3000);
+    saveTimer = setTimeout(() => saveNow({ leaving: false }), 3000);
   }
+
+  /** The queued ops still live locally: a bare-array REST save adds but never removes, so an undone op must not ride back in. */
+  function queuedLiveOps(messages: string[]) {
+    const live = new Set(operations.peek().map((o) => o.id));
+    return messages.flatMap((msg) => {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(msg);
+      } catch {
+        return [];
+      }
+      const parsed = clientMsgSchema.safeParse(raw);
+      return parsed.success && parsed.data.type === 'op' && live.has(parsed.data.op.id) ? [parsed.data.op] : [];
+    });
+  }
+
+  /**
+   * The tab is hiding or going away, where timers stall or stop. An open socket
+   * drains only within budget (the room closes past it); on leaving, the queued
+   * remainder goes by REST. A down socket: whole list unjoined, live queued ops joined.
+   */
+  function flushQueue({ leaving }: { leaving: boolean }) {
+    if (destroyed) return;
+    if (ws?.readyState === WebSocket.OPEN) {
+      drain({ socket: ws });
+      if (leaving && pending.length > 0) {
+        // Post without consuming: the room no-ops a resent op id, so the queued frames
+        // (update_op/undo/clear travel only over the socket) stay for a bfcache restore.
+        const queued = queuedLiveOps(pending);
+        if (queued.length > 0) void postOps({ ops: queued, leaving });
+      }
+      return;
+    }
+    if (isJoinedRoom()) {
+      if (!leaving || pending.length === 0) return;
+      const queued = queuedLiveOps(pending);
+      if (queued.length > 0) void postOps({ ops: queued, leaving });
+      return;
+    }
+    if (saveTimer) void saveNow({ leaving });
+  }
+
+  const onHidden = () => {
+    if (document.hidden) flushQueue({ leaving: false });
+  };
+  const onPagehide = () => flushQueue({ leaving: true });
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', onPagehide);
 
   // Periodically hide stale cursors (but keep peers in the map for presence)
   // Skip pruning while tab is hidden — browser throttles timers and WS messages
@@ -301,11 +393,18 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
         const prev = peers.value;
         const existing = prev.get(msg.peerId);
         const updated = existing
-          ? { ...existing, cursor: { x: msg.x, y: msg.y }, tool: msg.tool, lastSeen: Date.now() }
+          ? {
+              ...existing,
+              cursor: { x: msg.x, y: msg.y },
+              tool: msg.tool,
+              drawingColor: msg.drawingColor || existing.drawingColor,
+              lastSeen: Date.now(),
+            }
           : {
               id: msg.peerId,
               name: msg.name || 'Anonymous',
               color: msg.color || FALLBACK_PEER_COLOR,
+              drawingColor: msg.drawingColor,
               cursor: { x: msg.x, y: msg.y },
               tool: msg.tool,
               lastSeen: Date.now(),
@@ -326,6 +425,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
             uid: p.uid,
             name: p.name,
             color: p.color,
+            drawingColor: p.drawingColor,
             cursor: null,
             lastSeen: Date.now(),
           });
@@ -357,6 +457,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
             ...existing,
             name: msg.name || existing.name,
             color: msg.color || existing.color,
+            drawingColor: msg.drawingColor || existing.drawingColor,
           });
           peers.value = next;
         }
@@ -390,19 +491,34 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
       uid: localUser.id,
       name: localUser.name,
       color: localUser.color,
+      drawingColor: color.peek(),
     });
-    connectionStatus.value = 'connecting';
+    // An outage stays labelled disconnected across attempts; only a fresh
+    // socket's first tries read as connecting.
+    connectionStatus.value = outageAttempts >= OUTAGE_ATTEMPTS ? 'disconnected' : 'connecting';
     const socket = new WebSocket(`${protocol}//${originUrl.host}/ws/${roomId}?${params}`);
     ws = socket;
+    // A handshake that stalls never fires `error` or `close`, so without this the
+    // room sat on "connecting" forever and the retry loop below never ran. Closing
+    // the stalled socket lands in the same `onclose` path as any other failure.
+    connectTimer = setTimeout(() => {
+      if (ws === socket && socket.readyState === WebSocket.CONNECTING) socket.close();
+    }, CONNECT_TIMEOUT_MS);
 
     socket.onopen = () => {
+      // A replaced socket's late events must not clear the timers or status of its replacement.
+      if (ws !== socket) return;
+      if (connectTimer) clearTimeout(connectTimer);
+      connectTimer = null;
+      outageAttempts = 0;
       connected.value = true;
       connectionStatus.value = 'connected';
-      // Silent reconnects are invisible from the room's own logs — the DO sees
-      // only a peer leaving and a peer joining.
+      // `retries` (the backoff exponent) resets only in `onclose` after a stable
+      // socket, so a server dropping every socket at once still backs off.
       track('realtime_connected', { attempt: retries });
-      retries = 0;
-      drain({ socket, budget: DRAIN_BURST });
+      socketOpenedAt = Date.now();
+      drainTokens = DRAIN_BURST;
+      drain({ socket });
       pingTimer = setInterval(() => {
         if (socket.readyState === WebSocket.OPEN) {
           socket.send('{"type":"ping"}');
@@ -414,6 +530,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     };
 
     socket.onmessage = (e) => {
+      if (ws !== socket) return;
       const msg = parseServerMsg(e.data);
       if (!msg) return;
       handleMessage(msg);
@@ -421,8 +538,14 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     };
 
     socket.onclose = (event) => {
+      if (ws !== socket) return;
+      const lived = socketOpenedAt > 0 && Date.now() - socketOpenedAt >= STABLE_SOCKET_MS;
       stopSocketTimers();
       ws = null;
+      if (lived) {
+        retries = 0;
+        outageToastShown = false;
+      }
       // Password-protected and this session is not (or no longer) unlocked: retrying cannot help.
       if (event.code === ROOM_LOCKED_CLOSE_CODE) {
         connectionStatus.value = 'disconnected';
@@ -430,13 +553,26 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
         return;
       }
       if (!destroyed) {
-        connectionStatus.value = 'connecting';
         const delay = Math.min(1000 * 2 ** retries, 10000);
         retries++;
+        outageAttempts++;
         // Only the first attempt of an outage: the backoff caps at 10s and never
         // gives up, so an event per retry is unbounded — and `realtime_connected`
         // already carries the attempt count for outages that recover.
         if (retries === 1) track('realtime_reconnecting');
+        // Past a few attempts this is an outage, not a blip: say disconnected (the
+        // red state) and say it in words once, instead of pulsing amber forever
+        // while marks silently queue. Retrying carries on regardless.
+        if (outageAttempts >= OUTAGE_ATTEMPTS) {
+          connectionStatus.value = 'disconnected';
+          if (!outageToastShown) {
+            outageToastShown = true;
+            toast('Unable to connect to the room — retrying automatically. Your marks are saved on this device.', {
+              type: 'error',
+              duration: 6000,
+            });
+          }
+        } else connectionStatus.value = 'connecting';
         retryTimer = setTimeout(connect, delay);
       } else {
         connectionStatus.value = 'disconnected';
@@ -444,9 +580,21 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     };
 
     socket.onerror = () => {
-      socket.close();
+      if (ws === socket) socket.close();
     };
   }
+
+  /**
+   * Retry now, not at the backoff's pace. A socket still connecting or open has
+   * nothing to retry — its own timeout or close will land here in due course.
+   */
+  function retryNow() {
+    if (destroyed || (ws && ws.readyState !== WebSocket.CLOSED)) return;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    connect();
+  }
+  retryConnection.value = retryNow;
 
   connect();
 
@@ -462,8 +610,19 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
   };
 
   onChange.value = sendMsg;
-  onProfileChange.value = (name: string, color: string) => sendMsg({ type: 'profile', name, color });
+  onProfileChange.value = (name: string, identityColor: string) =>
+    sendMsg({ type: 'profile', name, color: identityColor, drawingColor: color.peek() });
   wsSend.value = sendMsg;
+
+  // A swatch pick is a presence fact too: the room's dots follow it without
+  // waiting for the next cursor move. The first run only seeds `previous`.
+  let previousDrawingColor = color.peek();
+  const stopDrawingColorWatch = effect(() => {
+    const next = color.value;
+    if (next === previousDrawingColor) return;
+    previousDrawingColor = next;
+    sendMsg({ type: 'profile', drawingColor: next });
+  });
 
   // Throttled cursor sending (50 ms = 20 Hz). Visual smoothness comes from
   // the rAF interpolator in CursorLayer reading peerCursorSamples, not from
@@ -474,7 +633,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     cursorTimer = setTimeout(() => {
       cursorTimer = null;
       if (ws?.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'cursor', x, y, tool }));
+        ws.send(JSON.stringify({ type: 'cursor', x, y, tool, drawingColor: color.peek() }));
       }
     }, 50);
   };
@@ -497,13 +656,17 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     onChange.value = null;
     onCursorMove.value = null;
     onProfileChange.value = null;
+    stopDrawingColorWatch();
     emitRipple.value = null;
+    if (retryConnection.peek() === retryNow) retryConnection.value = null;
     host.capabilities.fx?.reset();
     peerCursorSamples.clear();
     wsSend.value = null;
     turnIceServers.value = null;
     clearInterval(pruneInterval);
     document.removeEventListener('visibilitychange', onVisible);
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', onPagehide);
     stopSocketTimers();
     for (const timer of [cursorTimer, saveTimer, retryTimer]) {
       if (timer) clearTimeout(timer);

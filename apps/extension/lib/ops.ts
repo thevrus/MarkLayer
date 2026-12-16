@@ -44,6 +44,12 @@ import type {
 } from './types';
 
 let drafts: DraftStore | null = null;
+let draftPagehideInstalled = false;
+
+/** A page going away will not see the debounce fire: the last half-second of drawing is otherwise what a closed tab loses. */
+function flushDraftsOnPagehide() {
+  drafts?.flush();
+}
 
 /** Only a host that later restores opens a store: writing a draft nothing reads is IndexedDB churn on someone's page. */
 export function openDrafts(create: HostCapabilities['drafts']) {
@@ -56,6 +62,10 @@ export function openDrafts(create: HostCapabilities['drafts']) {
       },
       notify: (msg) => toast(msg, { duration: 2500 }),
     }) ?? null;
+  if (drafts && !draftPagehideInstalled) {
+    window.addEventListener('pagehide', flushDraftsOnPagehide);
+    draftPagehideInstalled = true;
+  }
 }
 
 export const restoreDraft = () => drafts?.restore();

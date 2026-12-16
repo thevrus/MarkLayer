@@ -11,7 +11,8 @@ mock.module('idb-keyval', () => ({
 }));
 
 const { onChange, operations } = await import('./ops');
-const { connectRoom } = await import('./realtime');
+const { connectionStatus } = await import('./presence');
+const { connectRoom, connected, retryConnection } = await import('./realtime');
 const { canEditFromRoom, forcedReadonly } = await import('./session-rights');
 const { resetRoomIdentity, setAnnotationId } = await import('./room-id');
 const { toasts } = await import('./toasts');
@@ -66,6 +67,14 @@ function sentOpIds(socket: FakeSocket): string[] {
     const { op } = msg;
     return typeof op === 'object' && op !== null && 'id' in op && typeof op.id === 'string' ? [op.id] : [];
   });
+}
+
+function postedIds(body: string | undefined): string[] {
+  const sent: unknown = JSON.parse(body ?? '[]');
+  if (!Array.isArray(sent)) return [];
+  return sent.flatMap((o: unknown) =>
+    typeof o === 'object' && o !== null && 'id' in o && typeof o.id === 'string' ? [o.id] : [],
+  );
 }
 
 const originals = { WebSocket: globalThis.WebSocket, fetch: globalThis.fetch };
@@ -210,6 +219,266 @@ describe('connectRoom', () => {
     socket.receive({ type: 'init', ops: [op('R')], peers: [] });
     socket.receive({ type: 'op', op: { id: 'no-tool' } });
     expect(operations.value.map((o) => o.id)).toEqual(['R']);
+  });
+
+  test('an outage is called disconnected and said once, and retry now forces the next attempt', async () => {
+    const outageToasts = () => toasts.value.filter((t) => t.message.startsWith('Unable to connect to the room'));
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const before = outageToasts().length;
+
+    let socket = connect();
+    expect(retryConnection.value).not.toBeNull();
+    // Three failed attempts, each forced early by the retry the toolbar dot offers.
+    // The fake's `close()` carries no event, so drop the socket the way X30 does.
+    const drop = (s: FakeSocket) => {
+      s.readyState = FakeSocket.CLOSED;
+      const onclose: unknown = s.onclose;
+      if (typeof onclose === 'function') onclose({ code: 1006 });
+    };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      drop(socket);
+      await turn();
+      if (attempt < 2) retryConnection.value?.();
+      socket = FakeSocket.instances.at(-1) ?? socket;
+    }
+    expect(connectionStatus.value).toBe('disconnected');
+    expect(outageToasts().length).toBe(before + 1);
+
+    // The next attempt is still available on demand, and opening clears the outage.
+    retryConnection.value?.();
+    const revived = FakeSocket.instances.at(-1);
+    if (!revived || revived === socket) throw new Error('retry opened no new socket');
+    revived.open();
+    expect(connectionStatus.value).toBe('connected');
+  });
+
+  // Accept-then-drop at once: the backoff exponent must not reset on `open`, or
+  // every cycle is a fresh 1s first attempt. Outage status, though, counts
+  // failures since the last open, so a brief open reads as reconnecting.
+  test('a socket that opens and drops at once keeps backing off instead of resetting', async () => {
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const drop = (s: FakeSocket) => {
+      s.readyState = FakeSocket.CLOSED;
+      const onclose: unknown = s.onclose;
+      if (typeof onclose === 'function') onclose({ code: 1006 });
+    };
+    let socket = connect();
+    socket.open();
+    drop(socket);
+    await turn();
+    await Bun.sleep(1100);
+    socket = FakeSocket.instances.at(-1) ?? socket;
+    if (socket === FakeSocket.instances[0]) throw new Error('first backoff never retried');
+
+    socket.open();
+    drop(socket);
+    await turn();
+    // The second backoff is 2s: still no new socket after 1.1s.
+    await Bun.sleep(1100);
+    expect(FakeSocket.instances.at(-1)).toBe(socket);
+
+    retryConnection.value?.();
+    socket = FakeSocket.instances.at(-1) ?? socket;
+    socket.open();
+    drop(socket);
+    await turn();
+    expect(connectionStatus.value).toBe('connecting');
+  });
+
+  test('a socket that briefly opens after an outage drops to connecting, with no second outage toast', async () => {
+    const outageToasts = () => toasts.value.filter((t) => t.message.startsWith('Unable to connect to the room'));
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const drop = (s: FakeSocket) => {
+      s.readyState = FakeSocket.CLOSED;
+      const onclose: unknown = s.onclose;
+      if (typeof onclose === 'function') onclose({ code: 1006 });
+    };
+    const before = outageToasts().length;
+    let socket = connect();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      drop(socket);
+      await turn();
+      if (attempt < 2) retryConnection.value?.();
+      socket = FakeSocket.instances.at(-1) ?? socket;
+    }
+    expect(connectionStatus.value).toBe('disconnected');
+    expect(outageToasts().length).toBe(before + 1);
+
+    retryConnection.value?.();
+    socket = FakeSocket.instances.at(-1) ?? socket;
+    socket.open();
+    await Bun.sleep(1000);
+    drop(socket);
+    await turn();
+    expect(connectionStatus.value).toBe('connecting');
+    expect(outageToasts().length).toBe(before + 1);
+  });
+
+  // A close arriving for the socket just replaced must not tear down the socket that
+  // replaced it: the timers and status those handlers clear are shared, module-level
+  // state in everything but name.
+  test('a stale socket close does not disconnect the socket that replaced it', async () => {
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const stale = connect();
+    stale.open();
+    stale.readyState = FakeSocket.CLOSED;
+    const staleClose: unknown = stale.onclose;
+    if (typeof staleClose === 'function') staleClose({ code: 1006 });
+    await turn();
+    retryConnection.value?.();
+    const live = FakeSocket.instances.at(-1);
+    if (!live || live === stale) throw new Error('retry opened no new socket');
+    live.open();
+    expect(connectionStatus.value).toBe('connected');
+
+    // The replaced socket's close lands late, the way a real socket's can.
+    if (typeof staleClose === 'function') staleClose({ code: 1006 });
+    expect(connected.value).toBe(true);
+    expect(connectionStatus.value).toBe('connected');
+  });
+
+  // A hidden tab's timers are throttled to once a minute, so the paced drain and the
+  // debounced save both stall behind a tab switch — the queued ops simply sat there
+  // until the tab came back, and were lost entirely if it was discarded meanwhile.
+  test('hiding the tab does not burst past the drain budget to the open socket', async () => {
+    const socket = connect();
+    for (let i = 0; i < 900; i++) onChange.value?.({ type: 'op', op: op(`h${i}`) });
+    socket.open();
+    expect(sentOpIds(socket)).toHaveLength(800);
+
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+    } finally {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    }
+    expect(sentOpIds(socket)).toHaveLength(800);
+  });
+
+  // flushQueue calls drain directly on hide; without clearing the pending drain
+  // timer that forks a second chain refilling at twice the room's rate.
+  test('hiding mid-drain does not fork a second drain chain', async () => {
+    const socket = connect();
+    for (let i = 0; i < 2000; i++) onChange.value?.({ type: 'op', op: op(`d${i}`) });
+    socket.open();
+    expect(sentOpIds(socket)).toHaveLength(800);
+
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+    } finally {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    }
+
+    await Bun.sleep(2100);
+    // One chain refills 150/s, so two refills by now; a forked chain would have sent 1400.
+    expect(sentOpIds(socket).length).toBeGreaterThan(800);
+    expect(sentOpIds(socket).length).toBeLessThanOrEqual(1100);
+  });
+
+  test('leaving with an open socket sends the over-budget remainder by REST, not in one burst', async () => {
+    const posts: string[] = [];
+    setGlobal('fetch', async (url: string, init?: RequestInit) => {
+      posts.push(String(init?.body ?? url));
+      return new Response('{}');
+    });
+    setAnnotationId('room-1');
+    try {
+      const queued = Array.from({ length: 900 }, (_, i) => op(`q${i}`));
+      operations.value = queued;
+      const socket = connect();
+      for (const q of queued) onChange.value?.({ type: 'op', op: q });
+      socket.open();
+      expect(sentOpIds(socket)).toHaveLength(800);
+
+      window.dispatchEvent(new Event('pagehide'));
+      expect(sentOpIds(socket)).toHaveLength(800);
+      expect(posts).toHaveLength(1);
+      const ids = postedIds(posts.at(-1));
+      expect(ids).toHaveLength(100);
+      expect(ids.at(0)).toBe('q800');
+      expect(ids.at(-1)).toBe('q899');
+    } finally {
+      resetRoomIdentity();
+    }
+  });
+
+  // The REST post is a belt-and-braces copy (the room no-ops a resent op id), so it must
+  // not consume the queue: update_op/undo/clear frames only ever travel over the socket,
+  // and a bfcache-restored page still owes them.
+  test('leaving on an open socket posts live ops by REST without dropping queued frames', async () => {
+    const posts: string[] = [];
+    setGlobal('fetch', async (url: string, init?: RequestInit) => {
+      posts.push(String(init?.body ?? url));
+      throw new Error('offline');
+    });
+    setAnnotationId('room-1');
+    try {
+      const queued = Array.from({ length: 900 }, (_, i) => op(`q${i}`));
+      operations.value = queued;
+      const socket = connect();
+      for (const q of queued) onChange.value?.({ type: 'op', op: q });
+      socket.open();
+      expect(sentOpIds(socket)).toHaveLength(800);
+      onChange.value?.({ type: 'update_op', opId: 'q0', patch: { text: 'edited' } });
+      onChange.value?.({ type: 'undo', opId: 'q1' });
+      onChange.value?.({ type: 'clear' });
+
+      window.dispatchEvent(new Event('pagehide'));
+      expect(posts).toHaveLength(1);
+      expect(postedIds(posts.at(-1))).toHaveLength(100);
+      expect(postedIds(posts.at(-1)).at(0)).toBe('q800');
+      expect(sentOpIds(socket)).toHaveLength(800);
+
+      // Every frame survives the failed post: the paced drain sends them over the socket.
+      await Bun.sleep(1100);
+      const ids = sentOpIds(socket);
+      expect(ids).toHaveLength(900);
+      expect(ids.at(-1)).toBe('q899');
+      const tailTypes = socket.sent.slice(900).map((frame) => JSON.parse(frame).type);
+      expect(tailTypes).toEqual(['update_op', 'undo', 'clear']);
+    } finally {
+      resetRoomIdentity();
+    }
+  });
+
+  test('leaving the page saves an unjoined room at once instead of waiting out the debounce', async () => {
+    resetRoomIdentity();
+    const posts: string[] = [];
+    setGlobal('fetch', async (url: string, init?: RequestInit) => {
+      posts.push(String(init?.body ?? url));
+      return new Response('{}');
+    });
+    operations.value = [op('A')];
+    connect();
+    onChange.value?.({ type: 'op', op: op('A') });
+    expect(posts).toEqual([]);
+
+    window.dispatchEvent(new Event('pagehide'));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toContain('"A"');
+  });
+
+  test('leaving the page for a joined room sends only the queued ops still live locally', async () => {
+    const posts: string[] = [];
+    setGlobal('fetch', async (url: string, init?: RequestInit) => {
+      posts.push(String(init?.body ?? url));
+      return new Response('{}');
+    });
+    setAnnotationId('room-1');
+    try {
+      operations.value = [op('A'), op('B')];
+      connect();
+      onChange.value?.({ type: 'op', op: op('A') });
+      onChange.value?.({ type: 'op', op: op('B') });
+      onChange.value?.({ type: 'undo', opId: 'A' });
+      operations.value = [op('B')];
+
+      window.dispatchEvent(new Event('pagehide'));
+      expect(postedIds(posts.at(-1))).toEqual(['B']);
+    } finally {
+      resetRoomIdentity();
+    }
   });
 
   test('X30 a joined room gets no wholesale POST while its socket is down', async () => {
