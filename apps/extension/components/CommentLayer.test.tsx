@@ -147,16 +147,15 @@ describe('the pin screenshot', () => {
   });
 
   // The page under the pin may be private: nothing leaves the browser for a comment never posted.
-  test('a cancelled draft uploads nothing and frees its preview', async () => {
-    const revoke = spyOn(URL, 'revokeObjectURL');
+  // The shot is also taken silently: no preview thumb or capturing placeholder in the composer.
+  test('a cancelled draft uploads nothing and shows no screenshot', async () => {
     openDraft({ onElement: true });
     for (let i = 0; i < 5; i++) await settle();
-    const preview = draft().querySelector<HTMLImageElement>('img[alt="Attached screenshot"]');
-    expect(preview?.src).toStartWith('blob:');
+    expect(draft().querySelector('img[alt="Attached screenshot"]')).toBeNull();
+    expect(draft().textContent).not.toContain('Capturing a screenshot');
     act(() => button('Cancel').click());
     for (let i = 0; i < 5; i++) await settle();
     expect(uploads).toEqual([]);
-    expect(revoke).toHaveBeenCalledWith(preview?.src);
   });
 
   test('Post uploads the shot once and patches it onto the comment', async () => {

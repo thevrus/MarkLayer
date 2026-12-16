@@ -20,7 +20,8 @@ export function useAttachments({
   pending,
 }: {
   upload: (file: File | Blob) => Promise<string | null>;
-  /** The pin's screenshot, captured at the click. It stays in this browser until `late` uploads it on Post. */
+  /** The pin's screenshot, captured at the click and never shown in the composer. It stays in
+   *  this browser until `late` uploads it on Post. */
   pending?: Promise<Blob | null>;
 }) {
   const [ids, setIds] = useState<string[]>([]);
@@ -28,32 +29,20 @@ export function useAttachments({
   const idsRef = useRef<string[]>([]);
   const inflight = useRef(new Set<Promise<unknown>>());
   const [uploading, setUploading] = useState(0);
-  /** The pin's screenshot as a local object URL once encoded: an attachment, but not something the author wrote. */
-  const [shot, setShot] = useState<string | null>(null);
-  const [capturing, setCapturing] = useState(pending !== undefined);
-  const shotUrl = useRef<string | null>(null);
-  const dropped = useRef(false);
+  /** Whether the pin's screenshot will take a slot: counted from the click until it settles empty. */
+  const [hasShot, setHasShot] = useState(pending !== undefined);
 
-  const freeShot = () => {
-    if (shotUrl.current) URL.revokeObjectURL(shotUrl.current);
-    shotUrl.current = null;
-  };
-
-  // Mount-only: an object URL outlives the composer unless it is revoked when the composer goes.
+  // Mount-only: a capture that comes back empty frees its slot; a landed shot is held silently for `late`.
   useEffect(() => {
+    if (!pending) return;
     let closed = false;
     pending
-      ?.catch(() => null)
+      .catch(() => null)
       .then((blob) => {
-        if (closed) return;
-        setCapturing(false);
-        if (!blob) return;
-        shotUrl.current = URL.createObjectURL(blob);
-        setShot(shotUrl.current);
+        if (!closed && !blob) setHasShot(false);
       });
     return () => {
       closed = true;
-      freeShot();
     };
   }, []);
 
@@ -75,7 +64,7 @@ export function useAttachments({
   };
 
   const addFiles = (files: Iterable<File>) => {
-    let slots = MAX_ATTACHMENTS - ids.length - uploading - (shot || capturing ? 1 : 0);
+    let slots = MAX_ATTACHMENTS - ids.length - uploading - (hasShot ? 1 : 0);
     for (const file of files) {
       if (slots <= 0) break;
       if (!file.type.startsWith('image/')) continue;
@@ -87,19 +76,27 @@ export function useAttachments({
     }
   };
 
-  /** Every chosen attachment once its upload has landed, so Post can wait rather than refuse.
-   *  The pin's screenshot is not among them; `late` uploads it after the comment is posted. */
-  const settled = async (): Promise<string[]> => {
-    while (inflight.current.size) await Promise.all(inflight.current);
+  /** Every chosen attachment once landed (never the pin's screenshot, which `late` uploads after Post); `timeoutMs` bounds the wait, an upload fetch having no deadline of its own. */
+  const settled = async (timeoutMs?: number): Promise<string[]> => {
+    const deadline = timeoutMs === undefined ? Number.POSITIVE_INFINITY : Date.now() + timeoutMs;
+    while (inflight.current.size && Date.now() < deadline) {
+      const draining = Promise.all(inflight.current);
+      if (timeoutMs === undefined) await draining;
+      else
+        await Promise.race([
+          draining,
+          new Promise((resolve) => setTimeout(resolve, Math.max(deadline - Date.now(), 0))),
+        ]);
+    }
     return idsRef.current;
   };
 
   /** Uploads the pin's screenshot, waiting out its capture: called on Post, and only there. Null when there is
-   *  none, the author removed it, or the upload failed. */
+   *  none or the upload failed. */
   const late = async (): Promise<string | null> => {
-    if (!pending || dropped.current) return null;
+    if (!pending) return null;
     const blob = await pending.catch(() => null);
-    return blob && !dropped.current ? upload(blob).catch(() => null) : null;
+    return blob ? upload(blob).catch(() => null) : null;
   };
 
   /** Pulls image files out of a paste event, so a screenshot on the clipboard attaches the same way a picked file does. */
@@ -115,19 +112,10 @@ export function useAttachments({
     ids,
     /** Gates a composer's submit: an in-flight paste-upload has no second chance to attach once the comment is posted. */
     uploading: uploading > 0,
-    /** The pin's screenshot is still being taken; nobody picked it, so the placeholder must say what it is. */
-    capturing,
-    /** For the preview only: the shot leaves the browser through `late`. */
-    shot,
-    dropShot: () => {
-      dropped.current = true;
-      freeShot();
-      setShot(null);
-    },
     late,
     /** Attachments the author chose; the pin's own screenshot alone does not make a comment. */
     picked: ids.length,
-    full: ids.length + uploading + (shot || capturing ? 1 : 0) >= MAX_ATTACHMENTS,
+    full: ids.length + uploading + (hasShot ? 1 : 0) >= MAX_ATTACHMENTS,
     addFiles,
     onPaste,
     settled,
@@ -165,22 +153,22 @@ function Thumb({ src, onRemove }: { src: string; onRemove: () => void }) {
   );
 }
 
-/** Unwrapped thumbs, so the strip and the strip-plus-button share one copy of the markup. */
+/** Unwrapped thumbs, so the strip and the strip-plus-button share one copy of the markup.
+ *  Only attachments the author picked appear here; the pin's own screenshot is taken silently. */
 function Thumbs({ attachments, resolveUrl }: { attachments: Attachments; resolveUrl: (id: string) => string }) {
   return (
     <>
-      {attachments.shot && <Thumb src={attachments.shot} onRemove={attachments.dropShot} />}
       {attachments.ids.map((id) => (
         <Thumb key={id} src={resolveUrl(id)} onRemove={() => attachments.remove(id)} />
       ))}
-      {(attachments.uploading || attachments.capturing) && (
+      {attachments.uploading && (
         <div
           role="status"
           class="h-10 rounded-md border border-dashed border-(--ds-gray-alpha-400) px-2.5 flex items-center gap-2
                  text-meta text-(--ds-gray-900) shrink-0"
         >
           <Loader2 size={14} class="animate-spin text-(--ds-gray-700)" aria-hidden="true" />
-          {attachments.capturing ? 'Capturing a screenshot of the page…' : 'Uploading…'}
+          Uploading…
         </div>
       )}
     </>
@@ -203,8 +191,7 @@ export function AttachmentThumbs({
   /** Aligns the strip with whatever horizontal inset the surrounding composer uses. */
   class?: string;
 }) {
-  if (attachments.ids.length === 0 && !attachments.uploading && !attachments.capturing && !attachments.shot)
-    return null;
+  if (attachments.ids.length === 0 && !attachments.uploading) return null;
   return (
     <div class={cn(STRIP, className)}>
       <Thumbs attachments={attachments} resolveUrl={resolveUrl} />

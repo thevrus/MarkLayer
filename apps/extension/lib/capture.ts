@@ -59,6 +59,22 @@ async function requestElementCapture(crop: Crop): Promise<string> {
 let hiding = 0;
 
 /**
+ * One capture, retried once after a beat. Chrome allows two `captureVisibleTab`
+ * calls a second, so a second pin dropped in quick succession failed outright —
+ * and a tab still settling after navigation can miss the same way. The retry is
+ * the difference between "no screenshot" and one a moment later; a second
+ * failure is a real one and propagates.
+ */
+async function captureWithRetry(crop: Crop): Promise<string> {
+  try {
+    return await requestElementCapture(crop);
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return requestElementCapture(crop);
+  }
+}
+
+/**
  * Part of the viewport, with MarkLayer's own overlay faded out of it for the length of
  * the capture. Opacity rather than visibility, so a composer opening underneath can
  * still take focus; the host is the one element every layer of ours renders inside.
@@ -70,7 +86,7 @@ export async function shootViewport(crop: Omit<Crop, 'viewportWidth'>): Promise<
   overlay?.style.setProperty('opacity', '0');
   try {
     await nextPaint();
-    const dataUrl = await requestElementCapture({ ...crop, viewportWidth: window.innerWidth });
+    const dataUrl = await captureWithRetry({ ...crop, viewportWidth: window.innerWidth });
     return await createImageBitmap(await (await fetch(dataUrl)).blob());
   } finally {
     if (--hiding === 0) overlay?.style.removeProperty('opacity');
