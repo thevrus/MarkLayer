@@ -30,30 +30,64 @@ const read = async (stream: ReadableStream<Uint8Array>) => new Response(stream).
 describe('peekBody', () => {
   test('a body longer than the peek window survives intact', async () => {
     const body = `<html><head><title>hi</title></head><body>${'x'.repeat(20_000)}</body></html>`;
-    const { head, stream } = await peekBody(streamOf(body, 512));
+    const { head, stream } = await peekBody({ body: streamOf(body, 512) });
     expect(head.length).toBeGreaterThanOrEqual(4096);
     expect(body.startsWith(head)).toBe(true);
     expect(await read(stream)).toBe(body);
   });
 
+  test('a challenge marker past the first 4KB is still seen — interstitials bury theirs in inline CSS', async () => {
+    const body = `<html><head><style>${'x'.repeat(8000)}</style></head><body><div id="challenge-container"></div>`;
+    const { head, stream } = await peekBody({ body: streamOf(body, 512) });
+    expect(head).toContain('id="challenge-container"');
+    expect(await read(stream)).toBe(body);
+  });
+
   test('a body shorter than the peek window survives intact', async () => {
     const body = '<html><head><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/"></head></html>';
-    const { head, stream } = await peekBody(streamOf(body, 16));
+    const { head, stream } = await peekBody({ body: streamOf(body, 16) });
     expect(head).toBe(body);
     expect(await read(stream)).toBe(body);
   });
 
   test('an empty body yields an empty head and closes', async () => {
-    const { head, stream } = await peekBody(streamOf('', 8));
+    const { head, stream } = await peekBody({ body: streamOf('', 8) });
     expect(head).toBe('');
     expect(await read(stream)).toBe('');
+  });
+
+  test('a body that stalls before the peek window stops peeking instead of hanging', async () => {
+    // Headers arrived, body never does: the peek used to wait on this read until
+    // the platform killed the request, and the viewer saw a generic failure.
+    const body = new ReadableStream<Uint8Array>({
+      pull() {
+        // Never enqueues.
+      },
+    });
+    const { head, stream } = await peekBody({ body, timeoutMs: 40 });
+    expect(head).toBe('');
+    await stream.cancel();
+  });
+
+  test('a chunk landing after the bound still reaches the stream that follows the peek', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        setTimeout(() => {
+          controller.enqueue(new TextEncoder().encode('late'));
+          controller.close();
+        }, 80);
+      },
+    });
+    const { head, stream } = await peekBody({ body, timeoutMs: 30 });
+    expect(head).toBe('');
+    expect(await read(stream)).toBe('late');
   });
 
   test('a multi-byte character split across chunks is not mangled', async () => {
     // The bytes of "é" land in different chunks; a non-streaming decode would
     // put a replacement character in the head and mis-read the markup after it.
     const body = `<title>café — 日本語</title>${'y'.repeat(9000)}`;
-    const { head, stream } = await peekBody(streamOf(body, 3));
+    const { head, stream } = await peekBody({ body: streamOf(body, 3) });
     expect(head).toContain('café');
     expect(head).not.toContain('�');
     expect(await read(stream)).toBe(body);
@@ -80,6 +114,38 @@ describe('isChallenged', () => {
 
   test('a real 404 is left alone — retrying it elsewhere would still 404', () => {
     expect(isChallenged({ status: 404, head: '<html><title>Not found</title>' })).toBe(false);
+  });
+
+  // The classic Cloudflare interstitials shipped as a plain 200: neither carries
+  // the modern titles, so both passed as pages and the viewer showed their wall.
+  test.each([
+    '<html><head><title>Checking your browser before you access example.com.</title>',
+    '<html><head><title>Please enable JavaScript and cookies to continue</title>',
+  ])('a 200 interstitial: %s', (head) => {
+    expect(isChallenged({ status: 200, head })).toBe(true);
+  });
+
+  test('a page about checking your browser is still a page', () => {
+    expect(
+      isChallenged({ status: 200, head: '<html><head><title>Checking your browser history in Chrome</title>' }),
+    ).toBe(false);
+  });
+
+  test('a redirect that landed on a challenge path is a challenge, whatever the body peek saw', () => {
+    expect(
+      isChallenged({
+        status: 200,
+        head: '<html><head><title>example.com</title></head><body>later markup',
+        finalUrl: 'https://example.com/cdn-cgi/challenge-platform/h/b/xyz',
+      }),
+    ).toBe(true);
+    expect(
+      isChallenged({
+        status: 200,
+        head: '<html><head><title>example.com</title>',
+        finalUrl: 'https://example.com/pricing',
+      }),
+    ).toBe(false);
   });
 });
 
@@ -783,5 +849,66 @@ describe('streamed media is refused, not relayed', () => {
   test('images and stylesheets still pass', async () => {
     serve('image/png');
     expect((await request('/px/https/cdn.example/a.png')).status).toBe(200);
+  });
+});
+
+describe('fetchPage — the relay rescues a direct fetch that never answered', () => {
+  const relay = { FETCHER_URL: 'https://relay.invalid', FETCHER_TOKEN: 'tok' };
+  const page = '<html><head><title>Real</title></head><body>the page</body></html>';
+  const html = (status: number, relayed: boolean) =>
+    new Response(page, {
+      status,
+      headers: { 'content-type': 'text/html', ...(relayed ? { 'x-ml-relay': 'ok' } : {}) },
+    });
+
+  /** Direct answers per `direct`; anything addressed to the relay answers per `relayed`. */
+  const serve = ({ direct, relayed }: { direct: () => Response; relayed: (url: string) => Response }) => {
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL) => {
+        const url = String(input);
+        return url.startsWith(relay.FETCHER_URL) ? relayed(url) : direct();
+      },
+      { preconnect: realFetchForRoutes.preconnect },
+    );
+  };
+  afterEach(() => {
+    globalThis.fetch = realFetchForRoutes;
+  });
+
+  test('a direct fetch that throws is answered by the relay', async () => {
+    serve({
+      direct: () => {
+        throw new Error('headers timed out');
+      },
+      relayed: () => html(200, true),
+    });
+    const result = await fetchPage({ url: 'https://slow.example/', env: fakeEnv(relay) });
+    expect(result.via).toBe('relay');
+    expect(result.status).toBe(200);
+    expect(result.stream ? await read(result.stream) : '').toContain('the page');
+  });
+
+  test('a direct fetch that throws with no relay configured still throws', async () => {
+    serve({
+      direct: () => {
+        throw new Error('headers timed out');
+      },
+      relayed: () => html(200, true),
+    });
+    await expect(fetchPage({ url: 'https://slow.example/', env: fakeEnv() })).rejects.toThrow('headers timed out');
+  });
+
+  test('a 5xx the relay answers cleanly is the relay’s page, not our refusal', async () => {
+    serve({ direct: () => html(500, false), relayed: () => html(200, true) });
+    const result = await fetchPage({ url: 'https://flaky.example/', env: fakeEnv(relay) });
+    expect(result.via).toBe('relay');
+    expect(result.status).toBe(200);
+  });
+
+  test('a 5xx the relay also fails on stands as the site’s own error', async () => {
+    serve({ direct: () => html(500, false), relayed: () => html(500, true) });
+    const result = await fetchPage({ url: 'https://broken.example/', env: fakeEnv(relay) });
+    expect(result.via).toBe('direct');
+    expect(result.status).toBe(500);
   });
 });

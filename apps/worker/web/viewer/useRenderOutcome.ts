@@ -1,6 +1,6 @@
 import { pageErrors } from '@ext/lib/page-errors';
 import { elementToolsUnavailable } from '@ext/lib/tool-state';
-import { type Signal, useSignalEffect } from '@preact/signals';
+import { type Signal, signal, useSignalEffect } from '@preact/signals';
 import { useMemo } from 'preact/hooks';
 import { FRAME_MESSAGE, type FrameMessage, onFrameMessage, proxyFrameOrigin } from '../../shared/frame-protocol';
 import type { ProxyErrorLabel } from '../../shared/proxy-errors';
@@ -70,6 +70,11 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
   let proxyErrorLabel: ProxyErrorLabel | null = null;
   /** Bumped on reset, so a `load` decision still pending from the previous page is dropped. */
   let generation = 0;
+  /**
+   * Bumped on every retry. A timeout leaves `iframeLoaded` false, so writing false again
+   * cannot re-run the watch effect — this is what re-arms the slow/give-up timers.
+   */
+  const loadAttempt = signal(0);
 
   /** The page the state below belongs to. */
   let currentUrl: string | null = null;
@@ -160,6 +165,9 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     elementToolsUnavailable.value = state.isDocument;
     if (state.isDocument) pageErrors.value = [];
     if (!pageUrl.peek() || state.readyState === 'loading') return;
+    // An empty body is nothing to reveal: the agent re-reports once the body fills,
+    // and until then the give-up timer stays the bound on the wait.
+    if (!state.hasBody) return;
     // A page whose agent was only heard after its `load` was ruled a failure is shown after all.
     if (!iframeLoaded.peek()) reveal();
     else if (!settled && renderFailed.peek() === 'no-marker') {
@@ -186,7 +194,7 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
     setTimeout(() => {
       if (at !== generation) return;
       const doc = agent?.doc;
-      if (doc !== undefined && !settledDocs.has(doc)) {
+      if (doc !== undefined && agent?.hasBody && !settledDocs.has(doc)) {
         settledDocs.add(doc);
         reveal();
         return;
@@ -200,11 +208,20 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
 
   const frameErrored = () => failRender('iframe-error');
 
-  /** Back to the loader while the frame refetches the same page; the old page's word no longer counts. */
+  /**
+   * Back to the loader while the frame refetches the same page; the old page's word no longer counts.
+   * The failure clears with it: a retry that goes on to render must not stay under the
+   * failure screen, and `reveal` only lifts the soft causes (`timeout`, `no-marker`) itself.
+   * `reported` deliberately survives — one outcome per page, first report wins.
+   */
   const markLoading = () => {
     iframeLoaded.value = false;
+    renderFailed.value = null;
+    pageSlow.value = false;
     agent = null;
     proxyErrorLabel = null;
+    generation++;
+    loadAttempt.value++;
   };
 
   /** The two timers for a page still loading. Returns their teardown. */
@@ -233,6 +250,7 @@ export function createRenderOutcome({ iframeLoaded, renderFailed, pageSlow }: Re
   };
 
   return {
+    loadAttempt,
     syncUrl,
     watch,
     agentState,
@@ -265,6 +283,8 @@ export function useRenderOutcome({
   });
 
   useSignalEffect(() => {
+    // Read first so a retry re-runs this even when `iframeLoaded` never left false.
+    outcome.loadAttempt.value;
     if (!pageUrl.value || signals.iframeLoaded.value) return;
     return outcome.watch();
   });

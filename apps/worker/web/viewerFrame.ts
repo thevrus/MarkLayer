@@ -82,6 +82,8 @@ interface ViewerFrameActions {
   /** The proxied frame fired `load`, or failed to. `useRenderOutcome` decides what either means. */
   frameLoaded: () => void;
   frameErrored: () => void;
+  /** Reload the proxied page in place, after a failure or a check-fix. */
+  retryPage: () => void;
 }
 
 interface ViewerFrameMeta {

@@ -9,30 +9,60 @@ import { isolateBreaker, type RelayBreaker, type RelaySettings, relayFetch } fro
 const BROWSER_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-/** How much of the body to read before deciding — a challenge page is smaller than this entire. */
-const PEEK_BYTES = 4096;
+/**
+ * How much of the body to read before deciding. Interstitials bury their marker past
+ * several KB of inline CSS, so the peek must reach past that; 16KB still buffers nothing
+ * worth streaming late.
+ */
+const PEEK_BYTES = 16_384;
+/** Bound on the peek's wait: headers landing promises no body, and past it the stream carries on undecided rather than hanging. */
+const PEEK_TIMEOUT_MS = 10_000;
 
 /**
  * Read the first `PEEK_BYTES` of a body, and hand back a stream that still
  * yields all of it. Deciding whether a response is a challenge means looking at
  * the markup, and the response must survive being looked at.
  */
-export async function peekBody(
-  body: ReadableStream<Uint8Array>,
-): Promise<{ head: string; stream: ReadableStream<Uint8Array> }> {
+export async function peekBody({
+  body,
+  timeoutMs = PEEK_TIMEOUT_MS,
+}: {
+  body: ReadableStream<Uint8Array>;
+  timeoutMs?: number;
+}): Promise<{ head: string; stream: ReadableStream<Uint8Array> }> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let seen = 0;
   let ended = false;
+  /** A read still in flight when the bound hit; the stream below inherits it rather than losing a chunk to it. */
+  let pending: ReturnType<ReadableStreamDefaultReader<Uint8Array>['read']> | null = null;
 
-  while (seen < PEEK_BYTES) {
-    const { done, value } = await reader.read();
-    if (done) {
+  const deadline = Date.now() + timeoutMs;
+  while (seen < PEEK_BYTES && !ended) {
+    const reading = reader.read();
+    pending = reading;
+    // A read the bound abandons is inherited by the stream below; swallow its
+    // late rejection here so a body nobody pulls cannot surface as unhandled.
+    // A race that loses to it still sees the rejection itself.
+    reading.catch(() => undefined);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const raced = await Promise.race([
+      reading,
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), remaining);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (raced === 'timeout') break;
+    pending = null;
+    if (raced.done) {
       ended = true;
       break;
     }
-    chunks.push(value);
-    seen += value.byteLength;
+    chunks.push(raced.value);
+    seen += raced.value.byteLength;
   }
 
   const decoder = new TextDecoder();
@@ -45,11 +75,18 @@ export async function peekBody(
       if (ended) controller.close();
     },
     async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) controller.close();
-      else controller.enqueue(value);
+      try {
+        const next = pending ?? reader.read();
+        pending = null;
+        const { done, value } = await next;
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch (err) {
+        controller.error(err);
+      }
     },
     cancel(reason) {
+      pending = null;
       return reader.cancel(reason);
     },
   });
@@ -103,8 +140,8 @@ async function describePage({
   if (!contentType.includes('text/html') || !resp.body) {
     return { ...base, stream: resp.body, challenged: false, firewall: null, refreshTo: null };
   }
-  const { head, stream } = await peekBody(resp.body);
-  const challenged = isChallenged({ status: resp.status, head });
+  const { head, stream } = await peekBody({ body: resp.body });
+  const challenged = isChallenged({ status: resp.status, head, finalUrl });
   const firewall = challenged ? identifyFirewall({ headers: resp.headers, head }) : null;
   // A challenge's refresh points at its CAPTCHA; following it would hide the block from the viewer.
   const refreshTo = challenged ? null : instantRefreshTarget({ head, base: finalUrl });
@@ -205,30 +242,59 @@ export async function fetchPage({
   /** Meta-refresh stubs already followed to reach `url`. */
   hops?: number;
 }): Promise<FetchedPage> {
-  const resp = await upstreamRequest({
-    url,
-    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  });
+  let direct: FetchedPage;
+  try {
+    const resp = await upstreamRequest({
+      url,
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    });
+    direct = await describePage({ resp, finalUrl: resp.url || url, via: 'direct' });
+  } catch (err) {
+    // The direct fetch never answered — a header timeout, a TLS or DNS failure
+    // from Cloudflare's egress. The relay reaches the host from elsewhere, so
+    // it is the only other chance; without one the failure stands as it was.
+    const relayed = await relayFetch({ url, env, breaker });
+    if (!relayed?.body) throw err;
+    const page = await describePage({
+      resp: relayed,
+      finalUrl: relayed.headers.get(RELAY_HEADERS.finalUrl) || url,
+      via: 'relay',
+    });
+    if (page.challenged) breaker.refused(url);
+    return page;
+  }
 
-  const direct = await describePage({ resp, finalUrl: resp.url || url, via: 'direct' });
   const next = direct.refreshTo && hops < MAX_REFRESH_HOPS ? parseFetchableUrl(direct.refreshTo) : null;
   if (next?.ok) {
     void direct.stream?.cancel();
     return fetchPage({ url: next.url.href, env, breaker, hops: hops + 1 });
   }
-  if (!direct.challenged) return direct;
+  // A non-challenge 5xx is served as-is unless the relay (a different egress) answers better.
+  if (!direct.challenged && direct.status < 500) return direct;
 
   const relayed = await relayFetch({ url, env, breaker });
   if (!relayed?.body) return direct;
 
-  // The direct body lost, so release its upstream connection rather than leaving
-  // it open for the life of the request.
-  void direct.stream?.cancel();
   const page = await describePage({
     resp: relayed,
     finalUrl: relayed.headers.get(RELAY_HEADERS.finalUrl) || url,
     via: 'relay',
   });
   if (page.challenged) breaker.refused(url);
+  if (page.challenged && !direct.challenged) {
+    // The relay was refused where the direct fetch merely errored: keep the
+    // direct error page rather than dress a firewall block as the site's own.
+    void page.stream?.cancel();
+    return direct;
+  }
+  if (!direct.challenged && !page.challenged && page.status >= 500) {
+    // No better from elsewhere either; the direct answer stands.
+    void page.stream?.cancel();
+    return direct;
+  }
+
+  // The direct body lost, so release its upstream connection rather than leaving
+  // it open for the life of the request.
+  void direct.stream?.cancel();
   return page;
 }

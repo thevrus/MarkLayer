@@ -38,10 +38,10 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
   };
 
   const docId = Math.random().toString(36).slice(2);
-  const hasBody = () => (doc.body?.childElementCount ?? 0) > 0;
+  const body = () => hasBody(doc);
   let reportedBody = false;
   const sendState = () => {
-    reportedBody = hasBody();
+    reportedBody = body();
     post({
       type: FRAME_MESSAGE.agentState,
       doc: docId,
@@ -67,7 +67,7 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
   // viewer still needs to hear that the body filled in.
   const flushMutation = coalesce(() => {
     relayout();
-    if (!reportedBody && hasBody()) sendState();
+    if (!reportedBody && body()) sendState();
   });
   new MutationObserver(flushMutation).observe(doc, { subtree: true, childList: true, attributes: true });
 
@@ -122,6 +122,13 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
 
   listenForCommands({ win: window, appOrigin, run: (command) => obey({ command, doc, docId, anchors, post }) });
   sendState();
+}
+
+/** A body holding elements or mere text (`<body>OK</body>`): either is a page worth revealing. */
+export function hasBody(doc: Document): boolean {
+  const body = doc.body;
+  if (!body) return false;
+  return body.childElementCount > 0 || (body.textContent ?? '').trim().length > 0;
 }
 
 function addStyle({ doc, id, css }: { doc: Document; id: string; css: string }): void {

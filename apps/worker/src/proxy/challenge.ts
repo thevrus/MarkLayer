@@ -17,8 +17,13 @@ export const CHALLENGE_PATH = new RegExp(
   'i',
 );
 
-/** Titles the well-known challenge interstitials ship with, for the pages that carry no meta refresh. */
-const CHALLENGE_TITLE = /<title[^>]*>[^<]*(just a moment|attention required|access denied|security check)/i;
+/**
+ * Titles the well-known challenge interstitials ship with, for the pages that carry no meta refresh.
+ * The last two are Cloudflare's classic pair, kept long enough to not catch a page merely
+ * writing about checking a browser.
+ */
+const CHALLENGE_TITLE =
+  /<title[^>]*>(?:[^<]*(just a moment|attention required|access denied|security check)|checking your browser before you access|please enable javascript and cookies to continue)/i;
 
 /**
  * Container ids and vendor endpoints the major bot-mitigation products put in
@@ -47,7 +52,24 @@ const CHALLENGE_STATUS = new Set([401, 403, 405, 429, 503]);
  * arrives as a perfectly ordinary `200` (SiteGround sends `202`) whose entire
  * content is a redirect to a CAPTCHA.
  */
-export function isChallenged({ status, head }: { status: number; head: string }): boolean {
+export function isChallenged({
+  status,
+  head,
+  finalUrl,
+}: {
+  status: number;
+  head: string;
+  /** Where the redirects landed: a challenge path there is a refusal even when the marker sits past the peek. */
+  finalUrl?: string;
+}): boolean {
+  if (finalUrl) {
+    try {
+      const landed = new URL(finalUrl);
+      if (CHALLENGE_PATH.test(`${landed.pathname}${landed.search}`)) return true;
+    } catch {
+      // An unparseable landing is judged on the body alone.
+    }
+  }
   return (
     CHALLENGE_STATUS.has(status) ||
     CHALLENGE_PATH.test(head) ||

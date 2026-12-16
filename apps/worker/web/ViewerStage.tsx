@@ -156,7 +156,7 @@ function OwnerFix({ ip }: { ip: string }) {
  * there is room and scrolls, padding intact, when there is not.
  */
 function PageFailure() {
-  const { state } = useViewerFrame();
+  const { state, actions } = useViewerFrame();
   const copy = state.failureCopy.value;
   const upload = isUploadPath(pageUrl.value);
   const hosted = isHostedPagePath(pageUrl.value);
@@ -171,16 +171,28 @@ function PageFailure() {
         <h2 class="text-body font-semibold text-ml-fg m-0">{copy.title}</h2>
         <p class="text-ui text-ml-fg/70 max-w-md leading-snug m-0">{copy.body}</p>
         {state.renderFailed.value === 'firewall' && ip && <OwnerFix ip={ip} />}
-        {/* One primary action; the escape route is a text link rather than a
-            second outlined button, so the recovery path has a clear rank. */}
+        {/* Retry is the primary action: most failures are transient, and the
+            annotations in this room are the reason the reader is here at all.
+            The live site stays one link below it, for the failures that are
+            the site's final answer. */}
         <div class="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              capture('page_render_retry', { host: displayHost(pageUrl.value) ?? undefined });
+              actions.retryPage();
+            }}
+            class="px-4 py-2 rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium border-none cursor-pointer hover:bg-ml-btn-hover transition-colors duration-ml-fast"
+          >
+            Try again
+          </button>
           {/* An uploaded page renders only inside this frame, so there is nothing to open. */}
           {!hosted && (
             <a
               href={openHref}
               target="_blank"
               rel="noreferrer"
-              class="px-4 py-2 rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium no-underline hover:bg-ml-btn-hover transition-colors"
+              class="text-ui text-ml-fg/70 underline underline-offset-2 hover:text-ml-fg transition-colors"
             >
               {upload ? 'Open the file' : 'Open on the live site'}
             </a>
@@ -409,11 +421,20 @@ function PageSurface() {
 /** Starts the screenshot around a new pin, of what is on screen in the frame right now. */
 function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: number; y: number } }) {
   // `clientWidth`, not `innerWidth`: the shot is cut from the root's own box, which stops short of the scrollbar.
+  // The agent's report is the first choice, but it only speaks once anchors resolve: a
+  // pin dropped before that, or on a page whose agent never reports, shot a zero-size
+  // viewport and silently got no screenshot at all. The frame's own root sizes it then.
   const reported = viewerLink.viewport.peek();
+  const root = frame?.contentDocument?.documentElement;
   return snapshotPin({
     shoot: (crop) => shootFrame({ frame, crop }),
     pin: at,
-    viewport: { x: 0, y: iframeScrollY.value, width: reported?.clientWidth ?? 0, height: reported?.height ?? 0 },
+    viewport: {
+      x: 0,
+      y: iframeScrollY.value,
+      width: reported?.clientWidth || root?.clientWidth || 0,
+      height: reported?.height || root?.clientHeight || 0,
+    },
     color: color.value,
     // The crop is in the frame's document px, as the stored boxes are.
     redactions: () => {

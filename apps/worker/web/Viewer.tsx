@@ -133,6 +133,17 @@ export default function Viewer() {
     pageSlow,
   });
   useFrameMessages({ frameRef, blockedEgressIp, blockedFirewall, failRender, frameReady });
+  // The failure screen's way back: most failed renders are transient (a slow
+  // host, a hiccuping upstream), and the only way out used to be leaving the
+  // board for the live site — annotations and all — and starting over.
+  const retryPage = useCallback(() => {
+    markLoading();
+    // Re-assign `src`, not `location.reload()`: the proxy rewrites the page's address to the target's path.
+    const frame = frameRef.current;
+    if (!frame) return;
+    const { src } = frame;
+    frame.src = src;
+  }, [markLoading]);
   useThumbnailCapture({ frameRef, iframeLoaded, renderFailed });
   useCheckFix({ frameRef, markLoading, scrollTo: scrollToAnnotation });
 
@@ -175,6 +186,7 @@ export default function Viewer() {
         scrollToAnnotation,
         frameLoaded,
         frameErrored,
+        retryPage,
       },
       meta: { frameRef, canvasRef, innerRef, viewerRef },
     }),
