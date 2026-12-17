@@ -16,6 +16,26 @@ async function boot(surface: 'viewer' | 'demo'): Promise<InitOpts> {
 
 const realLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
 const realLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const realHistory = Object.getOwnPropertyDescriptor(globalThis, 'history');
+
+let replacedWith: string[] = [];
+const viewerLocation = { href: 'https://marklayer.app/s/abc', search: '', pathname: '/s/abc', hash: '' };
+
+/** Land on the viewer with `search`, recording every replaceState the way a browser would apply it. */
+function landOn(search: string): void {
+  replacedWith = [];
+  viewerLocation.search = search;
+  stub({ name: 'location', value: viewerLocation });
+  stub({
+    name: 'history',
+    value: {
+      replaceState: (_state: unknown, _title: string, url?: string | URL | null) => {
+        replacedWith.push(String(url ?? ''));
+        viewerLocation.search = url ? new URL(String(url), 'https://marklayer.app').search : '';
+      },
+    },
+  });
+}
 
 function stub({ name, value }: { name: string; value: unknown }) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -43,6 +63,7 @@ describe('analytics privacy', () => {
   afterAll(() => {
     restore({ name: 'location', desc: realLocation });
     restore({ name: 'localStorage', desc: realLocalStorage });
+    restore({ name: 'history', desc: realHistory });
     mock.restore();
   });
 
@@ -67,5 +88,23 @@ describe('analytics privacy', () => {
     const viewer = await boot('viewer');
     expect(viewer.capture_pageview).toBe(true);
     expect(viewer.capture_pageleave).toBe(true);
+  });
+
+  it('stamps a valid landing source as entry on the pageview and takes it off the URL', async () => {
+    for (const source of ['hero_form', 'suggestion_example.com']) {
+      landOn(`?from=${encodeURIComponent(source)}`);
+      const sanitize = (await boot('viewer')).sanitize_properties;
+      expect(sanitize?.({ $eventname: '$pageview' }).entry).toBe(source);
+      expect(replacedWith).toEqual(['/s/abc']);
+      expect(viewerLocation.search).toBe('');
+    }
+  });
+
+  it('does not stamp an invalid from value', async () => {
+    for (const bad of ['x y<', 'a'.repeat(60)]) {
+      landOn(`?from=${encodeURIComponent(bad)}`);
+      const sanitize = (await boot('viewer')).sanitize_properties;
+      expect(sanitize?.({ $eventname: '$pageview' }).entry).toBeUndefined();
+    }
   });
 });

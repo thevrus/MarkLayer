@@ -373,5 +373,5 @@ export async function navigateTo({
     // re-creates the row on save, and stranding someone on the landing page is worse.
     capture('page_open_failed', { mode: 'new', step: 'create_page' });
   }
-  location.href = `/s/${id}`;
+  location.href = `/s/${id}?from=${encodeURIComponent(source)}`;
 }

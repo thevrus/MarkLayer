@@ -72,22 +72,41 @@ let shareRef: ShareRef | null = null;
  * here, and every downstream open would be credited to the first sender's surface.
  */
 function takeShareRef(): ShareRef | null {
+  return parseShareRef(takeParam('ref'));
+}
+
+/** Read `name` off the query string and remove it from the address bar; null when absent. */
+function takeParam(name: string): string | null {
   const params = new URLSearchParams(location.search);
-  if (!params.has('ref')) return null;
-  const ref = parseShareRef(params.get('ref'));
-  params.delete('ref');
+  if (!params.has(name)) return null;
+  const value = params.get(name);
+  params.delete(name);
   const search = params.toString();
   try {
     history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
   } catch {
     // No session history to rewrite (sandboxed frame). The label still counts.
   }
-  return ref;
+  return value;
 }
 
 /** Whether this page load came in on a shared link (`?ref=`), read once at init. */
 export function arrivedOnShareLink(): boolean {
   return shareRef !== null;
+}
+
+/**
+ * Landing source off `?from=`. Memory persistence (no person ids) makes cross-load
+ * funnels impossible, so the viewer load labels itself instead.
+ */
+let entry: string | null = null;
+
+const ENTRY = /^[a-z0-9_.-]{1,48}$/;
+
+/** Read `?from=` off the address bar; attacker-suppliable, so anything off-pattern is dropped. */
+function takeEntry(): string | null {
+  const raw = takeParam('from');
+  return raw && ENTRY.test(raw) ? raw : null;
 }
 
 /**
@@ -144,6 +163,7 @@ function sanitize(props: Props): Props {
   out.surface ??= surface;
   if (surface === 'viewer') out.role = role;
   if (shareRef) out.ref ??= shareRef;
+  if (entry) out.entry ??= entry;
   return out;
 }
 
@@ -184,6 +204,7 @@ export function initAnalytics({ key, surface: from }: { key?: string; surface: S
   // Ahead of the opt-out return below: the URL gets cleaned whether or not
   // anything is ever reported from this page.
   shareRef = takeShareRef();
+  entry = takeEntry();
   // Nothing will ever drain the buffer without a key (dev, and any self-host
   // that leaves telemetry off), so say so rather than queueing for the page's life.
   if (!key || hasOptedOut()) {
