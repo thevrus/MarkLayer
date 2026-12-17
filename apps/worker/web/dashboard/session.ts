@@ -1,5 +1,5 @@
 import { lsGet, lsSet } from '@ext/lib/storage';
-import { postJson } from '@marklayer/types/http';
+import { fetchOrNull, postJson } from '@marklayer/types/http';
 import { signal } from '@preact/signals';
 import {
   createFolderResponseSchema,
@@ -43,10 +43,6 @@ async function readJson(res: Response | null): Promise<unknown> {
   return res ? res.json().catch(() => null) : null;
 }
 
-/** Null for a dropped connection: callers run as `void` from click handlers, where a rejection goes unhandled. */
-function send(input: string, init?: RequestInit): Promise<Response | null> {
-  return fetch(input, init).catch(() => null);
-}
 
 /**
  * Resolves the cookie on boot. A 401 is the signed-out answer, not a failure.
@@ -58,7 +54,7 @@ function send(input: string, init?: RequestInit): Promise<Response | null> {
 export async function loadSession(): Promise<void> {
   sessionLoading.value = true;
   linksLoading.value = true;
-  const [me, owned, filed] = await Promise.all([send('/auth/me'), send('/auth/links'), send('/auth/folders')]);
+  const [me, owned, filed] = await Promise.all([fetchOrNull('/auth/me'), fetchOrNull('/auth/links'), fetchOrNull('/auth/folders')]);
   const session = sessionResponseSchema.safeParse(await readJson(me));
   user.value = session.success ? session.data.user : null;
   sessionLoading.value = false;
@@ -70,13 +66,13 @@ export async function loadSession(): Promise<void> {
 }
 
 async function loadFolders(): Promise<void> {
-  const parsed = foldersResponseSchema.safeParse(await readJson(await send('/auth/folders')));
+  const parsed = foldersResponseSchema.safeParse(await readJson(await fetchOrNull('/auth/folders')));
   if (parsed.success) folders.value = parsed.data.folders;
 }
 
 export async function loadLinks(): Promise<void> {
   linksLoading.value = true;
-  const res = await send('/auth/links');
+  const res = await fetchOrNull('/auth/links');
   const parsed = ownedLinksResponseSchema.safeParse(await readJson(res));
   // Offline keeps the list on screen; only a server answer replaces it.
   if (res) links.value = parsed.success ? parsed.data.links : [];
@@ -109,7 +105,7 @@ export async function inviteToLink({
 }
 
 export async function signOut(): Promise<void> {
-  await send('/auth/logout', { method: 'POST' });
+  await fetchOrNull('/auth/logout', { method: 'POST' });
   user.value = null;
   links.value = [];
   folders.value = [];
@@ -127,7 +123,7 @@ export async function createFolder(name: string): Promise<string | null> {
 
 /** Returns an error message, or null when the folder was renamed. */
 export async function renameFolder({ id, name }: { id: string; name: string }): Promise<string | null> {
-  const res = await send(`/auth/folders/${encodeURIComponent(id)}`, {
+  const res = await fetchOrNull(`/auth/folders/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -139,7 +135,7 @@ export async function renameFolder({ id, name }: { id: string; name: string }): 
 
 /** Its links are unfiled by the server, not deleted, so they are reloaded rather than patched. */
 export async function deleteFolder(id: string): Promise<void> {
-  await send(`/auth/folders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await fetchOrNull(`/auth/folders/${encodeURIComponent(id)}`, { method: 'DELETE' });
   const current = folderFilter.value;
   if (current.kind === 'folder' && current.id === id) folderFilter.value = { kind: 'all' };
   await Promise.all([loadFolders(), loadLinks()]);
@@ -148,7 +144,7 @@ export async function deleteFolder(id: string): Promise<void> {
 export async function moveLink({ id, folderId }: { id: string; folderId: string | null }): Promise<void> {
   // Optimistic like releaseLink; a refused move resyncs from the server.
   links.value = links.value.map((link) => (link.id === id ? { ...link, folderId } : link));
-  const res = await send(`/auth/links/${encodeURIComponent(id)}/folder`, {
+  const res = await fetchOrNull(`/auth/links/${encodeURIComponent(id)}/folder`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ folderId }),
@@ -157,7 +153,7 @@ export async function moveLink({ id, folderId }: { id: string; folderId: string 
 }
 
 export async function claimLink(id: string): Promise<void> {
-  await send(`/auth/links/${encodeURIComponent(id)}`, { method: 'POST' });
+  await fetchOrNull(`/auth/links/${encodeURIComponent(id)}`, { method: 'POST' });
   await loadLinks();
 }
 
@@ -165,7 +161,7 @@ export async function releaseLink(id: string): Promise<void> {
   // Optimistic: the row is gone from this list either way, and a failed release
   // resurfaces on the next load rather than blocking the click.
   links.value = links.value.filter((link) => link.id !== id);
-  await send(`/auth/links/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await fetchOrNull(`/auth/links/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function updateLinkSettings({ id, patch }: { id: string; patch: UpdateLinkSettings }): Promise<boolean> {
@@ -185,7 +181,7 @@ export async function updateLinkSettings({ id, patch }: { id: string; patch: Upd
         }
       : link,
   );
-  const res = await send(`/auth/links/${encodeURIComponent(id)}`, {
+  const res = await fetchOrNull(`/auth/links/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(patch),
@@ -211,7 +207,7 @@ export async function setLinkPassword({
   id: string;
   password: string | null;
 }): Promise<string | null> {
-  const res = await send(`/auth/links/${encodeURIComponent(id)}/password`, {
+  const res = await fetchOrNull(`/auth/links/${encodeURIComponent(id)}/password`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password }),

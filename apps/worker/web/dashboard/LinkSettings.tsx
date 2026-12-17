@@ -138,7 +138,6 @@ function LinkPassword({ link }: { link: OwnedLink }) {
 export function LinkSettings({ link }: { link: OwnedLink }) {
   const [failed, setFailed] = useState(false);
   const save = async (patch: UpdateLinkSettings) => {
-    setFailed(false);
     setFailed(!(await updateLinkSettings({ id: link.id, patch })));
   };
   return (

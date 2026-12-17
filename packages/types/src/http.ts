@@ -5,10 +5,15 @@
  * caller here already validates response bodies with its own Zod schema
  * (or a plain `.ok` check), so there was nothing left for a lib to add.
  *
- * Both return `null` on a network failure so callers keep their existing
+ * All three return `null` on a network failure so callers keep their existing
  * `res.ok` / `res.status` branching for HTTP-level failures (a 403 view-only
  * link, say) without a second error channel to check.
  */
+
+/** Any method; for a request with no JSON body to stringify. */
+export function fetchOrNull(url: string, init?: RequestInit): Promise<Response | null> {
+  return fetch(url, init).catch(() => null);
+}
 
 export async function postJson(url: string, body: unknown): Promise<Response | null> {
   try {
