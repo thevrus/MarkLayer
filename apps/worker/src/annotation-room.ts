@@ -28,7 +28,7 @@ import { getIceServers } from './ice';
 import { roomDestinations } from './integrations/destinations';
 import type { SlackEnv } from './integrations/slack-config';
 import { refusedSocket } from './lock/refused-socket';
-import { type PeerInfo, readPeerInfo, sanitizeColor, sanitizeDrawingColor, sanitizeName, sanitizeUid } from './peers';
+import { type PeerInfo, readPeerInfo, sanitizeColor, sanitizeName, sanitizeUid } from './peers';
 import { OutboundQueue } from './room-outbound';
 import { relayRtc } from './room-rtc';
 import type { SaveMode } from './room-stub';
@@ -786,7 +786,6 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
     const peerId = url.searchParams.get('peerId') || crypto.randomUUID();
     const peerName = sanitizeName(url.searchParams.get('name'));
     const peerColor = sanitizeColor(url.searchParams.get('color'));
-    const peerDrawingColor = sanitizeDrawingColor({ value: url.searchParams.get('drawingColor') });
     const peerUid = sanitizeUid(url.searchParams.get('uid'));
 
     // getOps, the TURN fetch and the connecting user's session lookup are
@@ -808,7 +807,6 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
       uid: peerUid,
       name: peerName,
       color: peerColor,
-      drawingColor: peerDrawingColor,
       joinedAt: Date.now(),
       canEdit,
       userId: user?.id,
@@ -843,10 +841,7 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
     pair[1].send(JSON.stringify(init));
 
     this.broadcast(
-      {
-        type: 'peer_join',
-        peer: { id: peerId, uid: peerUid, name: peerName, color: peerColor, drawingColor: peerDrawingColor },
-      },
+      { type: 'peer_join', peer: { id: peerId, uid: peerUid, name: peerName, color: peerColor } },
       pair[1],
     );
 
@@ -929,16 +924,7 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
         const info = this.getPeerInfo(ws);
         if (!info) return;
         this.broadcast(
-          {
-            type: 'cursor',
-            peerId: info.id,
-            name: info.name,
-            color: info.color,
-            x: msg.x,
-            y: msg.y,
-            tool: msg.tool,
-            drawingColor: sanitizeDrawingColor({ value: msg.drawingColor, fallback: info.drawingColor }),
-          },
+          { type: 'cursor', peerId: info.id, name: info.name, color: info.color, x: msg.x, y: msg.y, tool: msg.tool },
           ws,
         );
         return;
@@ -958,13 +944,9 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
           ...info,
           name: sanitizeName(msg.name, info.name),
           color: sanitizeColor(msg.color, info.color),
-          drawingColor: sanitizeDrawingColor({ value: msg.drawingColor, fallback: info.drawingColor }),
         };
         this.setPeerInfo(ws, next);
-        this.broadcast(
-          { type: 'profile', peerId: next.id, name: next.name, color: next.color, drawingColor: next.drawingColor },
-          ws,
-        );
+        this.broadcast({ type: 'profile', peerId: next.id, name: next.name, color: next.color }, ws);
         return;
       }
       case 'flock': {

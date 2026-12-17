@@ -1,19 +1,21 @@
 import { Popover } from '@base-ui/react/popover';
 import { Avatar } from '@ext/components/Avatar';
+import { AvatarGroup, type AvatarGroupItem } from '@ext/components/AvatarGroup';
 import { geist } from '@ext/lib/geist';
 import { glass } from '@ext/lib/glass';
 import { localUser } from '@ext/lib/identity';
 import { portalContainer } from '@ext/lib/portal';
-import { color as activeColor } from '@ext/lib/prefs';
-import { type DepartedPeer, departedPeers, peers } from '@ext/lib/presence';
+import { departedPeers, peers } from '@ext/lib/presence';
 import type { Peer } from '@ext/lib/types';
 import { agentLabel, isAgentPeer } from '@marklayer/types/agents';
 import { cn } from '@marklayer/ui/cn';
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { capture } from './analytics';
-import { PresenceDot } from './shared';
 import { timeAgo } from './timeAgo';
+import { follow, followingPeer, onFollowScroll, setPresenting } from './ui-state';
+
+// The stack in the bar shows this many before the overflow slot takes over.
+const MAX_VISIBLE_PEERS = 3;
 
 /**
  * What one peer is doing, in the terms that peer's data can actually support.
@@ -30,70 +32,106 @@ function status(peer: Peer): string {
 
 function Row({
   name,
-  label,
+  uid,
   color,
-  drawingColor,
   agent,
-  detail,
+  note,
   dim,
+  onFollow,
+  followLabel,
 }: {
-  /** Identity only — feeds the avatar's initials, so it must stay a bare name. */
+  /** Identity only — feeds the avatar's stamp, so it must stay a bare name. */
   name: string;
-  /** What the row displays, if it differs from `name` (e.g. "Vadym (you)"). */
-  label?: ComponentChildren;
+  uid?: string;
   color: string;
-  drawingColor?: string;
   agent?: boolean;
-  detail: string;
+  /** A quiet word after the name, in the same line: "(you)", "active now", "left 5 minutes ago". */
+  note?: string;
   dim?: boolean;
+  /** Follow toggle, set only for a peer with a live cursor to scroll to. */
+  onFollow?: () => void;
+  followLabel?: string;
 }) {
-  const shown = label ?? (agent ? agentLabel(name) : name);
-  return (
-    <div class="flex items-center gap-2.5 px-3.5 py-1.5">
-      <Avatar
-        name={name}
-        color={color}
-        drawingColor={drawingColor}
-        size="md"
-        dim={dim}
-        agent={agent ? name : undefined}
-      />
-      <span
-        class={cn(
-          'text-ui tracking-ui min-w-0 flex-1 truncate font-medium',
-          dim ? 'text-(--ds-gray-900)' : 'text-(--ds-gray-1000)',
-        )}
-      >
-        {shown}
+  const shown = agent ? agentLabel(name) : name;
+  const body = (
+    <>
+      <Avatar name={name} uid={uid} color={color} size="lg" dim={dim} agent={agent ? name : undefined} />
+      <span class="min-w-0 flex-1 truncate">
+        <span class={cn('text-ui-lg font-medium tracking-ui', dim ? 'text-(--ds-gray-900)' : 'text-(--ds-gray-1000)')}>
+          {shown}
+        </span>
+        {note && <span class="ml-bond text-meta font-normal text-(--ds-gray-900)">{` ${note}`}</span>}
       </span>
-      {/* Right-aligned so every row's status shares one edge however long the name is. */}
-      <span class={cn(geist.meta, 'text-meta shrink-0 tabular-nums whitespace-nowrap')}>{detail}</span>
-    </div>
+    </>
+  );
+  if (!onFollow) return <div class="flex items-center gap-item px-panel py-bond">{body}</div>;
+  return (
+    <button
+      type="button"
+      title={followLabel}
+      onClick={onFollow}
+      class={cn(
+        'flex w-full cursor-pointer appearance-none items-center gap-item border-none bg-transparent px-panel py-bond',
+        'text-left outline-none transition-colors duration-ml-fast',
+        'hover:bg-(--ds-gray-alpha-100) focus-visible:bg-(--ds-gray-alpha-100)',
+      )}
+    >
+      {body}
+    </button>
   );
 }
 
 /**
- * Who is in the room, and who just was. Hangs off the "N online" readout, which
- * counts people but never said which — the question it obviously raises.
+ * Who is in the room, and who just was. The peer stack in the bar is the
+ * control — it already shows the people, so it opens the list of them instead
+ * of a second readout counting them. Peers first, then you, mirroring the
+ * stack beside your own name; a peer with a live cursor can be followed from
+ * their row, which is where the click on a stack avatar used to go.
  */
-export function PresenceMenu({ live, count }: { live: boolean; count: number }) {
+export function PresenceMenu() {
   const [open, setOpen] = useState(false);
   const here = [...peers.value.values()];
   const gone = departedPeers.value;
 
-  // Offline, or alone with nobody having left yet: the panel would list only
-  // you. A control that opens to tell you what the label already said is worse
-  // than no control, so the readout stays plain text until there is more.
-  if (!live || (here.length === 0 && gone.length === 0)) {
-    return (
-      <div class="flex h-8 shrink-0 items-center gap-2 px-1.5">
-        <PresenceDot live={live} />
-        <span class={cn(geist.meta, 'text-meta font-medium tabular-nums whitespace-nowrap')}>
-          {live ? `${count} online` : 'offline'}
-        </span>
-      </div>
-    );
-  }
+  // Alone, with nobody having left either: the list would say only what the
+  // stack's absence already does, so there is no control to show.
+  if (here.length === 0 && gone.length === 0) return null;
+
+  const toggleFollow = (peer: Peer) => () => {
+    if (followingPeer.value === peer.id) {
+      follow(null);
+      return;
+    }
+    if (!peer.cursor) return;
+    capture('peer_followed', { agent: isAgentPeer(peer.id) });
+    setPresenting(false);
+    follow(peer.id);
+    onFollowScroll.value?.(peer.cursor.y);
+    // The scroll this starts happens on the canvas behind the popover.
+    setOpen(false);
+  };
+
+  // With nobody live the stack falls back to who just left, so the list stays
+  // reachable in the minutes after the last peer goes.
+  const stack: AvatarGroupItem[] = here.length
+    ? here.map((p) => {
+        const agent = isAgentPeer(p.id);
+        return {
+          key: p.id,
+          name: p.name,
+          uid: p.uid,
+          color: p.color,
+          agent: agent ? p.name : undefined,
+          dim: !agent && p.cursor == null,
+        };
+      })
+    : gone.map((p) => ({
+        key: p.id,
+        name: p.name,
+        color: p.color,
+        agent: isAgentPeer(p.id) ? p.name : undefined,
+        dim: true,
+      }));
 
   return (
     <Popover.Root
@@ -106,14 +144,13 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
       <Popover.Trigger
         aria-label="Who is in this room"
         className={cn(
-          'flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-1.5',
-          'outline-none transition-colors duration-ml-fast ease-out hover:bg-(--ds-gray-alpha-100)',
+          'flex h-8 shrink-0 cursor-pointer appearance-none items-center rounded-lg border-none bg-transparent px-bond',
+          'outline-none transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
           'data-popup-open:bg-(--ds-gray-alpha-100)',
           'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--ds-focus-color)',
         )}
       >
-        <PresenceDot live={live} />
-        <span class={cn(geist.meta, 'text-meta font-medium tabular-nums whitespace-nowrap')}>{count} online</span>
+        <AvatarGroup items={stack} max={MAX_VISIBLE_PEERS} />
       </Popover.Trigger>
       <Popover.Portal container={portalContainer.value ?? undefined}>
         <Popover.Positioner
@@ -124,39 +161,41 @@ export function PresenceMenu({ live, count }: { live: boolean; count: number }) 
           collisionPadding={8}
           className="z-2147483647 outline-none"
         >
-          <Popover.Popup className={cn(geist.surface, glass.font, 'w-64 overflow-hidden py-1.5 outline-none')}>
-            <Row
-              name={localUser.name}
-              color={localUser.color}
-              drawingColor={activeColor.value}
-              detail="active now"
-              label={
-                <>
-                  {localUser.name} <span class="font-normal text-(--ds-gray-800)">(you)</span>
-                </>
-              }
-            />
-            {here.map((peer) => (
-              <Row
-                key={peer.id}
-                name={peer.name}
-                color={peer.color}
-                drawingColor={isAgentPeer(peer.id) ? undefined : peer.drawingColor}
-                agent={isAgentPeer(peer.id)}
-                detail={status(peer)}
-              />
-            ))}
+          <Popover.Popup className={cn(geist.surface, glass.font, 'w-70 overflow-hidden py-item outline-none')}>
+            {here.map((peer) => {
+              const agent = isAgentPeer(peer.id);
+              const label = agent ? agentLabel(peer.name) : peer.name;
+              return (
+                <Row
+                  key={peer.id}
+                  name={peer.name}
+                  uid={peer.uid}
+                  color={peer.color}
+                  agent={agent}
+                  note={status(peer)}
+                  onFollow={peer.cursor ? toggleFollow(peer) : undefined}
+                  followLabel={
+                    peer.cursor
+                      ? followingPeer.value === peer.id
+                        ? `Stop following ${label}`
+                        : `Follow ${label}`
+                      : undefined
+                  }
+                />
+              );
+            })}
+            <Row name={localUser.name} uid={localUser.id} color={localUser.color} note="(you)" />
             {gone.length > 0 && (
               <>
-                <div class={cn(geist.divider, 'my-1.5')} />
-                <div class={cn(geist.sectionLabel, 'px-3.5 pb-1')}>Recently left</div>
-                {gone.map((peer: DepartedPeer) => (
+                <div class={cn(geist.divider, 'my-item')} />
+                <div class={cn(geist.sectionLabel, 'px-panel pb-bond')}>Recently left</div>
+                {gone.map((peer) => (
                   <Row
                     key={peer.id}
                     name={peer.name}
                     color={peer.color}
                     agent={isAgentPeer(peer.id)}
-                    detail={`left ${timeAgo(peer.leftAt)}`}
+                    note={`left ${timeAgo(peer.leftAt)}`}
                     dim
                   />
                 ))}

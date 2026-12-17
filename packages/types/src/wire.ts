@@ -13,8 +13,6 @@ export interface Peer {
   uid?: string;
   name: string;
   color: string;
-  /** The colour this peer is drawing with right now, when they have told us. Shown as a dot on their avatar; their identity `color` never changes with it. */
-  drawingColor?: string;
   cursor: Point | null;
   tool?: string;
   lastSeen: number;
@@ -49,7 +47,6 @@ export const clientMsgSchema = z.discriminatedUnion('type', [
     x: z.number(),
     y: z.number(),
     tool: z.optional(z.string()),
-    drawingColor: z.optional(z.string()),
   }),
   z.object({
     type: z.literal('ripple'),
@@ -60,7 +57,6 @@ export const clientMsgSchema = z.discriminatedUnion('type', [
     type: z.literal('profile'),
     name: z.optional(z.string()),
     color: z.optional(z.string()),
-    drawingColor: z.optional(z.string()),
   }),
   /**
    * "Everyone follow me." Follow mode already lets one person opt into another's
@@ -80,7 +76,6 @@ const wirePeerSchema = z.object({
   uid: z.optional(z.string()),
   name: z.string(),
   color: z.string(),
-  drawingColor: z.optional(z.string()),
 });
 
 const iceServerSchema = z.looseObject({ urls: z.union([z.string(), z.array(z.string())]) });
@@ -130,7 +125,6 @@ export const serverMsgSchema = z.discriminatedUnion('type', [
     x: z.number(),
     y: z.number(),
     tool: z.optional(z.string()),
-    drawingColor: z.optional(z.string()),
   }),
   z.object({
     type: z.literal('ripple'),
@@ -144,7 +138,6 @@ export const serverMsgSchema = z.discriminatedUnion('type', [
     peerId: z.string(),
     name: z.optional(z.string()),
     color: z.optional(z.string()),
-    drawingColor: z.optional(z.string()),
   }),
   z.object({ type: z.literal('flock'), peerId: z.string(), name: z.optional(z.string()), on: z.boolean() }),
   z.object({ type: z.literal('moved'), peerId: z.string(), page: z.string() }),

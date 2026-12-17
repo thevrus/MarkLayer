@@ -18,8 +18,6 @@ export const peerInfoSchema = z.object({
   uid: z.optional(z.string()),
   name: z.string(),
   color: z.string(),
-  /** What this peer is drawing with right now. Optional like the counters: absent until the client picks a colour and tells us. */
-  drawingColor: z.optional(z.string()),
   /**
    * Connect time, and what this peer has done since. Kept on the attachment
    * rather than in an instance field because the attachment is the one piece of
@@ -62,11 +60,6 @@ export function sanitizeUid(v: unknown): string | undefined {
 
 export function sanitizeColor(c: unknown, fallback = DEFAULT_COLOR): string {
   return typeof c === 'string' && COLOR_RE.test(c) ? c : fallback;
-}
-
-/** A drawing colour the peer has not picked yet stays absent, never a default: a dot in a colour nobody chose would lie about what they will draw with. */
-export function sanitizeDrawingColor({ value, fallback }: { value: unknown; fallback?: string }): string | undefined {
-  return typeof value === 'string' && COLOR_RE.test(value) ? value : fallback;
 }
 
 /** The parsed attachment, or null when a socket carries something else. */

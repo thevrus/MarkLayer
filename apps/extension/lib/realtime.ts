@@ -8,7 +8,7 @@ import {
   SOCKET_REFILL_PER_S,
   serverMsgSchema,
 } from '@marklayer/types/wire';
-import { effect, signal } from '@preact/signals';
+import { signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
 import { track } from './analytics';
 import { announceAgentFix, syncAgentFixes } from './checkFix';
@@ -16,7 +16,6 @@ import { host } from './host-config';
 import { FALLBACK_PEER_COLOR, localUser, onProfileChange } from './identity';
 import { mergeOps } from './mergeOps';
 import { applyChange, onChange, operations } from './ops';
-import { color } from './prefs';
 import { clearDeparture, connectionStatus, noteDeparture, onCursorMove, peers } from './presence';
 import { isJoinedRoom } from './room-id';
 import { canEditFromRoom, forcedReadonly } from './session-rights';
@@ -397,14 +396,12 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
               ...existing,
               cursor: { x: msg.x, y: msg.y },
               tool: msg.tool,
-              drawingColor: msg.drawingColor || existing.drawingColor,
               lastSeen: Date.now(),
             }
           : {
               id: msg.peerId,
               name: msg.name || 'Anonymous',
               color: msg.color || FALLBACK_PEER_COLOR,
-              drawingColor: msg.drawingColor,
               cursor: { x: msg.x, y: msg.y },
               tool: msg.tool,
               lastSeen: Date.now(),
@@ -425,7 +422,6 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
             uid: p.uid,
             name: p.name,
             color: p.color,
-            drawingColor: p.drawingColor,
             cursor: null,
             lastSeen: Date.now(),
           });
@@ -457,7 +453,6 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
             ...existing,
             name: msg.name || existing.name,
             color: msg.color || existing.color,
-            drawingColor: msg.drawingColor || existing.drawingColor,
           });
           peers.value = next;
         }
@@ -491,7 +486,6 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
       uid: localUser.id,
       name: localUser.name,
       color: localUser.color,
-      drawingColor: color.peek(),
     });
     // An outage stays labelled disconnected across attempts; only a fresh
     // socket's first tries read as connecting.
@@ -611,18 +605,8 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
 
   onChange.value = sendMsg;
   onProfileChange.value = (name: string, identityColor: string) =>
-    sendMsg({ type: 'profile', name, color: identityColor, drawingColor: color.peek() });
+    sendMsg({ type: 'profile', name, color: identityColor });
   wsSend.value = sendMsg;
-
-  // A swatch pick is a presence fact too: the room's dots follow it without
-  // waiting for the next cursor move. The first run only seeds `previous`.
-  let previousDrawingColor = color.peek();
-  const stopDrawingColorWatch = effect(() => {
-    const next = color.value;
-    if (next === previousDrawingColor) return;
-    previousDrawingColor = next;
-    sendMsg({ type: 'profile', drawingColor: next });
-  });
 
   // Throttled cursor sending (50 ms = 20 Hz). Visual smoothness comes from
   // the rAF interpolator in CursorLayer reading peerCursorSamples, not from
@@ -633,7 +617,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     cursorTimer = setTimeout(() => {
       cursorTimer = null;
       if (ws?.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'cursor', x, y, tool, drawingColor: color.peek() }));
+        ws.send(JSON.stringify({ type: 'cursor', x, y, tool }));
       }
     }, 50);
   };
@@ -656,7 +640,6 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     onChange.value = null;
     onCursorMove.value = null;
     onProfileChange.value = null;
-    stopDrawingColorWatch();
     emitRipple.value = null;
     if (retryConnection.peek() === retryNow) retryConnection.value = null;
     host.capabilities.fx?.reset();

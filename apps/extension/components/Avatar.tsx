@@ -4,7 +4,6 @@ import { signal } from '@preact/signals';
 import { useId, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { AgentMark } from '../lib/agents';
 import { faceOf } from '../lib/faces';
-import { colorName } from '../lib/prefs';
 
 // Its own chunk (~10 KB gz), fetched by the first avatar drawn, so nothing waits on it.
 // Avatars are plain discs until it lands; a failed fetch may retry after a pause.
@@ -54,7 +53,6 @@ export function Avatar({
   name,
   uid,
   color,
-  drawingColor,
   agent,
   size = 'lg',
   stacked,
@@ -69,13 +67,11 @@ export function Avatar({
   uid?: string;
   /** The person's assigned colour — the stamp fill and the ring. */
   color: string;
-  /** What this person is drawing with right now, as a dot in the corner. Omitted, or equal to `color`, no dot: identity never restates itself. */
-  drawingColor?: string;
   /** An agent's id: drawn as its app icon — a disc in `color` with the white mark — instead of a stamp. */
   agent?: string;
   size?: keyof typeof SIZES;
   stacked?: boolean;
-  /** Present but idle (no live cursor). The ring fades and the stamp holds still. */
+  /** Idle or gone (no live cursor): drawn in greyscale, and the stamp holds still. */
   dim?: boolean;
   title?: string;
   onMouseEnter?: () => void;
@@ -83,10 +79,9 @@ export function Avatar({
   style?: Record<string, string | number>;
 }) {
   const box = SIZES[size];
-  // Idle is a colour step, never element opacity: in an overlapping stack a
-  // translucent avatar shows the one behind it straight through itself. Mixing
-  // toward the fill keeps every disc opaque.
-  const edge = dim ? `color-mix(in oklab, ${color} 40%, var(--ds-gray-100))` : color;
+  // Idle reads as black and white (grey ring, greyscale face), never element opacity:
+  // in an overlapping stack a translucent avatar shows the one behind it through itself.
+  const edge = dim ? 'var(--ds-gray-700)' : color;
   // An idle agent drops back to the neutral disc: white on a washed-out brand tint has no contrast.
   const filled = agent && !dim;
   const ring = stacked ? `0 0 0 1.5px ${edge}, 0 0 0 3px var(--ds-background-100)` : `0 0 0 1.5px ${edge}`;
@@ -111,18 +106,11 @@ export function Avatar({
           }),
     [render, name, face, box, color, dim, faceId],
   );
-  // The drawing colour rides as a dot, never the fill: two people drawing in
-  // step still read as themselves, and the stamp stays the person's own.
-  const dot = drawingColor && drawingColor.toLowerCase() !== color.toLowerCase() ? drawingColor : null;
-  const dotSize = Math.round(box * 0.36);
-  // Inset far enough that the dot sits whole inside the disc the overflow clips.
-  const dotInset = box * 0.11;
-  const label = title ?? (agent ? agentLabel(agent) : dot ? `${name}, drawing in ${colorName(dot)}` : name);
+  const label = title ?? (agent ? agentLabel(agent) : name);
   return (
     <div
       class={cn(
-        'ml-avatar relative rounded-full grid place-items-center shrink-0 select-none overflow-hidden',
-        filled ? 'text-white' : ['bg-(--ds-gray-100)', dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)'],
+        'ml-avatar relative rounded-full shrink-0 select-none',
         onClick && !dim ? 'cursor-pointer' : 'cursor-default',
         'transition-[color,box-shadow] duration-ml-base',
       )}
@@ -130,29 +118,22 @@ export function Avatar({
         width: box,
         height: box,
         boxShadow: ring,
-        background: filled ? color : undefined,
         ...style,
       }}
       title={label}
       onMouseEnter={onMouseEnter}
       onClick={onClick}
     >
-      {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : markup && <Stamp markup={markup} />}
-      {dot && (
-        <span
-          aria-hidden="true"
-          data-drawing-color={dot}
-          class="absolute rounded-full transition-[background-color] duration-ml-base"
-          style={{
-            width: dotSize,
-            height: dotSize,
-            right: dotInset,
-            bottom: dotInset,
-            backgroundColor: dot,
-            boxShadow: '0 0 0 1.5px var(--ds-background-100)',
-          }}
-        />
-      )}
+      <div
+        class={cn(
+          'absolute inset-0 rounded-full grid place-items-center overflow-hidden',
+          dim && 'grayscale',
+          filled ? 'text-white' : ['bg-(--ds-gray-100)', dim ? 'text-(--ds-gray-700)' : 'text-(--ds-gray-1000)'],
+        )}
+        style={{ background: filled ? color : undefined }}
+      >
+        {agent ? <AgentMark id={agent} size={Math.round(box * 0.55)} /> : markup && <Stamp markup={markup} />}
+      </div>
     </div>
   );
 }
