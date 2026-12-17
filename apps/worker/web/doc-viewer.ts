@@ -9,7 +9,7 @@
 
 import { FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
 import { DOC_PAGE_ATTR } from './docAnchor';
-import { bytesUrl } from './docSource';
+import { bytesUrl, parseUrl } from './docSource';
 import { startFrameAgent } from './frame-agent';
 
 function describeError(error: unknown): string {
@@ -89,8 +89,9 @@ async function main(): Promise<void> {
  */
 function appOrigin(): string {
   const given = new URLSearchParams(location.search).get('origin');
-  if (!given || !URL.canParse(given)) return location.origin;
-  const { origin, protocol } = new URL(given);
+  const parsed = given ? parseUrl(given) : null;
+  if (!parsed) return location.origin;
+  const { origin, protocol } = parsed;
   return origin === given && (protocol === 'https:' || protocol === 'http:') ? origin : location.origin;
 }
 

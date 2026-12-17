@@ -20,10 +20,19 @@ export function frameSrc({
   return `/doc?${new URLSearchParams(appOrigin ? { url, origin: appOrigin } : { url })}`;
 }
 
+/** `URL.canParse` is missing before Safari 17 and Chrome 120. */
+export function parseUrl(url: string): URL | null {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
 /** Where a link clicked in the frame leads: one between a zip's pages arrives absolute, and is kept as its `/h/` path. */
 export function linkTarget({ url, origin }: { url: string; origin: string }): string {
-  if (!URL.canParse(url)) return url;
-  const target = new URL(url);
+  const target = parseUrl(url);
+  if (!target) return url;
   const hosted = target.origin === origin ? parseHostedPath(target.pathname) : null;
   return hosted ? hostedEntryPath(hosted) : url;
 }
@@ -33,8 +42,8 @@ export function linkTarget({ url, origin }: { url: string; origin: string }): st
  * `parseUrlHash` joins on activation, so the annotations follow the reader there.
  */
 export function liveRoomUrl({ url, width, id }: { url: string; width: number; id: string }): string {
-  if (!id || !URL.canParse(url)) return url;
-  const live = new URL(url);
+  const live = id ? parseUrl(url) : null;
+  if (!live) return url;
   live.hash = antHash.build({ width, id });
   return live.href;
 }

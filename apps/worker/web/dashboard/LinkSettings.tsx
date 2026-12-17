@@ -12,6 +12,7 @@ import {
   type LinkAccess,
   MAX_EXPIRES_IN_SECONDS,
   type OwnedLink,
+  type UpdateLinkSettings,
 } from '../../shared/accounts';
 import { setLinkPassword, updateLinkSettings } from './session';
 
@@ -135,14 +136,18 @@ function LinkPassword({ link }: { link: OwnedLink }) {
  * the surrounding container.
  */
 export function LinkSettings({ link }: { link: OwnedLink }) {
+  const [failed, setFailed] = useState(false);
+  const save = async (patch: UpdateLinkSettings) => {
+    setFailed(false);
+    setFailed(!(await updateLinkSettings({ id: link.id, patch })));
+  };
   return (
     <div class="flex flex-col gap-2.5">
       <SettingsToggleRow label="Anyone with the link">
         <ToggleGroup
           value={[link.access]}
           onValueChange={(next: LinkAccess[]) => {
-            if (next[0] && next[0] !== link.access)
-              void updateLinkSettings({ id: link.id, patch: { access: next[0] } });
+            if (next[0] && next[0] !== link.access) void save({ access: next[0] });
           }}
           aria-label="Link access"
           className={geist.track}
@@ -160,7 +165,7 @@ export function LinkSettings({ link }: { link: OwnedLink }) {
           value={[currentExpiryKey(link.ownerExpiresAt)]}
           onValueChange={(next: string[]) => {
             const opt = EXPIRY_OPTIONS.find((o) => o.key === next[0]);
-            if (opt) void updateLinkSettings({ id: link.id, patch: { ownerExpiresIn: opt.seconds } });
+            if (opt) void save({ ownerExpiresIn: opt.seconds });
           }}
           aria-label="Link expiry"
           className={geist.track}
@@ -172,6 +177,11 @@ export function LinkSettings({ link }: { link: OwnedLink }) {
           ))}
         </ToggleGroup>
       </SettingsToggleRow>
+      {failed && (
+        <p class="text-meta leading-body m-0 text-(--ds-gray-900)" role="status">
+          Couldn't save that change. Check your connection and try again.
+        </p>
+      )}
       <SettingsToggleRow label="Password">
         <span class="text-meta text-(--ds-gray-1000)">{link.passwordProtected ? 'On' : 'Off'}</span>
       </SettingsToggleRow>

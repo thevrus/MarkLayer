@@ -29,13 +29,15 @@ initHost(
 // import. Reload into the new build, at most once a minute so a chunk that is genuinely
 // unreachable (offline, blocked) still surfaces as an error instead of a reload loop.
 const RELOADED_AT = 'marklayer:chunk-reload';
-window.addEventListener('vite:preloadError', () => {
+window.addEventListener('vite:preloadError', (event) => {
   try {
     if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT)) < 60_000) return;
     sessionStorage.setItem(RELOADED_AT, String(Date.now()));
   } catch {
     return;
   }
+  // Without this Vite rethrows the failed import, and it is reported on the way out.
+  event.preventDefault();
   markReloading();
   location.reload();
 });
