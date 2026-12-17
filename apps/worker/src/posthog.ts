@@ -71,18 +71,16 @@ const BARE_DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z][a-z0-9-]*$/;
  */
 const DOMAIN_KEY = 'blocked_domain';
 
-/** The Error Tracking issue a blocked site is filed under. */
-const blockedIssue = (domain: string) => ({
-  $exception_fingerprint: `proxy-blocked:${domain}`,
-  $issue_name: `Proxy blocked by ${domain}`,
-});
+/** Every blocked site files under one issue; `blocked_domain` breaks it down by site. */
+const BLOCKED_ISSUE = {
+  $exception_fingerprint: 'proxy-blocked',
+  $issue_name: 'Proxy blocked',
+};
 
 function scrub(props: CaptureProps): CaptureProps {
-  // Exact strings only: the domain and the issue keys built from it. Redacting the
-  // domain out of those filed every blocked site under one `<redacted>` issue.
+  // Exact strings only: the domain is the one value let through unredacted.
   const raw = props[DOMAIN_KEY];
-  const exempt: Record<string, string> =
-    typeof raw === 'string' && BARE_DOMAIN.test(raw) ? { [DOMAIN_KEY]: raw, ...blockedIssue(raw) } : {};
+  const exempt: Record<string, string> = typeof raw === 'string' && BARE_DOMAIN.test(raw) ? { [DOMAIN_KEY]: raw } : {};
   const out: CaptureProps = {};
   for (const [key, value] of Object.entries(props)) {
     out[key] = typeof value !== 'string' || exempt[key] === value ? value : scrubValue(value);
@@ -242,10 +240,9 @@ export function captureBlockedSite(
         mechanism: { handled: true, synthetic: true },
       },
     ],
-    // One issue per site, not per failure mode: a host that answers a challenge
-    // today and a 403 tomorrow is still the same site to fix and the same people
-    // to write to.
-    ...blockedIssue(domain),
+    // One issue for every blocked site: per-site issues buried real errors under
+    // hundreds of entries. Which sites, and how often, is a breakdown by `blocked_domain`.
+    ...BLOCKED_ISSUE,
     [DOMAIN_KEY]: domain,
     reason: report.kind,
     status: report.status,
