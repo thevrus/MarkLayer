@@ -97,13 +97,13 @@ export function LabelledField({
   onEnter: () => void;
 }) {
   return (
-    <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-bond">
       {/* Visible, not just an aria-label. Boxes in a column are only tellable
           apart by a placeholder that vanishes the moment somebody types. */}
       <label for={id} class={geist.sectionLabel}>
         {label}
       </label>
-      <div class={cn(geist.field, 'flex items-center py-0 px-2.5')}>
+      <div class={cn(geist.field, 'flex items-center py-0 px-group')}>
         <Input id={id} field={field} value={value} onInput={onInput} onEnter={onEnter} />
       </div>
       <Help field={field} text={helpFor(field)} />

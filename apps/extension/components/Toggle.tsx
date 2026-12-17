@@ -36,10 +36,10 @@ export function Toggle({
       <Switch.Thumb
         className={cn(
           SIZE[size].thumb,
-          'absolute top-0.5 rounded-full bg-(--ds-background-100)',
+          'absolute inset-y-0 my-auto rounded-full bg-(--ds-background-100)',
           '[box-shadow:var(--ds-shadow-border-small)]',
           'transition-[left] duration-ml-fast ease-out',
-          'data-checked:left-3.5 data-unchecked:left-0.5',
+          'data-checked:left-[14px] data-unchecked:left-[2px]',
         )}
       />
     </Switch.Root>

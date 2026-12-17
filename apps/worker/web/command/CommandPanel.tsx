@@ -30,7 +30,7 @@ function Key({ children }: { children: string }) {
 /** The footer's legend. Plain glyphs, not boxed keycaps: five boxes in a row would outweigh the list. */
 function Legend() {
   return (
-    <div class="flex items-center gap-4 h-9 px-4 border-t border-(--ds-gray-alpha-400) text-mini text-(--ds-gray-900) select-none">
+    <div class="flex items-center gap-panel h-9 px-panel border-t border-(--ds-gray-alpha-400) text-mini text-(--ds-gray-900) select-none">
       <span>
         <Key>↑↓</Key> Move
       </span>
@@ -50,7 +50,7 @@ function Legend() {
   );
 }
 
-const groupLabel = cn(geist.sectionLabel, 'px-2.5 pt-2.5 pb-1 select-none');
+const groupLabel = cn(geist.sectionLabel, 'px-group pt-group pb-bond select-none');
 const plural = (n: number) => `${n} ${n === 1 ? 'result' : 'results'}`;
 
 interface Section {
@@ -194,7 +194,7 @@ function PaletteField() {
     }
   };
   return (
-    <div class="flex items-center gap-3 h-12 px-4 border-b border-(--ds-gray-alpha-400)">
+    <div class="flex items-center gap-item h-12 px-panel border-b border-(--ds-gray-alpha-400)">
       <Search size={16} strokeWidth={1.5} class="text-(--ds-gray-900) shrink-0" aria-hidden="true" />
       <Autocomplete.Input
         autoFocus
@@ -229,14 +229,14 @@ function PaletteFilters() {
         const [v] = next;
         state.filter.value = isFilter(v) ? v : ALL;
       }}
-      className="flex items-center gap-1 px-2 py-2 border-b border-(--ds-gray-alpha-400) overflow-x-auto"
+      className="flex items-center gap-bond px-item py-item border-b border-(--ds-gray-alpha-400) overflow-x-auto"
     >
       {[ALL_CHIP, ...present].map((g) => (
         <Toggle
           key={g.id}
           value={g.id}
           className={cn(
-            'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border-none cursor-pointer shrink-0 outline-none',
+            'inline-flex items-center gap-bond h-7 px-group rounded-md border-none cursor-pointer shrink-0 outline-none',
             'text-meta font-medium transition-[background-color,color] duration-ml-fast',
             'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
             f === g.id ? geist.ctlOn : geist.ctlIdle,
@@ -260,12 +260,12 @@ function PaletteResults() {
   return (
     <>
       <Autocomplete.Status className="sr-only">{q ? plural(results.length) : ''}</Autocomplete.Status>
-      <Autocomplete.Empty className="m-0 py-10 px-6 text-center text-ui text-(--ds-gray-900) empty:hidden">
+      <Autocomplete.Empty className="m-0 py-module px-section text-center text-ui text-(--ds-gray-900) empty:hidden">
         {q ? `Nothing matches ${q}` : 'Nothing here yet'}
       </Autocomplete.Empty>
       <Autocomplete.List
         aria-label="Results"
-        className="max-h-[min(360px,52vh)] overflow-y-auto overscroll-contain px-1.5 pb-1.5 empty:hidden"
+        className="max-h-[min(360px,52vh)] overflow-y-auto overscroll-contain px-bond pb-bond empty:hidden"
       >
         {sections.map((s) => (
           <Autocomplete.Group key={s.id} items={s.items}>
@@ -280,7 +280,7 @@ function PaletteResults() {
                   index={i}
                   // Enter reaches here too: Base UI commits the highlighted row by clicking it.
                   onClick={() => actions.run({ cmd, via: 'select' })}
-                  className="flex items-center gap-3 h-9 px-2.5 rounded-lg cursor-pointer select-none outline-none data-highlighted:bg-(--ds-gray-alpha-100) active:bg-(--ds-gray-alpha-200)"
+                  className="flex items-center gap-group h-9 px-group rounded-lg cursor-pointer select-none outline-none data-highlighted:bg-(--ds-gray-alpha-100) active:bg-(--ds-gray-alpha-200)"
                 >
                   <span class="w-4 h-4 grid place-items-center shrink-0 text-(--ds-gray-900)">{cmd.glyph}</span>
                   <span class="flex-1 min-w-0 truncate text-ui text-(--ds-gray-1000) tracking-ui">{cmd.title}</span>

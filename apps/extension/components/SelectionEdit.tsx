@@ -6,7 +6,7 @@ import { textareaCls } from '../lib/buttons';
 import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
 
-const quote = 'text-ui m-0 mt-1 line-clamp-3 leading-relaxed';
+const quote = 'text-ui m-0 mt-bond line-clamp-3 leading-relaxed';
 
 interface Props {
   /** The text that was selected — the "before" side, and what a suggestion replaces. */
@@ -43,7 +43,7 @@ export function SelectionEdit({ text, suggestion, onChange, onSubmit }: Props) {
     <>
       {/* Open, the block below it is a second labelled field rather than a divider,
           so the pair needs more air between them than the closed state does. */}
-      <div class={cn('px-4 pt-3.5', open ? 'pb-3' : 'pb-2')}>
+      <div class={cn('px-panel pt-panel', open ? 'pb-group' : 'pb-item')}>
         <span class={geist.sectionLabel}>{open ? 'Original' : 'Selected text'}</span>
         <p class={cn(quote, open ? 'text-(--ds-gray-900) line-through' : 'text-(--ds-gray-1000)')}>"{text}"</p>
         {!open && (
@@ -54,7 +54,7 @@ export function SelectionEdit({ text, suggestion, onChange, onSubmit }: Props) {
               track('selection_suggest_opened');
             }}
             title="Propose replacement text for this selection"
-            class="inline-flex items-center gap-1.5 mt-2 -ml-1.5 rounded-lg px-1.5 py-1
+            class="inline-flex items-center gap-item mt-item -ml-item rounded-lg px-item py-bond
                    text-meta font-medium text-(--ds-gray-900) bg-transparent border-none cursor-pointer
                    transition-colors hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)
                    focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
@@ -67,8 +67,8 @@ export function SelectionEdit({ text, suggestion, onChange, onSubmit }: Props) {
       </div>
 
       {open && (
-        <div class="px-4 pb-2">
-          <div class="flex items-baseline justify-between gap-2 mb-1">
+        <div class="px-panel pb-item">
+          <div class="flex items-baseline justify-between gap-item mb-bond">
             <span class={geist.sectionLabel}>Replace with</span>
             <button
               type="button"
@@ -132,8 +132,8 @@ export function SuggestionDiff({
       <p class={cn(quote, 'mt-0 text-(--ds-gray-900) line-through')}>"{text}"</p>
       {/* Hanging indent so wrapped lines align under the replacement text rather
           than under the arrow, keeping the two sides of the diff on one edge. */}
-      <p class={cn(quote, 'text-(--ds-gray-1000) pl-4 -indent-4')}>
-        <span aria-hidden="true" class="text-(--ds-gray-900) mr-1">
+      <p class={cn(quote, 'text-(--ds-gray-1000) pl-panel -indent-4')}>
+        <span aria-hidden="true" class="text-(--ds-gray-900) mr-bond">
           →
         </span>
         {suggestion}

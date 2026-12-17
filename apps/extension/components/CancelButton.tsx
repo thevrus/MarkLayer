@@ -15,7 +15,7 @@ export function CancelButton({ onClick, children = 'Cancel' }: { onClick: () => 
     <button
       type="button"
       onClick={onClick}
-      class={cn(geist.ctlSm, geist.ctlIdle, 'w-auto gap-1.5 px-2 -ml-2 text-ui font-medium')}
+      class={cn(geist.ctlSm, geist.ctlIdle, 'w-auto gap-bond px-item -ml-item text-ui font-medium')}
     >
       {children}
       <kbd class={geist.kbd}>Esc</kbd>

@@ -27,7 +27,7 @@ export function Layout({ preview, children }: { preview: string; children: React
       <Preview>{preview}</Preview>
       {/* Arial is the landing page's voice, and the one brand face every inbox already has. */}
       <Body className="m-0 bg-white p-0 font-[Arial,Helvetica,sans-serif] text-ml-fg">
-        <Container className="mx-auto max-w-[480px] px-6 py-8">
+        <Container className="mx-auto max-w-[480px] px-section py-region">
           {/* With images blocked this is still the brand: the alt is the picture's own words, in white on the sky's blue. */}
           <Img
             src={`${ORIGIN}/${HEADER.file}`}
@@ -37,7 +37,7 @@ export function Layout({ preview, children }: { preview: string; children: React
             className="block h-auto w-full rounded-[12px] bg-[#4a5885] text-[17px] font-bold text-white"
           />
           {children}
-          <Text className="m-0 mt-12 text-[15px] leading-[23px] text-[#595959]">
+          <Text className="m-0 mt-module text-[15px] leading-[23px] text-[#595959]">
             <Link href={ORIGIN} className="text-[#595959] underline">
               marklayer.app
             </Link>
@@ -50,14 +50,14 @@ export function Layout({ preview, children }: { preview: string; children: React
 
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <Heading className="m-0 mt-9 text-[32px] font-normal leading-[39px] tracking-[-0.02em] text-ml-fg">
+    <Heading className="m-0 mt-region text-[32px] font-normal leading-[39px] tracking-[-0.02em] text-ml-fg">
       {children}
     </Heading>
   );
 }
 
 export function Lead({ children }: { children: ReactNode }) {
-  return <Text className="m-0 mb-7 mt-3 text-[17px] leading-[27px] text-[#4d4d4d]">{children}</Text>;
+  return <Text className="m-0 mb-section mt-group text-[17px] leading-[27px] text-[#4d4d4d]">{children}</Text>;
 }
 
 /** The one button, and the same address in the open: some clients strip the anchor, and a mail with no visible URL is a dead end. */
@@ -66,7 +66,7 @@ export function Action({ href, children }: { href: string; children: ReactNode }
     <>
       <Button
         href={href}
-        className="inline-block rounded-[8px] bg-ml-btn px-7 py-4 text-[16px] font-bold text-ml-btn-fg no-underline"
+        className="inline-block rounded-[8px] bg-ml-btn px-section py-panel text-[16px] font-bold text-ml-btn-fg no-underline"
       >
         {children}
       </Button>
@@ -83,5 +83,5 @@ export function Action({ href, children }: { href: string; children: ReactNode }
 }
 
 export function Fine({ children }: { children: ReactNode }) {
-  return <Text className="m-0 mt-6 text-[15px] leading-[23px] text-[#595959]">{children}</Text>;
+  return <Text className="m-0 mt-section text-[15px] leading-[23px] text-[#595959]">{children}</Text>;
 }

@@ -139,11 +139,11 @@ const shownName = (name: string, agent?: boolean) => (agent ? agentLabel(name) :
 
 // Fixed height, so a row with an avatar and a row without one are the same row.
 const itemCls = cn(
-  'flex h-8 items-center gap-2 px-2.5 text-meta font-medium leading-none',
+  'flex h-8 items-center gap-bond px-group text-meta font-medium leading-none',
   glass.menuItem,
   glass.menuItemHighlight,
 );
-const groupLabelCls = cn(geist.sectionLabel, 'px-2.5 pt-2 pb-1');
+const groupLabelCls = cn(geist.sectionLabel, 'px-group pt-item pb-bond');
 
 /** The 16px leading column every card-menu row has, so dots, avatars and blanks share one text axis. */
 function Lead({ children }: { children?: ComponentChildren }) {
@@ -195,7 +195,7 @@ function CardMenu({ card, roster, onOpen }: { card: BoardCard; roster: Roster; o
       triggerClass={cn(
         geist.ctlXs,
         geist.ctlIdle,
-        '-my-1 -mr-1 pointer-events-auto opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+        '-my-bond -mr-bond pointer-events-auto opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
         'data-popup-open:opacity-100 pointer-coarse:opacity-100 transition-[opacity,background-color,color]',
       )}
       trigger={<Ellipsis size={14} strokeWidth={1.75} aria-hidden="true" />}
@@ -265,7 +265,7 @@ function Media({ op }: { op: AnnotationOp }) {
       {op.tool === 'comment' && op.voice && <Mic size={12} strokeWidth={1.75} />}
       {op.tool === 'comment' && op.video && <Video size={12} strokeWidth={1.75} />}
       {files > 0 && (
-        <span class="flex items-center gap-1 tabular-nums">
+        <span class="flex items-center gap-bond tabular-nums">
           <Paperclip size={11} strokeWidth={1.75} />
           {files}
         </span>
@@ -345,7 +345,7 @@ function Card({
         draggingId.value = null;
       }}
       class={cn(
-        'group relative rounded-lg bg-(--ds-background-100) p-3 select-none',
+        'group relative rounded-lg bg-(--ds-background-100) p-panel select-none',
         // The hairline is the shadow's first layer, Geist-style, so hover can
         // firm the edge up without the box ever changing size or lifting.
         '[box-shadow:var(--ds-shadow-border-small)] transition-[box-shadow,opacity] duration-ml-fast ease-out',
@@ -384,8 +384,8 @@ function Card({
         )}
       />
       <div class="pointer-events-none relative">
-        <div class="flex items-center gap-2">
-          <span class="flex min-w-0 items-center gap-2" aria-hidden="true">
+        <div class="flex items-center gap-item">
+          <span class="flex min-w-0 items-center gap-bond" aria-hidden="true">
             <Avatar name={author} uid={op.authorId} color={op.color} agent={agent} size="md" />
             <span class="min-w-0 truncate text-meta font-medium text-(--ds-gray-1000)">{author}</span>
             <span class="shrink-0 text-meta tabular-nums text-(--ds-gray-900)">{timeAgo(op.ts)}</span>
@@ -396,23 +396,23 @@ function Card({
         </div>
 
         {card.body && (
-          <p aria-hidden="true" class="m-0 mt-2 line-clamp-3 text-ui leading-body text-(--ds-gray-1000)">
+          <p aria-hidden="true" class="m-0 mt-item line-clamp-3 text-ui leading-body text-(--ds-gray-1000)">
             <MentionText text={card.body} mentions={op.mentions} />
           </p>
         )}
         {op.tool === 'selection' && op.suggestion && (
-          <p aria-hidden="true" class="m-0 mt-2 text-ui leading-body">
+          <p aria-hidden="true" class="m-0 mt-item text-ui leading-body">
             <del class="line-clamp-2 text-(--ds-gray-900) decoration-(--ds-gray-700)">{op.text}</del>
             <ins class="line-clamp-2 text-(--ds-gray-1000) no-underline">{op.suggestion}</ins>
           </p>
         )}
 
-        <div aria-hidden="true" class="mt-2.5 flex h-4 items-center gap-3 text-meta text-(--ds-gray-900)">
+        <div aria-hidden="true" class="mt-group flex h-4 items-center gap-group text-meta text-(--ds-gray-900)">
           <span class="shrink-0">{card.label}</span>
           {isSiteWide(op) && <SiteLabel class="shrink-0" />}
           {op.priority && <PriorityBadge priority={op.priority} class="shrink-0" />}
           {card.replies > 0 && (
-            <span class="flex shrink-0 items-center gap-1 tabular-nums">
+            <span class="flex shrink-0 items-center gap-bond tabular-nums">
               <MessageSquare size={11} strokeWidth={1.75} aria-hidden="true" />
               {card.replies}
             </span>
@@ -420,7 +420,7 @@ function Card({
           <Media op={op} />
           {/* Desktop is the default; only the exception earns a mark. */}
           {deviceOf(op) !== 'desktop' && (
-            <span class="flex shrink-0 items-center gap-1">
+            <span class="flex shrink-0 items-center gap-bond">
               <DeviceIcon size={11} strokeWidth={1.75} aria-hidden="true" />
               {DEVICE_LABELS[deviceOf(op)]}
             </span>
@@ -491,9 +491,9 @@ function Column({
         over && '[box-shadow:inset_0_0_0_1px_var(--ds-blue-800)]',
       )}
     >
-      {/* px-5, not the track's own px-2: the header's dot and label then sit on
-          the same two axes as every card's, since a card adds 12px of its own. */}
-      <header class="flex shrink-0 items-center gap-2 h-9 px-5">
+      {/* the section inset, not the track's own item inset: the header's dot and label then sit on
+          the same two axes as every card's, since a card adds a panel of its own. */}
+      <header class="flex shrink-0 items-center gap-bond h-9 px-section">
         <StatusDot status={status} />
         <h3 class="m-0 min-w-0 truncate text-meta font-medium tracking-ui text-(--ds-gray-1000)">
           {STATUS_LABELS[status]}
@@ -501,9 +501,9 @@ function Column({
         <span class="text-meta tabular-nums text-(--ds-gray-900)">{cards.length}</span>
       </header>
       {/* The empty column says nothing — its own surface is the drop target.
-          `pt-0.5` clears the cut: a card's hairline is an outset box-shadow, and
+          `pt-bond` clears the cut: a card's hairline is an outset box-shadow, and
           with no top padding `overflow-y-auto` slices the first card's top edge. */}
-      <div class="flex min-h-24 flex-col gap-2 overflow-y-auto px-2 pt-0.5 pb-2">
+      <div class="flex min-h-24 flex-col gap-item overflow-y-auto px-item pt-bond pb-item">
         {cards.map((card) => (
           <Card key={card.op.id} card={card} roster={roster} readonly={readonly} onOpen={() => onOpen(card)} />
         ))}
@@ -514,7 +514,7 @@ function Column({
 
 /** A labelled header control: `ctl`'s states at text width. */
 const toolCls = cn(
-  'relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 appearance-none border-none bg-transparent',
+  'relative inline-flex h-8 shrink-0 items-center gap-bond rounded-lg px-group appearance-none border-none bg-transparent',
   'cursor-pointer outline-none text-meta font-medium transition-[background-color,color] duration-ml-fast',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
   geist.ctlIdle,
@@ -691,10 +691,10 @@ export function AnnotationBoard() {
       aria-modal="true"
       aria-label="Annotation board"
     >
-      <header class={cn(geist.bar, 'flex h-14 shrink-0 items-center gap-1 px-5')}>
+      <header class={cn(geist.bar, 'flex h-14 shrink-0 items-center gap-bond px-section')}>
         {/* Baselines, not centres: the host is a subtitle to the title, and the
             controls to their right are boxes that centre on the bar instead. */}
-        <div class="mr-auto flex min-w-0 items-baseline gap-2.5">
+        <div class="mr-auto flex min-w-0 items-baseline gap-group">
           <h2 class="m-0 text-body font-semibold tracking-ui text-(--ds-gray-1000)">Board</h2>
           {host && <span class="min-w-0 truncate text-meta text-(--ds-gray-900)">{host}</span>}
           {shown.length !== all.length && (
@@ -707,7 +707,7 @@ export function AnnotationBoard() {
           <>
             {/* Drag is the card's own affordance; the keys are the part nobody would guess. */}
             {!readonly && (
-              <span class="mr-2 hidden items-center gap-1.5 text-meta text-(--ds-gray-900) xl:inline-flex">
+              <span class="mr-item hidden items-center gap-item text-meta text-(--ds-gray-900) xl:inline-flex">
                 <kbd class={geist.kbd}>←</kbd>
                 <kbd class={geist.kbd}>→</kbd>
                 move a focused card
@@ -732,13 +732,13 @@ export function AnnotationBoard() {
       {all.length === 0 ? (
         // Five empty columns is a board asking to be filled by a page that has
         // nothing on it yet. One line, on the way back to the page.
-        <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+        <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-item px-section text-center">
           <MessageSquare size={24} strokeWidth={1.5} class="text-(--ds-gray-700)" aria-hidden="true" />
           <span class="text-ui font-medium text-(--ds-gray-1000)">Nothing to triage yet</span>
           <span class="text-meta text-(--ds-gray-900)">Comments, areas and selections land here as you make them</span>
         </div>
       ) : (
-        <div class="flex min-h-0 flex-1 gap-3 overflow-x-auto px-5 py-4">
+        <div class="flex min-h-0 flex-1 gap-group overflow-x-auto px-section py-panel">
           {COLUMNS.map((status) => (
             <Column
               key={status}

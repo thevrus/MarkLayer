@@ -35,21 +35,21 @@ export function DemoStage() {
               <div class="lp-window">
                 {/* Browser chrome, Safari's at rest: the lights, back and forward, the address in the middle. */}
                 <div
-                  class="lp-window-bar grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center sm:grid-cols-[1fr_minmax(0,30rem)_1fr] gap-3 px-3.5 font-ui"
+                  class="lp-window-bar grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center sm:grid-cols-[1fr_minmax(0,30rem)_1fr] gap-group px-panel font-ui"
                   aria-hidden="true"
                 >
-                  <span class="flex items-center gap-4">
-                    <span class="flex gap-2">
+                  <span class="flex items-center gap-panel">
+                    <span class="flex gap-item">
                       {LIGHTS.map((color) => (
                         <i key={color} class="lp-window-light" style={{ background: color }} />
                       ))}
                     </span>
-                    <span class="hidden items-center gap-3 text-ml-fg/25 sm:flex">
+                    <span class="hidden items-center gap-item text-ml-fg/25 sm:flex">
                       <ChevronLeft size={18} strokeWidth={2} />
                       <ChevronRight size={18} strokeWidth={2} />
                     </span>
                   </span>
-                  <span class="flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-md bg-ml-fg/[0.06] px-3 text-meta text-ml-fg/70">
+                  <span class="flex h-7 min-w-0 items-center justify-center gap-bond rounded-md bg-ml-fg/[0.06] px-group text-meta text-ml-fg/70">
                     <Lock size={11} strokeWidth={2.25} class="shrink-0 text-ml-fg/45" />
                     {/* Safari shows the bare domain at rest; the room's path only fits from `sm`. */}
                     <span class="truncate">
@@ -64,7 +64,7 @@ export function DemoStage() {
           </div>
         </div>
       </div>
-      <figcaption class="mt-5 text-center text-ui text-ml-fg/60">
+      <figcaption class="mt-section text-center text-ui text-ml-fg/60">
         A live Wikipedia article in a shared room. Draw on it; everyone reading this page sees it. The board resets
         every hour.
       </figcaption>

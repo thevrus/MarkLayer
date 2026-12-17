@@ -10,7 +10,6 @@ import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
 import { CURSOR_COLORS, cursorColorName, localUser, randomUserName, setUserColor } from '../lib/identity';
 import { portalContainer } from '../lib/portal';
-import { color as activeColor } from '../lib/prefs';
 import { peers } from '../lib/presence';
 import { relabelOwnWork, setUserName } from '../lib/rename';
 import { Avatar } from './Avatar';
@@ -62,7 +61,7 @@ export function IdentityCard() {
     >
       <Popover.Trigger
         className={cn(
-          'flex items-center gap-1.5 h-8 pl-1 pr-2 rounded-md shrink-0 cursor-pointer',
+          'flex items-center gap-item h-8 pl-bond pr-item rounded-md shrink-0 cursor-pointer',
           'appearance-none border-none bg-transparent outline-none',
           'transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
           'data-popup-open:bg-(--ds-gray-alpha-100)',
@@ -71,7 +70,7 @@ export function IdentityCard() {
         )}
         aria-label={`You, ${localUser.name}. Edit your name and color`}
       >
-        <Avatar name={localUser.name} uid={localUser.id} color={localUser.color} drawingColor={activeColor.value} />
+        <Avatar name={localUser.name} uid={localUser.id} color={localUser.color} />
         <span class="max-w-24 truncate text-ui font-medium text-(--ds-gray-1000)">{localUser.name}</span>
       </Popover.Trigger>
       <Popover.Portal container={portalContainer.value ?? undefined}>
@@ -85,7 +84,7 @@ export function IdentityCard() {
         >
           <Popover.Popup
             initialFocus={inputRef}
-            className={cn(geist.surface, glass.font, 'w-[272px] p-3 outline-none')}
+            className={cn(geist.surface, glass.font, 'w-[272px] p-panel outline-none')}
           >
             <Popover.Title className="sr-only">Your name and color</Popover.Title>
             <NameRow
@@ -99,11 +98,11 @@ export function IdentityCard() {
                 close();
               }}
             />
-            <p class={cn(geist.sectionLabel, 'mt-3 mb-1.5')}>Cursor color</p>
+            <p class={cn(geist.sectionLabel, 'mt-group mb-bond')}>Cursor color</p>
             <ColorRow />
             {/* One slot for both lines, sized for the longer of the two, so a
                 collision notice cannot jog the card taller under the pointer. */}
-            <Popover.Description className="mt-3 block min-h-9 text-meta leading-body text-(--ds-gray-900)">
+            <Popover.Description className="mt-group block min-h-9 text-meta leading-body text-(--ds-gray-900)">
               {taken ? (
                 <span class="font-medium text-(--ds-gray-1000)">That name is taken in this room.</span>
               ) : (
@@ -132,9 +131,9 @@ function NameRow({
   onDone: () => void;
 }) {
   return (
-    <div class="flex items-center gap-2">
-      <Avatar name={shown} uid={localUser.id} color={localUser.color} drawingColor={activeColor.value} />
-      <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-1 pl-2.5 pr-1')}>
+    <div class="flex items-center gap-item">
+      <Avatar name={shown} uid={localUser.id} color={localUser.color} />
+      <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-bond pl-group pr-bond')}>
         <input
           ref={inputRef}
           name="displayName"
@@ -197,7 +196,7 @@ function ColorRow() {
         track('identity_color_changed');
       }}
       aria-label="Cursor color"
-      className="flex items-center -mx-1"
+      className="flex items-center -mx-bond"
     >
       {CURSOR_COLORS.map((c) => (
         <Radio.Root

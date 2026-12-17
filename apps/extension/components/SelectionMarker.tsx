@@ -97,7 +97,7 @@ export function SelectionMarker({
         class={cn(
           'absolute',
           flipV ? 'bottom-0' : 'top-0',
-          flipH ? 'right-full pr-2.5' : 'left-full pl-2.5',
+          flipH ? 'right-full pr-group' : 'left-full pl-group',
           'pointer-events-none group-hover/sel:pointer-events-auto',
           lift && 'pointer-events-auto',
         )}
@@ -125,9 +125,9 @@ export function SelectionMarker({
             onDelete={triage ? () => deleteOp(op.id) : undefined}
           />
 
-          <div class={cn(geist.divider, 'mx-3')} />
+          <div class={cn(geist.divider, 'mx-panel')} />
 
-          <div class="px-3.5 py-3">
+          <div class="px-panel py-group">
             {op.suggestion ? (
               <SuggestionDiff text={op.text} suggestion={op.suggestion} resolved={resolved} />
             ) : (
@@ -135,23 +135,23 @@ export function SelectionMarker({
             )}
             {op.comment && (
               <p
-                class="text-ui text-(--ds-gray-1000) m-0 mt-2 leading-body wrap-break-word whitespace-pre-wrap"
+                class="text-ui text-(--ds-gray-1000) m-0 mt-item leading-body wrap-break-word whitespace-pre-wrap"
                 style={{ textDecoration: resolved ? 'line-through' : 'none', opacity: resolved ? 0.55 : 1 }}
               >
                 {children}
               </p>
             )}
-            <Reactions class="mt-2" opId={op.id} reactions={op.reactions} />
+            <Reactions class="mt-item" opId={op.id} reactions={op.reactions} />
           </div>
 
           <ThreadReplies replies={getReplies(op.id)} resolveUrl={resolveUrl} />
 
-          <div class={cn(geist.divider, 'mx-3')} />
+          <div class={cn(geist.divider, 'mx-panel')} />
 
           {triage && (
             <>
               <TriageSection opId={op.id} status={status} assignee={op.assignee ?? null} />
-              <div class={cn(geist.divider, 'mx-3')} />
+              <div class={cn(geist.divider, 'mx-panel')} />
             </>
           )}
 

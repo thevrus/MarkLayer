@@ -10,7 +10,7 @@ export const TRACK_BOX_TRANSITION =
 
 export const glass = {
   /** Base UI `Menu.Popup` shell — the context menu and the triage dropdowns share it. */
-  menuPopup: `py-1 select-none outline-none origin-(--transform-origin)
+  menuPopup: `py-item select-none outline-none origin-(--transform-origin)
     transition-[opacity,scale] duration-ml-fast ease-ml-spring
     data-starting-style:opacity-0 data-starting-style:scale-95
     data-ending-style:opacity-0 data-ending-style:scale-95`,

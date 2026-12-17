@@ -65,7 +65,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   const setHint = useHintSetter();
   const focusOn = () => hint && setHint(hint);
   return (
-    <div class="flex items-center justify-between gap-3 h-9" onMouseEnter={focusOn} onFocusIn={focusOn}>
+    <div class="flex items-center justify-between gap-group h-9" onMouseEnter={focusOn} onFocusIn={focusOn}>
       <span class="text-ui text-(--ds-gray-1000)">{label}</span>
       <span class="shrink-0 inline-flex items-center">{children}</span>
     </div>
@@ -76,8 +76,8 @@ function Section({ children, title }: { children: ComponentChildren; title?: str
   return (
     <>
       <div class={geist.divider} />
-      <div class={title ? 'px-4 pt-3 pb-3.5' : 'px-4 py-1.5'}>
-        {title && <div class={cn(sectionLabel, 'mb-2.5')}>{title}</div>}
+      <div class={title ? 'px-panel pt-group pb-panel' : 'px-panel py-item'}>
+        {title && <div class={cn(sectionLabel, 'mb-group')}>{title}</div>}
         {children}
       </div>
     </>
@@ -111,7 +111,7 @@ const LINE_WIDTHS = [1, 2, 3, 5, 8, 12, 20];
 
 const fieldSelect = cn(
   geist.field,
-  'w-full h-8 pl-2.5 pr-7 appearance-none cursor-pointer outline-none',
+  'w-full h-8 pl-group pr-[28px] appearance-none cursor-pointer outline-none',
   'text-ui tabular-nums text-(--ds-gray-1000)',
   'hover:border-(--ds-gray-700)',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1',
@@ -217,7 +217,7 @@ function ChevronLinkRow({ icon, label, href, hint }: { icon: IconName; label: st
       onClick={() => track('settings_row_clicked', { row: label })}
       class={cn(geist.row, geist.rowHover)}
     >
-      <span class="inline-flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-item">
         <span class="text-(--ds-gray-900)">
           <Icon name={icon} size={14} strokeWidth={1.5} />
         </span>
@@ -242,7 +242,7 @@ function ShareRow() {
         requestShare();
         showSettings.value = false;
       }}
-      class={cn(geist.row, geist.rowHover, 'justify-start gap-2.5')}
+      class={cn(geist.row, geist.rowHover, 'justify-start gap-item')}
     >
       <span class="text-(--ds-gray-900)">
         <Icon name="share" size={14} strokeWidth={1.5} />
@@ -270,7 +270,7 @@ function SupportRow({ open }: { open: () => void }) {
         open();
         showSettings.value = false;
       }}
-      class={cn(geist.row, geist.rowHover, 'justify-start gap-2.5')}
+      class={cn(geist.row, geist.rowHover, 'justify-start gap-item')}
     >
       <span class="text-(--ds-gray-900)">
         <Icon name="heart" size={14} strokeWidth={1.5} />
@@ -297,13 +297,13 @@ function RoomIdRow() {
       }}
       class={cn(geist.row, geist.rowHover)}
     >
-      <span class="inline-flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-item">
         <span class="text-(--ds-gray-900)">
           <Icon name="link" size={14} strokeWidth={1.5} />
         </span>
         Room ID
       </span>
-      <span class={cn(geist.meta, 'inline-flex items-center gap-1.5 min-w-0')}>
+      <span class={cn(geist.meta, 'inline-flex items-center gap-bond min-w-0')}>
         <code class="text-meta font-mono truncate max-w-35">{roomId}</code>
         <Icon name={copied.value ? 'check' : 'copy'} size={13} strokeWidth={1.5} />
       </span>
@@ -355,7 +355,7 @@ function JoinRoomRow() {
           track('settings_row_clicked', { row: 'Join a room' });
           setEditing(true);
         }}
-        class={cn(geist.row, geist.rowHover, 'justify-start gap-2.5')}
+        class={cn(geist.row, geist.rowHover, 'justify-start gap-item')}
       >
         <span class="text-(--ds-gray-900)">
           <Icon name="arrow" size={14} strokeWidth={1.5} />
@@ -366,7 +366,7 @@ function JoinRoomRow() {
   }
 
   return (
-    <div class={cn(geist.row, 'gap-2.5')}>
+    <div class={cn(geist.row, 'gap-item')}>
       <span class="text-(--ds-gray-900) shrink-0">
         <Icon name="arrow" size={14} strokeWidth={1.5} />
       </span>
@@ -390,7 +390,7 @@ function JoinRoomRow() {
 
 function PanelHeader() {
   return (
-    <div class="flex items-center justify-between px-4 h-11">
+    <div class="flex items-center justify-between px-panel h-11">
       <span class="text-ui font-semibold tracking-ui text-(--ds-gray-1000)">MarkLayer</span>
       <span class={cn(geist.meta, 'text-meta tabular-nums')}>v{version}</span>
     </div>
@@ -402,7 +402,11 @@ function PanelFootnote({ text }: { text: string }) {
   // top edge upward and looks like the panel is jumping. It holds 4 wrapped lines
   // at this size on a 264px content width, so every hint has to fit in ~120
   // characters; a longer one gets its tail clipped rather than wrapping.
-  return <div class="px-4 pt-2.5 pb-3.5 text-meta leading-snug text-(--ds-gray-900) h-22 overflow-hidden">{text}</div>;
+  return (
+    <div class="px-panel pt-group pb-panel text-meta leading-snug text-(--ds-gray-900) h-22 overflow-hidden">
+      {text}
+    </div>
+  );
 }
 
 export function SettingsPanel() {

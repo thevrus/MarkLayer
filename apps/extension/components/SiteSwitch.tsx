@@ -11,7 +11,7 @@ export function SiteSwitch({ checked, onChange }: { checked: boolean; onChange: 
   if (!host.capabilities.siteScope()) return null;
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the switch as a button inside the label.
-    <label class="inline-flex items-center gap-1.5 h-7 px-1 text-meta text-(--ds-gray-900) select-none">
+    <label class="inline-flex items-center gap-bond h-7 px-bond text-meta text-(--ds-gray-900) select-none">
       <Toggle size="sm" checked={checked} onChange={onChange} />
       Site-wide
       <Tooltip text="For a header, nav or footer: show this on every page of the site that has the element" wrap />
@@ -23,7 +23,7 @@ export function SiteSwitch({ checked, onChange }: { checked: boolean; onChange: 
 export function SiteLabel({ class: cls }: { class?: string }) {
   return (
     <span
-      class={cn('text-meta inline-flex items-center gap-1 font-medium whitespace-nowrap text-(--ds-gray-900)', cls)}
+      class={cn('text-meta inline-flex items-center gap-bond font-medium whitespace-nowrap text-(--ds-gray-900)', cls)}
     >
       <Globe size={11} strokeWidth={2} aria-hidden="true" />
       Site-wide

@@ -9,7 +9,7 @@ export function VideoPlayer({ id, resolveUrl }: { id: string; resolveUrl: (id: s
       preload="metadata"
       src={resolveUrl(id)}
       aria-label="Video note"
-      class="mt-1.5 aspect-video w-full max-w-full rounded-md bg-black object-contain"
+      class="mt-item aspect-video w-full max-w-full rounded-md bg-black object-contain"
     />
   );
 }

@@ -22,7 +22,7 @@ type DialogSpec = { kind: 'create' } | { kind: 'rename'; folder: Folder } | { ki
 const dialog = signal<DialogSpec | null>(null);
 
 const MENU_ITEM =
-  'flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-ui cursor-pointer border-none transition-colors bg-transparent text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) data-highlighted:bg-(--ds-gray-alpha-100)';
+  'flex items-center justify-between gap-item px-group py-item rounded-md text-ui cursor-pointer border-none transition-colors bg-transparent text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) data-highlighted:bg-(--ds-gray-alpha-100)';
 
 /** The links a filter leaves on screen. */
 export function inFilter({ link, filter }: { link: OwnedLink; filter: FolderFilter }): boolean {
@@ -37,7 +37,7 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
       aria-pressed={active}
       onClick={onClick}
       class={cn(
-        'text-ui h-7 max-w-48 shrink-0 cursor-pointer truncate rounded-md border-none px-2.5 font-medium transition-colors duration-ml-fast',
+        'text-ui h-7 max-w-48 shrink-0 cursor-pointer truncate rounded-md border-none px-group font-medium transition-colors duration-ml-fast',
         active
           ? 'bg-(--ds-gray-alpha-200) text-(--ds-gray-1000)'
           : 'bg-transparent text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)',
@@ -53,7 +53,7 @@ export function FolderBar() {
   const filter = folderFilter.value;
   const active = filter.kind === 'folder' ? folders.value.find((f) => f.id === filter.id) : undefined;
   return (
-    <div class="mb-4 flex flex-wrap items-center gap-1">
+    <div class="mb-panel flex flex-wrap items-center gap-bond">
       <Chip
         label="All"
         active={filter.kind === 'all'}
@@ -103,7 +103,7 @@ function FolderActions({ folder }: { folder: Folder }) {
       </Menu.Trigger>
       <Menu.Portal container={portalContainer.value ?? undefined}>
         <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'min-w-40 p-1 text-ui text-(--ds-gray-1000)')}>
+          <Menu.Popup className={cn(geist.surface, 'min-w-40 p-bond text-ui text-(--ds-gray-1000)')}>
             <Menu.Item
               className={MENU_ITEM}
               onClick={() => {
@@ -138,8 +138,8 @@ export function MoveMenu({ link, class: className }: { link: OwnedLink; class: s
       </Menu.Trigger>
       <Menu.Portal container={portalContainer.value ?? undefined}>
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'max-h-80 min-w-48 max-w-72 overflow-y-auto p-1 text-ui')}>
-            <div class={cn(geist.sectionLabel, 'px-2.5 pt-1.5 pb-1')}>Move to folder</div>
+          <Menu.Popup className={cn(geist.surface, 'max-h-80 min-w-48 max-w-72 overflow-y-auto p-bond text-ui')}>
+            <div class={cn(geist.sectionLabel, 'px-group pt-item pb-bond')}>Move to folder</div>
             <Menu.RadioGroup
               value={link.folderId ?? NO_FOLDER}
               onValueChange={(value: string) =>
@@ -151,7 +151,7 @@ export function MoveMenu({ link, class: className }: { link: OwnedLink; class: s
                 <FolderRadio key={folder.id} label={folder.name} value={folder.id} />
               ))}
             </Menu.RadioGroup>
-            <div class="mx-2 my-1 h-px bg-(--ds-gray-alpha-400)" />
+            <div class="mx-item my-bond h-px bg-(--ds-gray-alpha-400)" />
             <Menu.Item
               className={MENU_ITEM}
               onClick={() => {
@@ -193,7 +193,7 @@ export function FolderDialog() {
         <Dialog.Popup
           className={cn(
             geist.surface,
-            'fixed top-1/2 left-1/2 z-2147483647 w-[360px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 p-5',
+            'fixed top-1/2 left-1/2 z-2147483647 w-[360px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 p-section',
           )}
         >
           {spec && <DialogBody spec={spec} />}
@@ -231,13 +231,13 @@ function DialogBody({ spec }: { spec: DialogSpec }) {
         {spec.kind === 'create' ? 'New folder' : spec.kind === 'rename' ? 'Rename folder' : 'Delete folder'}
       </Dialog.Title>
       {spec.kind === 'delete' ? (
-        <Dialog.Description className="text-ui leading-body mt-2 mb-0 text-(--ds-gray-900)">
+        <Dialog.Description className="text-ui leading-body mt-item mb-0 text-(--ds-gray-900)">
           Delete <span class="text-(--ds-gray-1000)">{spec.folder.name}</span>? Its links are not deleted, they move
           back to Unfiled.
         </Dialog.Description>
       ) : (
-        <div class="mt-3 flex flex-col gap-2">
-          <div class={cn(geist.field, 'flex h-11 items-center px-3 sm:h-10')}>
+        <div class="mt-group flex flex-col gap-item">
+          <div class={cn(geist.field, 'flex h-11 items-center px-group sm:h-10')}>
             <input
               type="text"
               required
@@ -261,7 +261,7 @@ function DialogBody({ spec }: { spec: DialogSpec }) {
           ) : null}
         </div>
       )}
-      <div class="mt-5 flex justify-end gap-2">
+      <div class="mt-section flex justify-end gap-item">
         <Dialog.Close className={cn(geist.actionBtn, geist.ctlIdle, 'mx-0')}>Cancel</Dialog.Close>
         <button
           type="submit"

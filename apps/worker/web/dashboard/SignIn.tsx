@@ -8,11 +8,11 @@ import { Logo } from '../shared';
 import { requestSignIn } from './session';
 
 /** Geist's card: the hairline comes from the shadow's first layer, so no border. */
-const CARD = 'rounded-xl bg-(--ds-background-100) p-5 [box-shadow:var(--ds-shadow-border-small)]';
+const CARD = 'rounded-xl bg-(--ds-background-100) p-section [box-shadow:var(--ds-shadow-border-small)]';
 
 function Frame({ children }: { children: ComponentChildren }) {
   return (
-    <div class="flex min-h-dvh flex-col items-center justify-center px-5 py-12">
+    <div class="flex min-h-dvh flex-col items-center justify-center px-section py-module">
       <div class="w-full max-w-[23rem]">{children}</div>
     </div>
   );
@@ -39,7 +39,7 @@ export function SignIn() {
   if (sent.value) {
     return (
       <Frame>
-        <div class="mb-6 flex flex-col items-center gap-3 text-center">
+        <div class="mb-section flex flex-col items-center gap-group text-center">
           <Logo size={28} />
           <h1 class="text-title tracking-display font-semibold text-(--ds-gray-1000)">Check your email</h1>
         </div>
@@ -50,7 +50,7 @@ export function SignIn() {
           </p>
           <button
             type="button"
-            class={cn(secondaryBtn, 'mt-5 h-11 w-full sm:h-10')}
+            class={cn(secondaryBtn, 'mt-section h-11 w-full sm:h-10')}
             onClick={() => {
               sent.value = false;
             }}
@@ -64,7 +64,7 @@ export function SignIn() {
 
   return (
     <Frame>
-      <div class="mb-6 flex flex-col items-center gap-3 text-center">
+      <div class="mb-section flex flex-col items-center gap-group text-center">
         <Logo size={28} />
         <h1 class="text-title tracking-display font-semibold text-(--ds-gray-1000)">Your links</h1>
         <p class="text-meta leading-body text-balance text-(--ds-gray-900)">
@@ -72,11 +72,11 @@ export function SignIn() {
         </p>
       </div>
 
-      <form class={cn(CARD, 'flex flex-col gap-2')} onSubmit={submit}>
+      <form class={cn(CARD, 'flex flex-col gap-item')} onSubmit={submit}>
         <label class="text-meta font-medium text-(--ds-gray-900)" for="ml-email">
           Email
         </label>
-        <div class={cn(geist.field, 'flex h-11 items-center px-3 sm:h-10')}>
+        <div class={cn(geist.field, 'flex h-11 items-center px-group sm:h-10')}>
           <input
             id="ml-email"
             type="email"
@@ -102,13 +102,13 @@ export function SignIn() {
         <button
           type="submit"
           disabled={sending.value}
-          class={cn(submitBtn, 'mt-2 h-11 w-full disabled:opacity-50 sm:h-10')}
+          class={cn(submitBtn, 'mt-item h-11 w-full disabled:opacity-50 sm:h-10')}
         >
           {sending.value ? 'Sending…' : 'Email me a link'}
         </button>
       </form>
 
-      <p class="text-meta leading-body mt-4 text-balance text-center text-(--ds-gray-900)">
+      <p class="text-meta leading-body mt-panel text-balance text-center text-(--ds-gray-900)">
         No password. Annotating never needs an account, and links you already shared are unaffected.
       </p>
     </Frame>

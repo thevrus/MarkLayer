@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 export function CursorLabel({ color, children }: { color: string; children: ComponentChildren }) {
   return (
     <div
-      class="flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-ui font-semibold text-white leading-none"
+      class="flex items-center whitespace-nowrap rounded-full px-group py-item text-ui font-semibold text-white leading-none"
       style={{
         background: `linear-gradient(180deg, color-mix(in srgb, ${color} 80%, white 20%) 0%, ${color} 100%)`,
         borderTop: '0.5px solid rgba(255,255,255,0.25)',

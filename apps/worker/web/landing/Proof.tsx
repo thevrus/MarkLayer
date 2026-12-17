@@ -29,7 +29,7 @@ export function MarginNote({
         height="52"
         viewBox="0 0 44 52"
         fill="none"
-        class={cn('mt-3 shrink-0', flip ? 'mr-1 -scale-x-100' : 'ml-1')}
+        class={cn('mt-group shrink-0', flip ? 'mr-bond -scale-x-100' : 'ml-bond')}
       >
         <path
           d="M4 2c14 6 24 20 22 44M14 36l12 11 9-13"

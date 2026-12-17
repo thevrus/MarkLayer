@@ -83,7 +83,7 @@ export function MultiSelectPopover({
       onMouseDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div class="px-4 pt-3.5 pb-1.5 flex items-center justify-between">
+      <div class="px-panel pt-panel pb-item flex items-center justify-between">
         <span class={geist.sectionLabel}>
           {count} element{count === 1 ? '' : 's'} selected
         </span>
@@ -99,7 +99,7 @@ export function MultiSelectPopover({
         />
       </div>
 
-      <div class="px-3.5 pb-2.5">
+      <div class="px-panel pb-group">
         <textarea
           ref={setTaRef}
           placeholder="What should change across these elements?"
@@ -119,9 +119,9 @@ export function MultiSelectPopover({
         />
       </div>
 
-      <div class={cn(geist.divider, 'mx-3.5')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
 
-      <div class="flex items-center justify-between gap-2 px-4 py-2.5">
+      <div class="flex items-center justify-between gap-item px-panel py-group">
         <CancelButton onClick={onCancel} />
         <button type="button" onClick={() => onCommit(taRef.current?.value.trim() ?? '')} class={submitBtn}>
           Add ↵

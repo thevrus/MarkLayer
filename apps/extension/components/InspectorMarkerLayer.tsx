@@ -93,14 +93,14 @@ function InspectorMarker({ op }: { op: InspectOp }) {
             flipH ? 'right-4' : 'left-4',
             geist.surfaceSmall,
             glass.font,
-            'p-3',
+            'p-panel',
           )}
         >
-          <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="flex items-center justify-between gap-item mb-bond">
             <span class={geist.sectionLabel}>Inspect</span>
             {status !== 'open' && (
               <span
-                class="text-meta font-medium px-1.5 py-0.5 rounded-sm"
+                class="text-meta font-medium px-item py-bond rounded-sm"
                 style={{ background: `color-mix(in oklch, ${styles.bg} 18%, transparent)`, color: styles.color }}
               >
                 {STATUS_LABELS[status]}
@@ -109,7 +109,7 @@ function InspectorMarker({ op }: { op: InspectOp }) {
           </div>
           <code
             class="block text-meta text-(--ds-gray-1000) bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
-                     rounded-lg px-2 py-1.5 wrap-break-word font-mono leading-snug max-h-12 overflow-hidden mb-2"
+                     rounded-lg px-item py-item wrap-break-word font-mono leading-snug max-h-12 overflow-hidden mb-item"
           >
             {op.selector}
           </code>
@@ -123,7 +123,7 @@ function InspectorMarker({ op }: { op: InspectOp }) {
           ) : (
             <p class="text-meta text-(--ds-gray-900) m-0">No task description</p>
           )}
-          <div class="flex items-center justify-between mt-2">
+          <div class="flex items-center justify-between mt-item">
             <span class="text-meta text-(--ds-gray-900) font-medium">{op.author ?? 'Anonymous'}</span>
             {op.assignedAgent && <span class="text-meta text-(--ds-gray-900) font-medium">→ {op.assignedAgent}</span>}
           </div>

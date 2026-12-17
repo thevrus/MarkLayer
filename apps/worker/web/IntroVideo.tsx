@@ -44,7 +44,7 @@ function IntroMenu({
       <Menu.Trigger {...trigger} />
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'min-w-48 p-1 flex flex-col gap-px')}>{children}</Menu.Popup>
+          <Menu.Popup className={cn(geist.surface, 'min-w-48 p-bond flex flex-col gap-bond')}>{children}</Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
@@ -152,15 +152,15 @@ function IntroComposer() {
   const idle = !id && status !== 'recording' && status !== 'working';
 
   return (
-    <form onSubmit={save} class="p-3 border-b border-(--ds-gray-alpha-400)">
+    <form onSubmit={save} class="p-group border-b border-(--ds-gray-alpha-400)">
       <p class="m-0 text-ui font-semibold text-(--ds-gray-1000)">Intro video</p>
-      <p class="m-0 mt-0.5 text-meta text-(--ds-gray-900) leading-snug">
+      <p class="m-0 mt-bond text-meta text-(--ds-gray-900) leading-snug">
         Pinned above the comments, so reviewers hear what you need before they start.
       </p>
       <VideoLive video={video} />
       <VideoDraft video={video} resolveUrl={fileUrl} />
       {id && (
-        <div class={cn(geist.field, 'mt-2 flex items-center px-2')}>
+        <div class={cn(geist.field, 'mt-item flex items-center px-item')}>
           <input
             type="text"
             maxLength={120}
@@ -172,9 +172,9 @@ function IntroComposer() {
           />
         </div>
       )}
-      <div class="mt-2 flex items-center gap-1.5">
+      <div class="mt-item flex items-center gap-item">
         {idle && <VideoButton video={video} label />}
-        <button type="button" onClick={close} class={cn(secondaryBtn, 'ml-auto h-7 px-2.5')}>
+        <button type="button" onClick={close} class={cn(secondaryBtn, 'ml-auto h-7 px-group')}>
           Cancel
         </button>
         <button
@@ -182,7 +182,7 @@ function IntroComposer() {
           disabled={!id}
           class={cn(
             submitBtn,
-            'h-7 px-2.5',
+            'h-7 px-group',
             'disabled:pointer-events-none disabled:bg-(--ds-gray-alpha-200) disabled:text-(--ds-gray-700)',
           )}
         >
@@ -206,9 +206,9 @@ export function IntroVideo() {
   if (!latest) return null;
   const shown = list.find((op) => op.id === pickedId.value) ?? latest;
   return (
-    <section aria-label="Intro video" class="p-3 border-b border-(--ds-gray-alpha-400)">
+    <section aria-label="Intro video" class="p-group border-b border-(--ds-gray-alpha-400)">
       <VideoPlayer key={shown.id} id={shown.video} resolveUrl={fileUrl} />
-      <div class="mt-2 flex items-center gap-1">
+      <div class="mt-item flex items-center gap-bond">
         <div class="min-w-0 flex-1">
           <p class="m-0 text-ui font-semibold text-(--ds-gray-1000) truncate">{shown.title || 'Intro'}</p>
           <p class="m-0 text-meta text-(--ds-gray-900) truncate">

@@ -12,6 +12,7 @@ import { isSettled } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { deltaOf } from './anchor-jobs';
 import { cardFlip } from './iframeOverlay';
+import { annotationPanelOpen, focusedAnnotationId } from './ui-state';
 import { viewerLink } from './viewer/viewerLink';
 
 interface Props {
@@ -33,6 +34,8 @@ export function WebSelectionHighlight({ op, scrollY }: Props) {
     anchored?.rects.map((r) => ({ x: r.x, y: r.y - scrollY, width: r.width, height: r.height })) ?? [],
   );
   const lift = hold.held || peek;
+  // The annotation open in the sidebar: its words sit under a deeper wash while stepped to.
+  const active = annotationPanelOpen.value && focusedAnnotationId.value === op.id;
   if (!op.rects.length || !anchored) return null;
   const { x: anchorX, y: anchorY, rects, strategy } = anchored;
 
@@ -56,8 +59,10 @@ export function WebSelectionHighlight({ op, scrollY }: Props) {
             width: r.width,
             height: r.height,
             background: resolved
-              ? 'color-mix(in oklch, var(--color-ml-resolved) 10%, transparent)'
-              : hexToRgba(op.color, 0.25),
+              ? active
+                ? 'color-mix(in oklch, var(--color-ml-resolved) 20%, transparent)'
+                : 'color-mix(in oklch, var(--color-ml-resolved) 10%, transparent)'
+              : hexToRgba(op.color, active ? 0.42 : 0.25),
             borderRadius: 2,
           }}
         />

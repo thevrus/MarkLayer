@@ -1,7 +1,7 @@
 ---
 order: 7
-title: "BugHerd Free Alternative: 4 Picks, 3 That Cost $0"
-description: "BugHerd has no free plan: Standard is $50/month for 5 members; Jira needs the $150 Premium tier. MarkLayer is free, with a status board and one-way filing."
+title: "Free BugHerd Alternative: 4 Picks, 3 That Cost $0"
+description: "BugHerd has no free plan and costs $50 a month for 5 members. MarkLayer is a free BugHerd alternative for annotation and status boards."
 h1: "BugHerd free alternative: 4 picks, 3 that cost nothing"
 intro: "BugHerd has no free plan. Standard costs $50 a month for five members, and the Jira, Asana and Linear integrations only unlock on the $150 Premium tier for 25 members. MarkLayer covers the visual-annotation half for free: paste a link, draw on the live page, and file the result into whatever tracker you already run."
 target: "BugHerd"
@@ -9,7 +9,7 @@ homepage: "https://bugherd.com"
 bottomLine: "MarkLayer is the best free BugHerd alternative for the visual-annotation half of bug reporting: draw on the page, sort comments by status, then file one straight into Jira, Linear or GitHub. Markup.io isn't free either. Its Pro plan starts at $79 a month for project-based review with version tracking, useful if you manage a string of client deliverables. GitHub Issues plus manual screenshots is the lowest-effort fallback if you already live in GitHub."
 hubBlurb: "From $50/month for 5 members, and $150 for Jira or Linear. MarkLayer is free for the visual-annotation half."
 published: 2026-02-02
-modified: 2026-11-28
+modified: 2026-12-16
 options:
   - name: "MarkLayer"
     self: true

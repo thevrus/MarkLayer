@@ -92,7 +92,7 @@ export function SupportDialog() {
             aria-label="Close"
             className={cn(
               geist.ctlSm,
-              'absolute top-2.5 right-2.5 z-10',
+              'absolute top-3 right-3 z-10',
               // The image is the same in both themes, so this one control cannot
               // follow the theme tokens. White glyph over the header's own
               // falloff, plus a tight low-offset shadow — never a disc behind
@@ -106,7 +106,7 @@ export function SupportDialog() {
 
           <ParkHeader />
 
-          <div class="p-6">
+          <div class="p-section">
             {/* Short words and short sentences, on purpose: plenty of people
                 reading this are not reading in their first language, and an
                 idiom is the fastest way to lose them.
@@ -125,7 +125,7 @@ export function SupportDialog() {
             </Dialog.Title>
             {/* Their own count is the plainest proof it worked for them. A floor:
                 notes from before this browser started counting are not in it. */}
-            <Dialog.Description className="mt-2.5 mb-0 text-ui leading-normal text-(--ds-gray-900)">
+            <Dialog.Description className="mt-item mb-0 text-ui leading-normal text-(--ds-gray-900)">
               {notes > 0 && `You have made ${notes.toLocaleString()} notes so far. `}
               It is free for everyone, and it will stay free. I pay for the servers myself.{cost} MarkLayer makes no
               money, on purpose:
@@ -146,14 +146,14 @@ export function SupportDialog() {
               onClick={() => helped('support_checkout_opened')}
               // The shared primary, not a second copy of it: same inverted fill,
               // same focus ring, one place to change.
-              class={cn(submitBtn, 'mt-5 h-10 w-full rounded-lg text-ui-lg no-underline')}
+              class={cn(submitBtn, 'mt-section h-10 w-full rounded-lg text-ui-lg no-underline')}
             >
               Support MarkLayer
             </a>
 
             {/* The escape route is a text link, never a second button: most
                 people will not pay, and a review is worth real money here. */}
-            <p class="mt-3 mb-0 text-meta leading-snug text-(--ds-gray-900)">
+            <p class="mt-group mb-0 text-meta leading-snug text-(--ds-gray-900)">
               Or help for free: a{' '}
               <a
                 href={CHROME_STORE_URL}
@@ -170,7 +170,7 @@ export function SupportDialog() {
 
             {/* A promise `shouldOfferSupport` keeps, and what makes this three asks rather than a campaign. */}
             {offered && record ? (
-              <p class="mt-2 mb-0 text-meta leading-snug text-(--ds-gray-900)">
+              <p class="mt-item mb-0 text-meta leading-snug text-(--ds-gray-900)">
                 {!isLastAsk(record) ? (
                   <>
                     I may ask again in a couple of weeks.{' '}
@@ -210,17 +210,17 @@ const PROMISES = [
 
 function PromiseList() {
   return (
-    <ul class="mt-4 mb-0 grid list-none gap-3 p-0">
+    <ul class="mt-panel mb-0 grid list-none gap-group p-0">
       {PROMISES.map(({ label, detail }) => (
         // A fixed icon column, so the labels and the sub-lines start on one
         // vertical no matter how long any row's words are.
-        <li key={label} class="grid grid-cols-[16px_1fr] items-start gap-x-2.5">
+        <li key={label} class="grid grid-cols-[16px_1fr] items-start gap-x-item">
           {/* The label's line box is pinned to 16px so a 16px mark centres on it
               exactly, instead of being nudged by an eyeballed margin. */}
           <CircleCheck size={16} strokeWidth={1.5} class="text-(--ds-gray-900)" aria-hidden="true" />
           <div>
             <p class="m-0 text-ui leading-4 font-medium text-(--ds-gray-1000)">{label}</p>
-            <p class="mt-1 mb-0 text-meta leading-snug text-(--ds-gray-900)">{detail}</p>
+            <p class="mt-bond mb-0 text-meta leading-snug text-(--ds-gray-900)">{detail}</p>
           </div>
         </li>
       ))}

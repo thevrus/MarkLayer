@@ -67,7 +67,7 @@ export function GuestHint() {
       role="note"
       class={cn(
         geist.surface,
-        'fixed left-1/2 -translate-x-1/2 z-2147483646 flex items-start gap-2 p-3 w-[min(340px,calc(100vw-32px))]',
+        'fixed left-1/2 -translate-x-1/2 z-2147483646 flex items-start gap-item p-panel w-[min(340px,calc(100vw-32px))]',
         compactChrome.value ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+4.5rem)]' : 'bottom-20',
       )}
     >
@@ -76,9 +76,9 @@ export function GuestHint() {
       ) : (
         <div class="flex-1">
           <p class="m-0 text-ui font-semibold text-(--ds-gray-1000)">Leave feedback in three steps</p>
-          <ol class="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
+          <ol class="m-0 mt-item flex list-none flex-col gap-bond p-0">
             {steps.map((step, i) => (
-              <li key={step} class="flex items-baseline gap-2 text-ui text-(--ds-gray-1000)">
+              <li key={step} class="flex items-baseline gap-item text-ui text-(--ds-gray-1000)">
                 <span class="w-4 shrink-0 text-meta tabular-nums text-(--ds-gray-900)">{i + 1}</span>
                 {step}
               </li>

@@ -163,17 +163,17 @@ function FrameChrome({
   return (
     <>
       <div
-        class="absolute flex items-end gap-1.5 pb-2 text-meta text-(--ds-gray-900) whitespace-nowrap overflow-hidden pointer-events-none"
+        class="absolute flex items-end gap-bond pb-item text-meta text-(--ds-gray-900) whitespace-nowrap overflow-hidden pointer-events-none"
         style={{ left, top: cy - LABEL_H, width, height: LABEL_H }}
       >
-        <Icon size={13} strokeWidth={1.5} aria-hidden="true" class="shrink-0 mb-px" />
+        <Icon size={13} strokeWidth={1.5} aria-hidden="true" class="shrink-0" />
         <span class={cn('font-medium', deviceMode.value === mode && 'text-(--ds-gray-1000)')}>
           {DEVICE_LABELS[mode]}
         </span>
         <span class="tabular-nums text-(--ds-gray-700) truncate">
           {w} × {h}
         </span>
-        {count > 0 && <span class="ml-auto pl-2 tabular-nums text-(--ds-gray-1000)">{count} open</span>}
+        {count > 0 && <span class="ml-auto pl-item tabular-nums text-(--ds-gray-1000)">{count} open</span>}
       </div>
       <button
         type="button"

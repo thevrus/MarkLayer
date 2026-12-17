@@ -13,7 +13,7 @@ import { portalContainer } from '../lib/portal';
 import { canWrite } from '../lib/session-rights';
 
 const pill = `
-  inline-flex items-center gap-1 h-6 px-2 rounded-full cursor-pointer
+  inline-flex items-center gap-bond h-6 px-item rounded-full cursor-pointer
   text-meta font-medium tabular-nums leading-none text-(--ds-gray-1000)
   border transition-[background-color,border-color] duration-ml-fast ease-out
 `;
@@ -37,7 +37,7 @@ export function Reactions({
   const readOnly = !canWrite.value;
   const react = (emoji: string) => toggleOpReaction({ opId, emoji });
   return (
-    <div class={cn('flex flex-wrap items-center gap-1.5', cls)}>
+    <div class={cn('flex flex-wrap items-center gap-item', cls)}>
       {groupReactions(reactions).map(({ emoji, by }) => {
         const mine = by.some((p) => p.id === localUser.id);
         const names = by.map((p) => p.name).join(', ');
@@ -106,7 +106,7 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
         >
           <Popover.Popup
             initialFocus={search}
-            className={cn('w-56 p-2', glass.menuPopup, geist.surfaceSmall, glass.font)}
+            className={cn('w-56 p-item', glass.menuPopup, geist.surfaceSmall, glass.font)}
           >
             <input
               ref={search}
@@ -122,15 +122,15 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
                 }
               }}
               class={cn(
-                'w-full h-7 px-2 mb-2 rounded-md outline-none text-ui',
+                'w-full h-7 px-item mb-item rounded-md outline-none text-ui',
                 'bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) text-(--ds-gray-1000)',
                 'focus:border-(--ds-gray-700) placeholder:text-(--ds-gray-900)',
               )}
             />
             {shown.length === 0 ? (
-              <p class="m-0 px-1 py-2 text-meta text-(--ds-gray-900)">No match</p>
+              <p class="m-0 px-bond py-item text-meta text-(--ds-gray-900)">No match</p>
             ) : (
-              <div class="grid grid-cols-6 gap-0.5">
+              <div class="grid grid-cols-6 gap-bond">
                 {shown.map((entry) => (
                   <button
                     key={entry.name}

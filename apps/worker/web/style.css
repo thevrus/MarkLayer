@@ -491,7 +491,7 @@
 .ml-caret {
   width: 1.5px;
   height: 1em;
-  margin-left: 1px;
+  translate: 1px 0; /* sits just clear of the last glyph: geometry, not spacing */
   border-radius: 1px;
   background: currentColor;
   animation: mlCaret 1s steps(1) infinite;

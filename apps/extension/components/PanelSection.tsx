@@ -10,7 +10,7 @@ import { geist } from '../lib/geist';
  * the height transition animates against.
  *
  * Two densities, one recipe: with an `icon` the trigger is a full-bleed panel
- * row (it assumes a `px-4` body and bleeds back out to the panel edge); without
+ * row (it assumes a `px-panel` body and bleeds back out to the panel edge); without
  * one it is a compact inline disclosure for nesting inside a section.
  */
 export function PanelSection({
@@ -36,14 +36,14 @@ export function PanelSection({
           geist.sectionLabel,
           Icon
             ? // Full-bleed 36px row: out to the panel edge, back in to the body's own 16px gutter.
-              'gap-3 h-9 -mx-4 px-4 w-[calc(100%+32px)] focus-visible:-outline-offset-2 hover:bg-(--ds-gray-alpha-100)'
+              'gap-group h-9 -mx-panel px-panel w-[calc(100%+32px)] focus-visible:-outline-offset-2 hover:bg-(--ds-gray-alpha-100)'
             : // Nested: no fill, so the trigger stays on the same left edge as the
               // fields beside it and answers the hover with its colour alone.
-              'gap-1.5 h-7 rounded-sm focus-visible:outline-offset-2',
+              'gap-item h-7 rounded-sm focus-visible:outline-offset-2',
           'text-(--ds-gray-900) hover:text-(--ds-gray-1000) data-panel-open:text-(--ds-gray-1000)',
         )}
       >
-        {Icon && <Icon size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />}
+        {Icon && <Icon size={16} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />}
         <span class="flex-1 truncate">
           {label}
           {count != null && <span class="tabular-nums"> ({count})</span>}
@@ -59,12 +59,12 @@ export function PanelSection({
           inside the panel is never shaved by the height animation's overflow. */}
       <Collapsible.Panel
         className={cn(
-          'overflow-hidden -mx-1 h-(--collapsible-panel-height)',
+          'overflow-hidden -mx-bond h-(--collapsible-panel-height)',
           'transition-[height] duration-ml-base ease-out data-starting-style:h-0 data-ending-style:h-0',
         )}
       >
-        {/* 26px aligns the body under the label, past the 14px icon and its 12px gap. */}
-        <div class={cn('pt-1.5 pb-1', Icon ? 'pl-[30px] pr-1' : 'px-1')}>{children}</div>
+        {/* 32px less the 4px clip bleed lands the body under the label: 16px icon + 12px gap. */}
+        <div class={cn('pt-item pb-bond', Icon ? 'pl-region pr-bond' : 'px-bond')}>{children}</div>
       </Collapsible.Panel>
     </Collapsible.Root>
   );

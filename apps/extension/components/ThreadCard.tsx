@@ -58,7 +58,7 @@ export function ThreadHeader({
   onDelete?: () => void;
 }) {
   return (
-    <div class="flex items-center gap-2.5 px-3.5 pt-3 pb-2">
+    <div class="flex items-center gap-item px-panel pt-group pb-item">
       <Avatar name={author || '?'} uid={uid} agent={agent} color={color} size="md" />
       <span class="text-meta text-(--ds-gray-1000) font-semibold flex-1 truncate">{author || 'Anonymous'}</span>
       {priority && <PriorityBadge priority={priority} />}
@@ -89,10 +89,10 @@ export function ThreadReplies({
   if (replies.length === 0) return null;
   return (
     <>
-      <div class={cn(geist.divider, 'mx-3')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
       {replies.map((reply) => (
-        <div key={reply.id} class="px-3.5 py-2 border-l-2 border-(--ds-gray-alpha-400) ml-3">
-          <div class="flex items-center gap-2 mb-1">
+        <div key={reply.id} class="px-panel py-item border-l-2 border-(--ds-gray-alpha-400) ml-group">
+          <div class="flex items-center gap-item mb-bond">
             <Avatar
               name={reply.author || '?'}
               uid={reply.authorId}
@@ -107,7 +107,7 @@ export function ThreadReplies({
             <MentionText text={reply.text} mentions={reply.mentions} />
           </p>
           {reply.attachments && <AttachmentGallery ids={reply.attachments} resolveUrl={resolveUrl} />}
-          <Reactions class="mt-1.5" opId={reply.id} reactions={reply.reactions} />
+          <Reactions class="mt-item" opId={reply.id} reactions={reply.reactions} />
         </div>
       ))}
     </>
@@ -115,7 +115,7 @@ export function ThreadReplies({
 }
 
 const replyBtn = trim(`
-  text-meta font-medium px-3 py-1.5 rounded-lg cursor-pointer
+  text-meta font-medium px-group py-item rounded-lg cursor-pointer
   border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)
   transition-[background-color,border-color] duration-ml-fast ease-out
   hover:border-(--ds-gray-700)
@@ -172,7 +172,7 @@ export function ReplyComposer({
   if (!canWrite.value) return null;
   if (!open)
     return (
-      <div class="flex items-center gap-2 px-3.5 py-2.5">
+      <div class="flex items-center gap-item px-panel py-group">
         <button type="button" onClick={() => setOpen(true)} class={replyBtn}>
           Reply
         </button>
@@ -180,7 +180,7 @@ export function ReplyComposer({
     );
 
   return (
-    <div class="px-3 pt-2 pb-2.5">
+    <div class="px-group pt-item pb-group">
       <div class={composerCls}>
         <MentionTextarea
           name="reply"
@@ -188,7 +188,7 @@ export function ReplyComposer({
           {...mentionProps}
           placeholder="Reply…"
           rows={1}
-          class={cn(textareaBareCls, 'w-full min-h-7 max-h-100 px-2.5 pt-1.5', glass.font)}
+          class={cn(textareaBareCls, 'w-full min-h-7 max-h-100 px-group pt-item', glass.font)}
           style={{ fieldSizing: 'content', boxSizing: 'border-box' }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -201,7 +201,7 @@ export function ReplyComposer({
           }}
           onPaste={(e) => attachments.onPaste(e)}
         />
-        <AttachmentThumbs attachments={attachments} resolveUrl={resolveUrl} class="px-2.5" />
+        <AttachmentThumbs attachments={attachments} resolveUrl={resolveUrl} class="px-group" />
         <ComposerActions attachments={attachments} onCancel={cancel} onSubmit={submit} />
       </div>
     </div>

@@ -10,7 +10,7 @@ export function BatchSwitch({ class: className }: { class?: string }) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the switch as a button inside the label.
     <label
-      class={cn('inline-flex items-center gap-1.5 h-7 px-1 text-meta text-(--ds-gray-900) select-none', className)}
+      class={cn('inline-flex items-center gap-bond h-7 px-bond text-meta text-(--ds-gray-900) select-none', className)}
     >
       <Toggle
         size="sm"

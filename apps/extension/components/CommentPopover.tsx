@@ -195,14 +195,16 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
 function ComposerField({ draft }: { draft: Draft }) {
   const { taRef, text, num, mentionProps, picker, media, voice, video, commit } = draft;
   return (
-    <div class="flex items-start gap-2.5 px-3 pt-3">
-      <div
-        class="mt-px size-5 rounded-full text-white text-mini font-semibold tabular-nums grid place-items-center shrink-0"
-        style={{ background: color.value }}
-        aria-hidden="true"
-      >
-        {num}
-      </div>
+    <div class="flex items-start gap-item px-group pt-group">
+      <span class="h-lh flex items-center shrink-0 text-ui leading-relaxed">
+        <span
+          class="size-5 rounded-full text-white text-mini font-semibold tabular-nums grid place-items-center shrink-0"
+          style={{ background: color.value }}
+          aria-hidden="true"
+        >
+          {num}
+        </span>
+      </span>
       <div class="min-w-0 flex-1">
         <MentionTextarea
           name="comment"
@@ -224,7 +226,7 @@ function ComposerField({ draft }: { draft: Draft }) {
           style={{ fieldSizing: 'content' }}
           onPaste={media ? (e) => picker.onPaste(e) : undefined}
         />
-        {media && <AttachmentThumbs attachments={picker} resolveUrl={media.resolveUrl} class="mt-2" />}
+        {media && <AttachmentThumbs attachments={picker} resolveUrl={media.resolveUrl} class="mt-item" />}
         {media?.voice && <VoiceDraft voice={voice} resolveUrl={media.resolveUrl} />}
         {media?.video && (
           <>
@@ -239,7 +241,7 @@ function ComposerField({ draft }: { draft: Draft }) {
 
 /** The row under the field. Each surface composes it: tools on the left, then whatever it puts on the right. */
 function ComposerRow({ children }: { children: ComponentChildren }) {
-  return <div class="flex flex-wrap items-center gap-y-1 gap-x-0.5 px-2 pt-2 pb-2">{children}</div>;
+  return <div class="flex flex-wrap items-center gap-y-bond gap-x-bond px-item pt-item pb-item">{children}</div>;
 }
 
 /** Bare marks with tooltips, so the row never wraps into a second line. */
@@ -250,7 +252,7 @@ function ComposerTools({ draft }: { draft: Draft }) {
       {media && <AttachButton attachments={picker} />}
       {media?.voice && <VoiceButton voice={voice} />}
       {media?.video && <VideoButton video={video} />}
-      <PriorityPicker bare value={priority.value} onChange={(p) => (priority.value = p)} class="ml-1" />
+      <PriorityPicker bare value={priority.value} onChange={(p) => (priority.value = p)} class="ml-bond" />
       <SiteSwitch checked={siteWide.value} onChange={(on) => (siteWide.value = on)} />
       <BatchSwitch />
       <DictateButton field={taRef} />
@@ -266,7 +268,7 @@ function ComposerCancel({ draft }: { draft: Draft }) {
         track('comment_cancelled', { had_text: draft.text.value.trim() !== '' });
         draft.commit(false);
       }}
-      class={cn(geist.ctlSm, geist.ctlIdle, 'mr-1 w-auto px-2 text-ui font-medium')}
+      class={cn(geist.ctlSm, geist.ctlIdle, 'mr-bond w-auto px-item text-ui font-medium')}
     >
       Cancel
       <Tooltip text="Esc" />
@@ -292,7 +294,7 @@ function ComposerSubmit({
       disabled={!postable || posting.value || recording}
       class={cn(
         submitBtn,
-        'h-7 px-2.5',
+        'h-7 px-group',
         'disabled:pointer-events-none disabled:bg-(--ds-gray-alpha-200) disabled:text-(--ds-gray-700)',
         cls,
       )}

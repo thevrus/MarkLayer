@@ -66,10 +66,11 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
 };
 
 /* The fields share one shell, so switching never moves the hero or the pin measured off it. */
-const FIELD_CLS = 'lp-panel lp-field flex w-full items-center gap-3 rounded-full py-2 pl-5 pr-2 font-ui';
-const HINT_CLS = 'lp-fade-up mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-ui-lg text-ml-fg/60';
+const FIELD_CLS = 'lp-panel lp-field flex w-full items-center gap-group rounded-full py-item pl-panel pr-item font-ui';
+const HINT_CLS =
+  'lp-fade-up mt-panel flex flex-wrap items-center justify-center gap-x-panel gap-y-item text-ui-lg text-ml-fg/60';
 const SUGGESTION_CLS =
-  '-my-3 inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-3 text-ui-lg text-ml-fg/70 underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
+  '-my-group inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-group text-ui-lg text-ml-fg/70 underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
 
 /**
  * Website, PDF, image or HTML page, picked from a segmented control over one field. A file or link dropped
@@ -103,7 +104,7 @@ export function HeroSource() {
       <Tabs.List
         activateOnFocus
         aria-label="What to annotate"
-        className="lp-fade-up relative mt-10 grid grid-cols-4 rounded-full bg-white/85 p-1 shadow-(--ds-shadow-border-small) backdrop-blur-sm"
+        className="lp-fade-up relative mt-module grid grid-cols-4 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
         style={{ animationDelay: '0.15s' }}
       >
         {SOURCES.map(({ id, label }) => (
@@ -118,7 +119,11 @@ export function HeroSource() {
         <Tabs.Indicator className="lp-seg-thumb" />
       </Tabs.List>
 
-      <div ref={fieldRef} class="lp-fade-up mt-3 w-full max-w-[560px] text-left" style={{ animationDelay: '0.15s' }}>
+      <div
+        ref={fieldRef}
+        class="lp-fade-up mt-group w-full max-w-[560px] text-left"
+        style={{ animationDelay: '0.15s' }}
+      >
         {/* Kept mounted so a half-typed URL survives a look at the other segments. */}
         <Tabs.Panel value="website" keepMounted tabIndex={-1}>
           <form
@@ -191,7 +196,7 @@ export function HeroSource() {
                 </span>
                 <span
                   class={cn(
-                    'inline-flex h-11 shrink-0 items-center rounded-full bg-ml-btn px-5 text-ui-lg font-medium tracking-ui text-ml-btn-fg transition-[background-color,opacity] duration-ml-base group-hover:bg-ml-btn-hover',
+                    'inline-flex h-11 shrink-0 items-center rounded-full bg-ml-btn px-panel text-ui-lg font-medium tracking-ui text-ml-btn-fg transition-[background-color,opacity] duration-ml-base group-hover:bg-ml-btn-hover',
                     busy && 'opacity-50',
                   )}
                 >

@@ -32,8 +32,11 @@ const articleBase = {
    * alphabetical — the flagship comparison leads. Lower sorts first.
    */
   order: z.number().int(),
-  title: z.string(),
-  description: z.string(),
+  // BaseHead renders these verbatim as the <title> and meta description (no
+  // suffix is appended), so the frontmatter length is the rendered length:
+  // past 60 / 160 chars a search result truncates both.
+  title: z.string().max(60),
+  description: z.string().max(160),
   bottomLine: z.string(),
   published: isoDate,
   modified: isoDate,
@@ -146,8 +149,9 @@ const releases = defineCollection({
     /** The release's name. Used as the h1 and as the hub's linked heading. */
     name: z.string(),
     date: isoDate,
-    title: z.string(),
-    description: z.string(),
+    // Same rendered-length cap as articleBase above.
+    title: z.string().max(60),
+    description: z.string().max(160),
     /** One or two sentences. The lede on the release page and the blurb on the hub. */
     summary: z.string(),
     changes: z

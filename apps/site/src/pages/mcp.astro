@@ -111,16 +111,16 @@ const schema = [
   <body>
     <SiteHeader path={path} />
     <main class="ml-shell">
-      <section class="mx-auto max-w-[760px] pt-10 text-center sm:pt-16">
+      <section class="mx-auto max-w-[760px] pt-region text-center sm:pt-band">
         <h1 class="mcp-voice text-display text-ink text-balance">{h1}</h1>
-        <p class="mcp-voice mx-auto mt-5 max-w-[560px] text-lede text-meta text-pretty">
+        <p class="mcp-voice mx-auto mt-section max-w-[560px] text-lede text-meta text-pretty">
           Every MarkLayer link is an MCP server. Your coding agent reads what reviewers marked on the page, fixes it,
           and ticks each comment off while they watch.
         </p>
       </section>
 
-      <section class="mx-auto mt-12 max-w-[720px]" data-mcp-tabs>
-        <div class="flex flex-wrap items-center justify-center gap-1" role="tablist" aria-label="Your client">
+      <section class="mx-auto mt-module max-w-[720px]" data-mcp-tabs>
+        <div class="flex flex-wrap items-center justify-center gap-bond" role="tablist" aria-label="Your client">
           {
             MCP_CLIENTS.map((c, i) => (
               <button
@@ -152,25 +152,25 @@ const schema = [
               aria-labelledby={`mcp-tab-${c.id}`}
               hidden={i !== 0}
               tabindex="0"
-              class="mt-5"
+              class="mt-panel"
             >
               <CodeBlock code={c.code} lang={c.lang} class="my-0" label={c.file ?? (c.lang === 'bash' ? 'Terminal' : 'Remote MCP URL')} />
-              <p class="mt-3 mb-0 text-site-ui text-meta text-pretty">{c.after}</p>
+              <p class="mt-group mb-0 text-site-ui text-meta text-pretty">{c.after}</p>
             </div>
           ))
         }
-        <p class="mt-6 text-center text-site-ui text-meta">
+        <p class="mt-section text-site-ui text-meta text-pretty">
           The address is any share link plus <code>/mcp</code>; the Details panel on the link shows it filled in. Add{' '}
           <code>?agent=cursor</code>, or any name, so reviewers see who picked their comment up.
         </p>
       </section>
 
-      <section class="mx-auto mt-24 max-w-[960px] sm:mt-32">
+      <section class="mx-auto mt-stage max-w-[960px] sm:mt-hero">
         <h2 class="mcp-voice m-0 text-title text-ink text-balance">
           One comment, start to finish.
           <span class="text-meta"> The reviewer never leaves the page. The agent never asks what was clicked.</span>
         </h2>
-        <div class="mcp-stage mt-10">
+        <div class="mcp-stage mt-region">
           <div class="mcp-thread">
             <div class="mcp-pin" aria-hidden="true">3</div>
             <div class="min-w-0">
@@ -178,7 +178,7 @@ const schema = [
                 <strong class="font-medium">Priya</strong>
                 <span class="text-meta"> · hero button</span>
               </p>
-              <p class="mt-1 mb-0 text-site-body text-ink text-pretty">
+              <p class="mt-bond mb-0 text-site-body text-ink text-pretty">
                 This still says “Submit”. It should say “Start trial” like the pricing page.
               </p>
               <div class="mcp-target">
@@ -195,7 +195,7 @@ const schema = [
                   <strong class="font-medium">claude</strong>
                   <span class="text-meta"> · reply</span>
                 </p>
-                <p class="mt-1 mb-0 text-site-ui text-ink text-pretty">
+                <p class="mt-bond mb-0 text-site-ui text-ink text-pretty">
                   Renamed the CTA in <code>Hero.tsx:42</code> and the matching test. Deployed to the preview.
                 </p>
               </div>
@@ -225,7 +225,7 @@ const schema = [
             </li>
           </ol>
         </div>
-        <p class="mt-3 mb-0 text-label text-meta">A worked example. The reviewer, the page and the file are made up; the calls are the real ones.</p>
+        <p class="mt-group mb-0 text-label text-meta">A worked example. The reviewer, the page and the file are made up; the calls are the real ones.</p>
         <ul class="mcp-claims">
           <li>
             <strong>It knows what you clicked.</strong> Each comment arrives with the element it was left on: a selector,
@@ -242,12 +242,12 @@ const schema = [
         </ul>
       </section>
 
-      <section class="mx-auto mt-24 max-w-[760px] text-center sm:mt-32">
+      <section class="mx-auto mt-stage max-w-[760px] text-center sm:mt-hero">
         <p class="mcp-voice m-0 text-heading text-ink">Any MCP client.</p>
-        <ul class="m-0 mt-6 flex list-none flex-wrap items-center justify-center gap-x-7 gap-y-3 p-0 text-site-ui text-ink">
+        <ul class="m-0 mt-section flex list-none flex-wrap items-center justify-center gap-x-section gap-y-group p-0 text-site-ui text-ink">
           {
             agents.map((a) => (
-              <li class="m-0 inline-flex items-center gap-2 p-0">
+              <li class="m-0 inline-flex items-center gap-item p-0">
                 {a.mark.svg ? (
                   <span class="mcp-mark" set:html={a.mark.svg} />
                 ) : (
@@ -262,12 +262,12 @@ const schema = [
         </ul>
       </section>
 
-      <section class="mx-auto mt-24 max-w-[760px] sm:mt-32">
+      <section class="mx-auto mt-stage max-w-[760px] sm:mt-hero">
         <h2 class="mcp-voice m-0 text-title text-ink text-balance">
           {AGENT_TOOLS.length} tools.
           <span class="text-meta"> Everything the room can tell an agent, and everything an agent can do back.</span>
         </h2>
-        <div class="mt-8">
+        <div class="mt-region">
           {
             AGENT_TOOL_GROUPS.map((g) => (
               <div class="mcp-group">
@@ -288,18 +288,18 @@ const schema = [
         </div>
       </section>
 
-      <section class="mx-auto mt-24 max-w-[760px] sm:mt-32">
+      <section class="mx-auto mt-stage max-w-[760px] sm:mt-hero">
         <h2 class="mcp-voice m-0 text-title text-ink text-balance">
           It works the other way too.
           <span class="text-meta"> When the agent has built something, it hands you a room instead of a paragraph.</span>
         </h2>
-        <p class="mt-6 text-site-body text-ink text-pretty">
+        <p class="mt-section text-site-body text-ink text-pretty">
           <code>share_preview</code> opens a review room on the preview URL and returns the link. A later preview of the
           same repository and branch becomes the next version of that room, so reviewers step between them. The agent
           posts its plan as a checklist that ticks off as the work lands, and when it needs a decision rather than an
           opinion, it asks the room to vote.
         </p>
-        <p class="mt-4 text-site-body text-ink text-pretty">
+        <p class="mt-panel text-site-body text-ink text-pretty">
           Agents forget a tool exists unless something reminds them. Paste this into <code>CLAUDE.md</code> or{' '}
           <code>AGENTS.md</code> and yours will reach for MarkLayer on its own:
         </p>
@@ -307,18 +307,18 @@ const schema = [
         <p class="text-site-body text-ink text-pretty">Or just say it:</p>
         <blockquote class="mcp-prompt">{MCP_PROMPTS.work}</blockquote>
         <blockquote class="mcp-prompt">{MCP_PROMPTS.review}</blockquote>
-        <p class="mt-6 text-site-ui text-meta">
+        <p class="mt-section text-site-ui text-meta">
           Pointing an agent at the setup itself? <a href="/mcp.md">Plain-text instructions for agents</a>.
         </p>
       </section>
 
-      <section class="mx-auto mt-24 max-w-[760px] sm:mt-32">
+      <section class="mx-auto mt-stage max-w-[760px] sm:mt-hero">
         <Faq qa={qa} />
       </section>
 
-      <section class="mx-auto mt-20 mb-24 max-w-[760px] text-center sm:mt-28">
+      <section class="mx-auto mt-band mb-stage max-w-[760px] text-center sm:mt-stage">
         <p class="mcp-voice m-0 text-title text-ink text-balance">Free, with no account, for everyone on the link.</p>
-        <p class="mt-4 text-site-body text-meta">
+        <p class="mt-panel text-site-body text-meta">
           <a href="/">Annotate a page</a> · <a href="/features">Every feature</a> ·
           <a href="/guides/bug-report-mcp-servers">How other tools’ MCP servers compare</a>
         </p>
@@ -336,7 +336,7 @@ const schema = [
         font-weight: 400;
       }
       .mcp-tab {
-        @apply inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent px-3.5 text-site-ui text-meta transition-colors duration-150;
+        @apply inline-flex h-9 cursor-pointer items-center gap-item rounded-full border-0 bg-transparent px-group text-site-ui text-meta transition-colors duration-150;
       }
       .mcp-tab:hover {
         @apply bg-ink/5 text-ink;
@@ -357,38 +357,38 @@ const schema = [
         @apply grid overflow-hidden rounded-2xl bg-canvas shadow-ring md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)];
       }
       .mcp-thread {
-        @apply flex gap-4 p-6 sm:p-8;
+        @apply flex gap-panel p-section sm:p-region;
       }
       .mcp-pin {
         @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-label font-semibold text-canvas tabular-nums;
       }
       .mcp-target {
-        @apply mt-3 flex flex-wrap items-center gap-x-2 rounded-md bg-sunken px-2.5 py-1.5 text-label;
+        @apply mt-group flex flex-wrap items-center gap-x-item rounded-md bg-sunken px-item py-bond text-label;
       }
       .mcp-target code {
         @apply bg-transparent p-0 text-ink;
       }
       .mcp-status {
-        @apply m-0 mt-4 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 text-label;
+        @apply m-0 mt-panel flex list-none flex-wrap items-center gap-x-item gap-y-bond p-0 text-label;
       }
       .mcp-status li {
         @apply m-0 p-0 text-meta;
       }
       .mcp-status li + li::before {
         content: '→';
-        @apply me-2 text-faint;
+        @apply me-item text-faint;
       }
       .mcp-status li[data-done] {
         @apply font-medium text-live;
       }
       .mcp-reply {
-        @apply mt-4 border-s-2 border-rule ps-3;
+        @apply mt-panel border-s-2 border-rule ps-group;
       }
       .mcp-log {
-        @apply m-0 flex list-none flex-col gap-3 border-rule bg-sunken p-6 text-label sm:p-8 md:border-s;
+        @apply m-0 flex list-none flex-col gap-group border-rule bg-sunken p-section text-label sm:p-region md:border-s;
       }
       .mcp-log li {
-        @apply m-0 grid grid-cols-[9.5rem_1fr] items-baseline gap-3 p-0 text-meta;
+        @apply m-0 grid grid-cols-[9.5rem_1fr] items-baseline gap-group p-0 text-meta;
       }
       .mcp-log code {
         @apply bg-transparent p-0 text-ink;
@@ -397,7 +397,7 @@ const schema = [
         @apply col-span-2 italic;
       }
       .mcp-claims {
-        @apply m-0 mt-10 grid list-none gap-6 p-0 text-site-body text-meta md:grid-cols-3;
+        @apply m-0 mt-region grid list-none gap-section p-0 text-site-body text-meta md:grid-cols-3;
       }
       .mcp-claims li {
         @apply m-0 p-0 text-pretty;
@@ -407,13 +407,13 @@ const schema = [
       }
 
       .mcp-group + .mcp-group {
-        @apply mt-8;
+        @apply mt-region;
       }
       .mcp-group-name {
-        @apply m-0 border-b border-ink pb-2 text-label font-semibold text-ink;
+        @apply m-0 border-b border-ink pb-item text-label font-semibold text-ink;
       }
       .mcp-tool {
-        @apply grid gap-x-6 gap-y-1 border-b border-rule py-3 sm:grid-cols-[15rem_1fr];
+        @apply grid gap-x-section gap-y-bond border-b border-rule py-group sm:grid-cols-[15rem_1fr];
       }
       .mcp-tool dt {
         @apply m-0 text-site-ui;
@@ -422,7 +422,7 @@ const schema = [
         @apply m-0 text-site-ui text-meta text-pretty;
       }
       .mcp-prompt {
-        @apply my-4 rounded-xl bg-sunken px-5 py-4 text-site-body text-ink text-pretty;
+        @apply my-panel rounded-xl bg-sunken p-panel text-site-body text-ink text-pretty;
       }
     </style>
 

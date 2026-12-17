@@ -60,13 +60,13 @@ export function FeedbackButtonSection({ kind, id }: { kind: 'project' | 'page'; 
   const url = feedbackLink({ kind, id });
   const html = feedbackButtonHtml({ url });
   return (
-    <div class="flex flex-col gap-2.5 px-3.5 py-3 max-md:px-4">
+    <div class="flex flex-col gap-group px-group py-group max-md:px-panel">
       <span class="text-ui font-medium text-(--ds-gray-1000)">Feedback button</span>
       {/* The preview is the snippet itself, so what is shown is what gets pasted. */}
       <div class="flex min-h-14 items-center justify-center rounded-md bg-(--ds-gray-alpha-100)">
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </div>
-      <div class="flex gap-1.5">
+      <div class="flex gap-item">
         <CopyFormat label="Copy HTML" value={html} format="html" />
         <CopyFormat label="Copy Markdown" value={feedbackButtonMarkdown({ url })} format="markdown" />
         <CopyFormat label="Copy script" value={feedbackWidgetScript({ origin: ORIGIN, kind, id })} format="script" />

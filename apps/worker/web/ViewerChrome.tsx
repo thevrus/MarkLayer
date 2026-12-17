@@ -1,18 +1,16 @@
 import { Slider } from '@base-ui/react/slider';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { AvatarGroup } from '@ext/components/AvatarGroup';
 import { IdentityCard } from '@ext/components/IdentityCard';
 import { Tooltip } from '@ext/components/Tooltip';
 import { geist } from '@ext/lib/geist';
 import { theme } from '@ext/lib/prefs';
-import { peerCount, peers } from '@ext/lib/presence';
+import { peerCount } from '@ext/lib/presence';
 import { connected } from '@ext/lib/realtime';
 import { copyText } from '@ext/lib/toasts';
 import { elementToolsUnavailable } from '@ext/lib/tool-state';
 import type { DeviceMode } from '@ext/lib/types';
 import { isStoredUpload } from '@marklayer/brand/links';
-import { agentLabel, isAgentPeer } from '@marklayer/types/agents';
 import { DEVICE_MODES } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import {
@@ -41,16 +39,7 @@ import { SharePopover } from './SharePopover';
 import { DEVICE_ICONS, HOME_LINK_PROPS, Logo } from './shared';
 import { openSupportCard } from './support-ui';
 import { switchTheme, THEMES } from './theme-ui';
-import {
-  follow,
-  followingPeer,
-  onFollowScroll,
-  presenting,
-  setPresenting,
-  showAnnotationPanel,
-  showBoard,
-  showInfoPanel,
-} from './ui-state';
+import { presenting, setPresenting, showAnnotationPanel, showBoard, showInfoPanel } from './ui-state';
 import { setBoardOpen } from './viewer-actions';
 import { cssScale, deviceMode, deviceOverview, isReadonly, viewerZoom } from './viewer-state';
 import { toggleMute, videoActive, voiceActive, voiceMuted } from './voiceSignals';
@@ -58,9 +47,6 @@ import { notchToZoom, thumbNotch, ZOOM_LARGE_STEP, ZOOM_NOTCHES } from './zoomSc
 
 // Only fetched when a user joins voice/video or opens the device picker.
 const DeviceMenu = lazy(() => import('./DeviceMenu').then((m) => ({ default: m.DeviceMenu })));
-
-// Local user sits at index 0, so the overflow badge lands at MAX_VISIBLE_PEERS + 1.
-const MAX_VISIBLE_PEERS = 3;
 
 /** Icon control in the bar. `on` is the control's state, not a style variant. */
 export function BarButton({
@@ -101,7 +87,7 @@ function BrandLink() {
     <a
       {...HOME_LINK_PROPS}
       class={cn(
-        'flex items-center gap-1.5 h-8 px-2 rounded-md no-underline shrink-0 cursor-pointer',
+        'flex items-center gap-bond h-8 px-item rounded-md no-underline shrink-0 cursor-pointer',
         'hover:bg-(--ds-gray-alpha-100) transition-colors duration-ml-fast',
       )}
     >
@@ -119,7 +105,7 @@ function BrandLink() {
 function UrlField() {
   const uploaded = isStoredUpload(pageUrl.value);
   return (
-    <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-2 px-2.5')}>
+    <div class={cn(geist.field, 'flex-1 min-w-0 flex items-center gap-item px-group')}>
       {!uploaded && (
         <Link
           size={14}
@@ -261,7 +247,7 @@ function ZoomControl() {
   const pct = `${Math.round(effective * 100)}%`;
   const notch = thumbNotch(effective);
   return (
-    <div class="flex items-center gap-1 shrink-0">
+    <div class="flex items-center gap-bond shrink-0">
       <Slider.Root
         value={notch}
         min={-ZOOM_NOTCHES}
@@ -332,47 +318,9 @@ function ZoomControl() {
   );
 }
 
-/** The other people in the room. You are not in the stack — you are the
- *  IdentityCard trigger beside it, which is also where you rename yourself. */
-function PresenceGroup() {
-  if (!peers.value.size) return null;
-  const items = Array.from(peers.value.values()).map((p) => {
-    const agent = isAgentPeer(p.id);
-    const label = agent ? agentLabel(p.name) : p.name;
-    return {
-      key: p.id,
-      name: p.name,
-      uid: p.uid,
-      color: p.color,
-      drawingColor: agent ? undefined : p.drawingColor,
-      agent: agent ? p.name : undefined,
-      dim: !agent && p.cursor == null,
-      title: agent
-        ? `${label} (connected)`
-        : followingPeer.value === p.id
-          ? `Stop following ${label}`
-          : p.cursor != null
-            ? `Follow ${label}`
-            : `${label} (inactive)`,
-      onClick: () => {
-        if (followingPeer.value === p.id) {
-          follow(null);
-          return;
-        }
-        if (!p.cursor) return;
-        capture('peer_followed', { agent });
-        setPresenting(false);
-        follow(p.id);
-        onFollowScroll.value?.(p.cursor.y);
-      },
-    };
-  });
-  return <AvatarGroup items={items} max={MAX_VISIBLE_PEERS} className="mx-1" />;
-}
-
 function JoinVoiceControls() {
   return (
-    <div class="flex items-center gap-0.5">
+    <div class="flex items-center gap-bond">
       <BarButton
         icon={<Mic size={16} strokeWidth={1.5} aria-hidden="true" />}
         tip="Join voice"
@@ -390,7 +338,7 @@ function JoinVoiceControls() {
 
 function InCallControls() {
   return (
-    <div class="flex items-center gap-0.5">
+    <div class="flex items-center gap-bond">
       <BarButton
         icon={
           voiceMuted.value ? (
@@ -460,17 +408,13 @@ function VersionSwitcher() {
   return (
     <nav aria-label="Versions" class={cn(geist.track, 'gap-0')}>
       {step(info.previous, 'prev')}
-      <span class="px-1.5 text-meta font-medium tabular-nums text-(--ds-gray-1000) whitespace-nowrap" title={build}>
+      <span class="px-bond text-meta font-medium tabular-nums text-(--ds-gray-1000) whitespace-nowrap" title={build}>
         v{info.version}
         {build && <span class="max-lg:hidden font-normal text-(--ds-gray-900)"> {build}</span>}
       </span>
       {step(info.next, 'next')}
     </nav>
   );
-}
-
-function ConnectionStatus() {
-  return <PresenceMenu live={connected.value} count={peerCount.value} />;
 }
 
 /**
@@ -525,7 +469,7 @@ function ThemeButton() {
 
 export function ViewerTopBar() {
   return (
-    <div class={cn('flex items-center gap-2 px-3 h-12 z-50 shrink-0', geist.bar)}>
+    <div class={cn('flex items-center gap-item px-group h-12 z-50 shrink-0', geist.bar)}>
       <BrandLink />
       <div class={geist.sep} />
       <UrlField />
@@ -545,11 +489,10 @@ export function ViewerTopBar() {
       <ZoomControl />
       <div class={geist.sep} />
 
-      <div class="flex items-center gap-1 shrink-0">
+      <div class="flex items-center gap-bond shrink-0">
         <IdentityCard />
-        <PresenceGroup />
+        <PresenceMenu />
         {voiceActive.value ? <InCallControls /> : <JoinVoiceControls />}
-        <ConnectionStatus />
         <PresentButton />
         <BarButton
           icon={<MessageSquare size={16} strokeWidth={1.5} aria-hidden="true" />}

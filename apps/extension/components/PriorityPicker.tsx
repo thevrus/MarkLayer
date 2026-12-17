@@ -32,7 +32,7 @@ export function PriorityPicker({
       class={cn(
         bare
           ? cn(geist.ctlXs, geist.ctlIdle, geist.ctlLabel)
-          : `inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-meta font-medium cursor-pointer
+          : `inline-flex items-center gap-item rounded-lg px-item py-bond text-meta font-medium cursor-pointer
              bg-transparent border-none text-(--ds-gray-900) transition-colors hover:bg-(--ds-gray-alpha-100)`,
         'data-popup-open:bg-(--ds-gray-alpha-100)',
         cls,
@@ -40,7 +40,7 @@ export function PriorityPicker({
     >
       <Icon size={14} strokeWidth={1.75} style={meta ? { color: meta.color } : undefined} aria-hidden="true" />
       {meta ? <span class="text-(--ds-gray-1000)">{meta.label}</span> : bare ? 'Priority' : 'Set priority'}
-      <ChevronDown size={12} class="-ml-0.5 text-(--ds-gray-900)" aria-hidden="true" />
+      <ChevronDown size={12} class="text-(--ds-gray-900)" aria-hidden="true" />
     </PriorityMenu>
   );
 }
@@ -58,7 +58,7 @@ export function PriorityBadge({ priority, class: cls }: { priority: CommentPrior
   return (
     <span
       class={cn(
-        'inline-flex items-center gap-1 text-meta font-medium leading-none whitespace-nowrap text-(--ds-gray-900)',
+        'inline-flex items-center gap-bond text-meta font-medium leading-none whitespace-nowrap text-(--ds-gray-900)',
         cls,
       )}
     >

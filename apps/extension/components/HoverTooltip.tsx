@@ -42,13 +42,13 @@ export function HoverTooltip({ state }: { state: HoverState }) {
   const componentName = component?.chain[0];
   return (
     <div
-      class="fixed z-2147483647 pointer-events-none inline-flex items-center gap-2 rounded-lg
+      class="fixed z-2147483647 pointer-events-none inline-flex items-center gap-item rounded-lg
              whitespace-nowrap font-mono text-meta leading-none tracking-label
              animate-ml-fade-in"
       style={{
         left: rect.left,
         top,
-        padding: '5px 9px 5px 6px',
+        padding: '4px 8px 4px 8px',
         background: 'oklch(0.22 0.015 300 / 0.96)',
         color: 'oklch(0.92 0.01 300)',
         border: '1px solid oklch(1 0 0 / 0.06)',
@@ -65,7 +65,7 @@ export function HoverTooltip({ state }: { state: HoverState }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            padding: '2px 6px 2px 5px',
+            padding: '4px 8px 4px 8px',
             borderRadius: 5,
             fontWeight: 600,
             fontSize: 10.5,
@@ -79,7 +79,7 @@ export function HoverTooltip({ state }: { state: HoverState }) {
       )}
       <span
         style={{
-          padding: '2px 6px',
+          padding: '4px 8px',
           borderRadius: 5,
           background: 'color-mix(in oklab, var(--ds-blue-800) 20%, transparent)',
           color: 'oklch(0.86 0.08 300)',

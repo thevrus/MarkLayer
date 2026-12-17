@@ -2,7 +2,7 @@ import { cn } from '@marklayer/ui/cn';
 import type { ComponentChildren } from 'preact';
 
 const ROW_CLS = cn(
-  'text-ui flex h-9 w-full items-center gap-2 px-3.5 text-left font-normal no-underline max-md:h-12 max-md:px-4',
+  'text-ui flex h-9 w-full items-center gap-bond px-group text-left font-normal no-underline max-md:h-12 max-md:px-panel',
   'appearance-none border-none bg-transparent text-(--ds-gray-1000) cursor-pointer',
   'transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)',
   'disabled:pointer-events-none disabled:opacity-50',

@@ -109,7 +109,7 @@ const STATUS_ACTIONS: Record<CommentStatus, string> = {
  */
 function StatusBadge({ status }: { status: CommentStatus }) {
   return (
-    <span class="inline-flex items-center gap-1.5 text-meta font-medium text-(--ds-gray-900) whitespace-nowrap">
+    <span class="inline-flex items-center gap-bond text-meta font-medium text-(--ds-gray-900) whitespace-nowrap">
       <StatusDot status={status} />
       {STATUS_LABELS[status]}
     </span>
@@ -120,7 +120,7 @@ function DeviceBadge({ device }: { device?: DeviceMode }) {
   if (!device || device === 'desktop') return null;
   const Icon = DEVICE_ICONS[device];
   return (
-    <span class="inline-flex items-center gap-0.5 text-meta text-(--ds-gray-900) font-medium">
+    <span class="inline-flex items-center gap-bond text-meta text-(--ds-gray-900) font-medium">
       <Icon size={9} aria-hidden="true" />
       {DEVICE_LABELS[device]}
     </span>
@@ -143,9 +143,9 @@ function QuickAction({ label, onClick }: { label: string; onClick: () => void })
       class={cn(
         geist.actionBtn,
         geist.ctlIdle,
-        'absolute right-4 top-2.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+        'absolute right-4 top-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
         'transition-[opacity,background-color,color]',
-        'pointer-coarse:opacity-100 pointer-coarse:top-auto pointer-coarse:bottom-2.5 pointer-coarse:right-auto pointer-coarse:left-4',
+        'pointer-coarse:opacity-100 pointer-coarse:top-auto pointer-coarse:bottom-3 pointer-coarse:right-auto pointer-coarse:left-4',
       )}
     >
       {label}
@@ -155,18 +155,18 @@ function QuickAction({ label, onClick }: { label: string; onClick: () => void })
 
 /** Right side of a row's first line; steps aside for `QuickAction`. */
 const rowMeta =
-  'flex shrink-0 items-center gap-2 transition-opacity duration-ml-fast group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0';
+  'flex shrink-0 items-center gap-item transition-opacity duration-ml-fast group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0';
 
 const rowButton =
-  'w-full text-left px-4 py-3 bg-transparent border-none cursor-pointer transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)';
+  'w-full text-left px-panel py-group bg-transparent border-none cursor-pointer transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)';
 
 /** A row that carries a `QuickAction`: room beneath the text for it on touch. */
-const actionRow = () => cn(rowButton, !isReadonly.value && 'pointer-coarse:pb-10');
+const actionRow = () => cn(rowButton, !isReadonly.value && 'pointer-coarse:pb-module');
 
 function ReplyCount({ n }: { n: number }) {
   if (n === 0) return null;
   return (
-    <span class="text-meta text-(--ds-gray-900) inline-flex items-center gap-1 tabular-nums">
+    <span class="text-meta text-(--ds-gray-900) inline-flex items-center gap-bond tabular-nums">
       <MessageSquare size={11} aria-hidden="true" />
       {n}
     </span>
@@ -187,7 +187,7 @@ function CommentRow({ op, onOpen }: { op: CommentOp; onOpen: () => void }) {
   return (
     <div class="group relative border-b border-(--ds-gray-alpha-400)">
       <button type="button" onClick={onOpen} class={actionRow()}>
-        <div class="flex items-center gap-2 h-5 mb-1">
+        <div class="flex items-center gap-item h-5 mb-bond">
           <div
             class="w-5 h-5 rounded-full text-white text-mini font-medium tabular-nums grid place-items-center shrink-0"
             style={{ background: closed ? 'var(--ds-gray-700)' : op.color }}
@@ -282,7 +282,7 @@ function StatusFilterMenu({
       <Menu.Trigger
         aria-label={`Filter by status: ${current.label}`}
         className={cn(
-          'inline-flex items-center gap-2 h-7 pl-2 pr-1.5 rounded-md cursor-pointer appearance-none',
+          'inline-flex items-center gap-bond h-7 pl-item pr-bond rounded-md cursor-pointer appearance-none',
           'border border-(--ds-gray-alpha-400) bg-(--ds-background-100)',
           'text-ui font-medium text-(--ds-gray-1000) whitespace-nowrap outline-none',
           'transition-[background-color,border-color] duration-ml-fast ease-out',
@@ -299,9 +299,9 @@ function StatusFilterMenu({
 
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'min-w-52 p-1')}>
+          <Menu.Popup className={cn(geist.surface, 'min-w-52 p-bond')}>
             <Menu.RadioGroup
-              className="flex flex-col gap-px"
+              className="flex flex-col gap-bond"
               value={active}
               onValueChange={(value: string) => {
                 // Narrowed by lookup rather than asserted: the options are the
@@ -315,7 +315,7 @@ function StatusFilterMenu({
                   key={f.value}
                   value={f.value}
                   className={cn(
-                    'flex items-center gap-2 h-8 px-2 rounded-md cursor-pointer border-none bg-transparent',
+                    'flex items-center gap-item h-8 px-item rounded-md cursor-pointer border-none bg-transparent',
                     'text-ui text-(--ds-gray-1000) transition-colors duration-ml-fast',
                     'data-highlighted:bg-(--ds-gray-alpha-100) data-checked:font-medium',
                   )}
@@ -363,7 +363,7 @@ function PanelMenu({
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'min-w-56 p-1 flex flex-col gap-px')}>
+          <Menu.Popup className={cn(geist.surface, 'min-w-56 p-bond flex flex-col gap-bond')}>
             <Menu.Item className={menuItem} onClick={onCopyForAi} disabled={noneOpen}>
               {noneOpen ? 'Nothing open to copy for AI' : 'Copy open annotations for AI'}
             </Menu.Item>
@@ -378,7 +378,7 @@ function PanelMenu({
                 {fileExporting.value ? 'Preparing annotated file…' : 'Download annotated file'}
               </Menu.Item>
             )}
-            <Menu.Separator className={cn(geist.divider, 'my-1 -mx-1')} />
+            <Menu.Separator className={cn(geist.divider, 'my-bond -mx-bond')} />
             {!isReadonly.value && (
               <Menu.Item className={menuItem} onClick={() => (briefEditing.value = true)}>
                 {brief.value ? 'Edit the brief for reviewers' : 'Write a brief for reviewers'}
@@ -516,20 +516,20 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
   if (focused) {
     return (
       <>
-        <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400) shrink-0 flex items-center gap-2">
+        <div class="px-panel py-group border-b border-(--ds-gray-alpha-400) shrink-0 flex items-center gap-item">
           <button
             type="button"
             onClick={() => (focusedAnnotationId.value = null)}
             title="Back to all annotations"
             aria-label="Back to all annotations"
-            class={cn(geist.ctlSm, geist.ctlIdle, '-ml-1.5')}
+            class={cn(geist.ctlSm, geist.ctlIdle, '-ml-bond')}
           >
             <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
           <h2 class="text-ui font-semibold text-(--ds-gray-1000) m-0 tracking-ui truncate flex-1">
             {itemLabel(focused)}
           </h2>
-          <div class="flex items-center gap-0.5 shrink-0">
+          <div class="flex items-center gap-bond shrink-0">
             <button
               type="button"
               onClick={() => step(-1)}
@@ -558,7 +558,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
               onClick={() => (showAnnotationPanel.value = false)}
               title="Close panel"
               aria-label="Close panel"
-              class={cn(geist.ctlSm, geist.ctlIdle, 'ml-1 -mr-1.5')}
+              class={cn(geist.ctlSm, geist.ctlIdle, 'ml-bond -mr-bond')}
             >
               <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
@@ -576,13 +576,13 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
 
   return (
     <>
-      <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400) shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="flex items-baseline gap-2 text-body font-semibold text-(--ds-gray-1000) m-0 tracking-ui">
+      <div class="px-panel py-group border-b border-(--ds-gray-alpha-400) shrink-0">
+        <div class="flex items-center justify-between gap-item">
+          <h2 class="flex items-baseline gap-bond text-body font-semibold text-(--ds-gray-1000) m-0 tracking-ui">
             Comments
             <span class="text-ui font-normal text-(--ds-gray-900) tabular-nums">{totalCount}</span>
           </h2>
-          <div class="flex shrink-0 items-center gap-0.5">
+          <div class="flex shrink-0 items-center gap-bond">
             <PanelMenu
               onCopyForAi={handleCopyForAi}
               onCopy={handleCopy}
@@ -604,7 +604,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
             that status are two views of one list, so the control only earns its
             place from two statuses up. */}
         {filters.length > 2 && (
-          <div class="mt-3">
+          <div class="mt-group">
             <StatusFilterMenu filters={filters} active={filter} />
           </div>
         )}
@@ -616,7 +616,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
         {/* A filtered-out list is not an empty room. Saying "no comments yet" over
             a room that has them, with no way back, is the panel lying to itself. */}
         {items.length === 0 && (
-          <div class="flex flex-col items-center justify-center h-44 gap-2 px-6 text-center">
+          <div class="flex flex-col items-center justify-center h-44 gap-item px-section text-center">
             <MessageSquare size={24} strokeWidth={1.5} class="text-(--ds-gray-700)" aria-hidden="true" />
             {filter === 'all' ? (
               <>
@@ -654,7 +654,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
             return (
               <div key={op.id} class="group relative border-b border-(--ds-gray-alpha-400)">
                 <button type="button" class={actionRow()} onClick={() => open(item)}>
-                  <div class="flex items-center gap-2 h-5 mb-1">
+                  <div class="flex items-center gap-item h-5 mb-bond">
                     <BoxSelect
                       size={12}
                       strokeWidth={1.5}
@@ -680,7 +680,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
                   ) : (
                     <p class="text-meta text-(--ds-gray-900) m-0">No comment</p>
                   )}
-                  <p class="text-meta text-(--ds-gray-900) m-0 mt-1 tabular-nums">
+                  <p class="text-meta text-(--ds-gray-900) m-0 mt-bond tabular-nums">
                     {Math.round(w)} × {Math.round(h)} px
                   </p>
                 </button>
@@ -698,7 +698,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
             return (
               <div key={op.id} class="group relative border-b border-(--ds-gray-alpha-400)">
                 <button type="button" class={actionRow()} onClick={() => open(item)}>
-                  <div class="flex items-center gap-2 h-5 mb-1">
+                  <div class="flex items-center gap-item h-5 mb-bond">
                     <SquareDashedMousePointer size={12} strokeWidth={1.5} color={op.color} aria-hidden="true" />
                     <span class="text-meta text-(--ds-gray-900) font-medium flex-1">{opLabel(op)}</span>
                     <span class={rowMeta}>
@@ -722,7 +722,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
             return (
               <div key={op.id} class="group relative border-b border-(--ds-gray-alpha-400)">
                 <button type="button" class={actionRow()} onClick={() => open(item)}>
-                  <div class="flex items-center gap-2 h-5 mb-1">
+                  <div class="flex items-center gap-item h-5 mb-bond">
                     <SelIcon
                       size={12}
                       strokeWidth={1.5}
@@ -752,7 +752,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
                   )}
                   {op.comment && (
                     <p
-                      class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-1 line-clamp-2"
+                      class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-bond line-clamp-2"
                       style={{ textDecoration: selResolved ? 'line-through' : 'none', opacity: selResolved ? 0.5 : 1 }}
                     >
                       <MentionText text={op.comment} mentions={op.mentions} />
@@ -775,7 +775,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
               class={cn(rowButton, 'border-b border-solid border-x-0 border-t-0 border-(--ds-gray-alpha-400)')}
               onClick={() => open(item)}
             >
-              <div class="flex items-center gap-2 h-5 mb-1">
+              <div class="flex items-center gap-item h-5 mb-bond">
                 <Type size={12} strokeWidth={1.5} color={op.color} aria-hidden="true" />
                 <span class="text-meta text-(--ds-gray-900) font-medium flex-1">Text</span>
                 <DeviceBadge device={op.device} />
@@ -789,7 +789,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
 
         {/* The phone draws nothing: say where the rest of the toolbar lives, once, under the list. */}
         {items.length > 0 && compactChrome.value && !isReadonly.value && (
-          <p class="px-4 py-3 m-0 text-meta text-(--ds-gray-900) leading-snug">{DESKTOP_LINE}</p>
+          <p class="px-panel py-group m-0 text-meta text-(--ds-gray-900) leading-snug">{DESKTOP_LINE}</p>
         )}
       </div>
     </>

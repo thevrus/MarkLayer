@@ -11,7 +11,7 @@
     }
   },
   "scripts": {
-    "gen:type-scale": "bun scripts/type-scale.ts",
+    "gen:scale": "bun scripts/scale.ts && bunx biome format --write src/scale.generated.ts",
     "check": "tsc --noEmit",
     "test": "bun test"
   },

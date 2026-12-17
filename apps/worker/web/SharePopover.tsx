@@ -25,7 +25,7 @@ import { sharing } from './ui-state';
 /** One padded block. Sections are divided full-bleed, so the padding lives here, not on the shell. */
 function Block({ children }: { children: ComponentChildren }) {
   // 16px on a phone, the drawer's gutter, so every row starts on the header's line.
-  return <div class="flex flex-col gap-2.5 px-3.5 py-3 max-md:px-4">{children}</div>;
+  return <div class="flex flex-col gap-item px-panel py-group max-md:px-panel">{children}</div>;
 }
 
 /**
@@ -38,7 +38,7 @@ function LinkField({ url, busy, onCopy }: { url: string; busy: boolean; onCopy: 
   // same in both places a person meets it.
   const { copied, flash } = useCopyToClipboard({ resetMs: 1600 });
   return (
-    <div class={cn(geist.field, 'flex items-center gap-1 pl-2.5 pr-1 max-md:h-11')}>
+    <div class={cn(geist.field, 'flex items-center gap-bond pl-group pr-bond max-md:h-11')}>
       {/* Mono because a URL is data — the one place in this card it is earned. */}
       <span class="text-meta min-w-0 flex-1 truncate font-mono text-(--ds-gray-1000)">{url}</span>
       <CopyControl
@@ -149,13 +149,13 @@ function InviteByEmail({ id, url }: { id: string; url: string }) {
 
   return (
     <form
-      class="flex items-center gap-1.5 px-3.5 py-2.5 max-md:px-4"
+      class="flex items-center gap-item px-panel py-group max-md:px-panel"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <div class={cn(geist.field, 'flex flex-1 items-center px-2.5')}>
+      <div class={cn(geist.field, 'flex flex-1 items-center px-group')}>
         <input
           type="email"
           required
@@ -312,7 +312,7 @@ function ShareSections({ link, sheet }: { link: ShareLink; sheet: boolean }) {
       {url && linkId && (
         <>
           <div class={geist.divider} />
-          <div class="flex flex-col py-1">
+          <div class="flex flex-col py-bond">
             {sheet && hasShareSheet && <ShareSheet url={url} />}
             {!hasShareSheet && <InviteByEmail id={linkId} url={url} />}
             <FeedbackButtonSection kind={pid ? 'project' : 'page'} id={linkId} />
@@ -330,7 +330,7 @@ function ShareSections({ link, sheet }: { link: ShareLink; sheet: boolean }) {
       {owned && (
         <>
           <div class={geist.divider} />
-          <div class="py-1">
+          <div class="py-bond">
             <ManageLinksRow />
           </div>
         </>
@@ -339,7 +339,7 @@ function ShareSections({ link, sheet }: { link: ShareLink; sheet: boolean }) {
       {footer && (
         <>
           <div class={geist.divider} />
-          <div class="bg-(--ds-gray-100) px-3.5 py-3 max-md:px-4">{footer}</div>
+          <div class="bg-(--ds-gray-100) px-panel py-group max-md:px-panel">{footer}</div>
         </>
       )}
     </>
@@ -371,7 +371,7 @@ function DrawerShareBody() {
   const { url } = link;
   return (
     <>
-      <div class="flex flex-col gap-3 px-4 pt-1 pb-4">
+      <div class="flex flex-col gap-group px-panel pt-bond pb-panel">
         <h2 class="text-body m-0 font-semibold tracking-ui text-(--ds-gray-1000)">Share</h2>
         <LinkOrCreate link={link} />
         {url && hasShareSheet && <ShareButton url={url} />}

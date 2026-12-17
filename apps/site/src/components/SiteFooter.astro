@@ -22,12 +22,12 @@ const year = new Date().getFullYear();
         soon as the links grew, which left three columns and an orphan sitting
         off the shared baseline. A grid holds all four on one line and drops them
         to two columns together. */}
-    <div class="grid grid-cols-2 gap-x-8 gap-y-9 text-label sm:grid-cols-4">
+    <div class="grid grid-cols-2 gap-x-region gap-y-region text-label sm:grid-cols-4">
       {
         FOOTER_COLUMNS.map((col) => (
           <div>
-            <p class="m-0 mb-3 text-label font-semibold tracking-label text-ink">{col.heading}</p>
-            <ul class="m-0 list-none space-y-0.5 p-0">
+            <p class="m-0 mb-group text-label font-semibold tracking-label text-ink">{col.heading}</p>
+            <ul class="m-0 list-none p-0">
               {col.links.map((l) => (
                 <li class="m-0 p-0">
                   <a
@@ -48,12 +48,12 @@ const year = new Date().getFullYear();
 
     {/* Laid out as a fifth column turned on its side — the label takes the same
         quiet step as the four headings above, so it reads as part of the footer
-        rather than a widget bolted under it. The `-mx-2` cancels the first and
+        rather than a widget bolted under it. The `-mx-item` cancels the first and
         last marks' hit-area padding, so the row's optical gaps match the gap
         utility rather than running 8px wide at each end. */}
-    <div class="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1">
+    <div class="mt-region flex flex-wrap items-center gap-x-panel gap-y-bond">
       <p class="m-0 max-w-none text-label text-meta">{ASK_AI_LABEL}</p>
-      <ul class="-mx-2 m-0 flex list-none flex-wrap items-center p-0">
+      <ul class="-mx-item m-0 flex list-none flex-wrap items-center p-0">
         {
           ASK_AI.map((a) => (
             <li class="m-0 p-0">
@@ -88,7 +88,7 @@ const year = new Date().getFullYear();
         measure, which is right for reading copy and wrong here — a fine-print
         line that wraps 152px short of the grid above it reads as ragged, not as
         a measure. */}
-    <p class="ml-floor-fine mt-10">{TRADEMARK_NOTICE}</p>
+    <p class="ml-floor-fine mt-region">{TRADEMARK_NOTICE}</p>
     {/* The closing row: the colophon on the page's spine, where the lockup
         belongs, and the status line anchored to the opposite end. Two items on
         one line rather than a third stacked grey line. `items-center`, not
@@ -99,11 +99,11 @@ const year = new Date().getFullYear();
 
         The reference for this row put the status on the left; it is on the right
         here because the left edge of the floor is the brand's edge. */}
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-      <p class="ml-floor-fine mt-0 flex items-start gap-2">
-        {/* Aligned to the FIRST line, not to the block: the line wraps on a
-            phone, and a centred mark then floats between the two rows. */}
-        <Logo size={14} class="mt-[3px] shrink-0" />
+    <div class="mt-panel flex flex-wrap items-center justify-between gap-x-region gap-y-group">
+      <p class="ml-floor-fine mt-0 flex items-start gap-item">
+        {/* Centred on the FIRST line box, not the block: the line wraps on a
+            phone, and a block-centred mark then floats between the two rows. */}
+        <span class="flex h-lh shrink-0 items-center"><Logo size={14} /></span>
         <span>&copy; {year} MarkLayer &middot; {COLOPHON}</span>
       </p>
       {/* Rendered at `ok`, which is what the page itself attests: it was served

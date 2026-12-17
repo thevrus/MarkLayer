@@ -16,7 +16,7 @@ export const trim = (s: string) => s.replace(/\n\s+/g, ' ').trim();
  * the most contrast rather than the most colour.
  */
 export const submitBtn = trim(`
-  inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap
+  inline-flex items-center justify-center gap-item h-8 px-group whitespace-nowrap
   text-ui font-medium rounded-md border-none cursor-pointer outline-none
   bg-(--ds-gray-1000) text-(--ds-background-100)
   transition-[background-color] duration-ml-fast ease-out
@@ -27,7 +27,7 @@ export const submitBtn = trim(`
 
 /** Secondary action — the same shape, carried by its border instead of a fill. */
 export const secondaryBtn = trim(`
-  inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap
+  inline-flex items-center justify-center gap-item h-8 px-group whitespace-nowrap
   text-ui font-medium rounded-md cursor-pointer outline-none
   bg-(--ds-background-100) text-(--ds-gray-1000) border border-(--ds-gray-alpha-400)
   transition-[background-color,border-color] duration-ml-fast ease-out
@@ -45,7 +45,7 @@ export const secondaryBtn = trim(`
  * script, and the web viewer blocks itself below `md`.
  */
 export const textareaCls = trim(`
-  bg-(--ds-background-100) border border-(--ds-gray-alpha-400) rounded-md px-3 py-2
+  bg-(--ds-background-100) border border-(--ds-gray-alpha-400) rounded-md px-group py-item
   text-(--ds-gray-1000) text-ui leading-relaxed
   resize-y outline-none caret-(--ds-gray-1000)
   transition-[border-color] duration-ml-fast ease-out

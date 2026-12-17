@@ -30,7 +30,7 @@ export function ViewOnlyBadge() {
   return (
     <div
       class={cn(
-        'fixed bottom-5 left-1/2 -translate-x-1/2 z-2147483646 h-9 px-3 flex items-center gap-2',
+        'fixed bottom-5 left-1/2 -translate-x-1/2 z-2147483646 h-9 px-group flex items-center gap-item',
         geist.surfaceSmall,
         glass.font,
       )}
@@ -52,7 +52,7 @@ export function VoicePill() {
   return (
     <div
       class={cn(
-        'fixed z-2147483646 flex items-center gap-2 px-3 py-2 rounded-xl transition-[right] duration-ml-base',
+        'fixed z-2147483646 flex items-center gap-item px-group py-item rounded-xl transition-[right] duration-ml-base',
         // Clears the top bar, and takes its place when ⌘/ has hidden it.
         uiHidden.value ? 'top-4' : 'top-[60px]',
         'bg-(--ds-background-100) border border-(--ds-gray-alpha-400) [box-shadow:var(--ds-shadow-tooltip)]',
@@ -73,7 +73,7 @@ export function VoicePill() {
         {muted ? <MicOff size={14} aria-hidden="true" /> : <Mic size={14} aria-hidden="true" />}
       </button>
 
-      <div class="flex items-end gap-[2px] h-3.5">
+      <div class="flex items-end gap-bond h-3.5">
         {Array.from({ length: 4 }, (_, i) => {
           const threshold = i / 4;
           const active = !muted && level > threshold;
@@ -149,7 +149,7 @@ export function AudioUnblockPrompt() {
       type="button"
       onClick={resumeBlockedAudio}
       class={cn(
-        'fixed top-16 left-1/2 -translate-x-1/2 z-2147483647 flex items-center gap-2 h-9 px-3',
+        'fixed top-16 left-1/2 -translate-x-1/2 z-2147483647 flex items-center gap-item h-9 px-group',
         geist.surfaceSmall,
         'text-ui font-medium text-(--ds-gray-1000) cursor-pointer border-none',
         'animate-ml-drop-in',
@@ -180,7 +180,7 @@ function HudBanner({
   return (
     <div
       class={cn(
-        'fixed top-3 left-1/2 -translate-x-1/2 z-2147483646 flex items-center gap-2 h-9 px-3',
+        'fixed top-3 left-1/2 -translate-x-1/2 z-2147483646 flex items-center gap-item h-9 px-group',
         geist.surfaceSmall,
         glass.font,
         'animate-ml-drop-in',
@@ -190,7 +190,7 @@ function HudBanner({
       <span class="text-ui font-medium text-(--ds-gray-1000)">{label}</span>
       <button
         type="button"
-        class="ml-1 text-(--ds-gray-900) hover:text-(--ds-gray-1000) transition-colors"
+        class="ml-bond text-(--ds-gray-900) hover:text-(--ds-gray-1000) transition-colors"
         aria-label={dismissLabel}
         onClick={onDismiss}
       >

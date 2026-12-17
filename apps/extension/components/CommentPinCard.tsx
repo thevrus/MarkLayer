@@ -38,7 +38,7 @@ function unwrapInline(value: string): string {
 
 function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComment; closed: boolean }) {
   return (
-    <div class="flex flex-col gap-2.5">
+    <div class="flex flex-col gap-item">
       {parsed.task && (
         <p
           class="text-(--ds-gray-1000) text-ui leading-body wrap-break-word whitespace-pre-wrap m-0 font-medium"
@@ -49,7 +49,7 @@ function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComme
       )}
 
       {parsed.fields.length > 0 && (
-        <dl class="grid grid-cols-[64px_1fr] gap-x-3 gap-y-1 items-baseline text-meta m-0">
+        <dl class="grid grid-cols-[64px_1fr] gap-x-group gap-y-bond items-baseline text-meta m-0">
           {parsed.fields.map(([label, value]) => {
             const isCode = label === 'Selector';
             return (
@@ -59,7 +59,7 @@ function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComme
                   class={cn(
                     'text-(--ds-gray-1000) m-0 wrap-break-word',
                     isCode &&
-                      'font-mono text-meta bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) rounded-md px-1.5 py-0.5',
+                      'font-mono text-meta bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) rounded-md px-item py-bond',
                   )}
                 >
                   {isCode ? unwrapInline(value) : value}
@@ -74,7 +74,7 @@ function InspectorCommentBody({ parsed, closed }: { parsed: ParsedInspectorComme
         <pre
           class="m-0 text-meta font-mono leading-snug text-(--ds-gray-1000)
                  bg-(--ml-syntax-bg) border border-(--ds-gray-alpha-400) rounded-lg
-                 px-2 py-1.5 overflow-x-auto max-h-32 whitespace-pre-wrap wrap-break-word"
+                 px-item py-item overflow-x-auto max-h-32 whitespace-pre-wrap wrap-break-word"
         >
           {parsed.markup}
         </pre>
@@ -130,7 +130,7 @@ export function CommentPinCard({
   onPinClick?: (e: MouseEvent) => void;
   /** Off for a host with no hover, where the pin's click is the only way in. */
   hoverCard?: boolean;
-  /** Its thread is open elsewhere (a sidebar): the pin keeps its hover ring and the card stays out of the way. */
+  /** Its thread is open elsewhere (a sidebar): the pin is lightly haloed so the eye finds it while stepping through threads, and its card stays out of the way. */
   active?: boolean;
   /** Lets the author drag the pin. `scale` is layer px per client px; `drop` gets the move in layer px. */
   move?: { scale: number; drop: (delta: Point) => void };
@@ -186,6 +186,7 @@ export function CommentPinCard({
         class={cn(
           'absolute pointer-events-auto cursor-pointer hover:z-50',
           hold.rootCls,
+          active && 'z-40',
           offset && 'z-50 cursor-grabbing',
           'group/pin',
           glass.font,
@@ -204,13 +205,14 @@ export function CommentPinCard({
             data-active={active || undefined}
             // A marker on someone else's page: flat fill, a surface-coloured ring
             // to separate it from whatever is behind, and one tight shadow. The
-            // ring thickens on hover instead of the pin growing.
+            // ring thickens on hover instead of the pin growing. The active pin
+            // (the thread open in the sidebar) adds a soft halo in its own colour,
+            // inline like the flash ring below because the colour is data.
             class="relative w-7 h-7 rounded-full text-white text-meta font-semibold
                  grid place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2
                  shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
                  transition-[box-shadow] duration-ml-fast ease-out
-                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]
-                 data-active:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
+                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
             style={{
               background: op.color,
               opacity: styles.pinOpacity,
@@ -218,6 +220,11 @@ export function CommentPinCard({
               touchAction: drag.onPointerDown ? 'none' : undefined,
               userSelect: drag.onPointerDown ? 'none' : undefined,
               ...pinStyle,
+              ...(active
+                ? {
+                    boxShadow: `0 0 0 3px var(--ds-background-100), 0 0 0 6px color-mix(in oklab, ${op.color} 45%, transparent), 0 1px 2px oklch(0 0 0 / 0.3)`,
+                  }
+                : undefined),
               ...flashRing(op),
             }}
           >
@@ -236,7 +243,7 @@ export function CommentPinCard({
               </div>
             )}
             {replies.length > 0 && !closed && (
-              <div class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-(--ds-background-100) text-micro font-medium text-(--ds-gray-1000) grid place-items-center [box-shadow:0_0_0_1.5px_var(--ds-background-100)]">
+              <div class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-(--ds-background-100) text-micro font-medium text-(--ds-gray-1000) grid place-items-center [box-shadow:0_0_0_1.5px_var(--ds-background-100)]">
                 {replies.length}
               </div>
             )}
@@ -252,7 +259,7 @@ export function CommentPinCard({
               class={cn(
                 'absolute',
                 flipV ? 'bottom-0' : 'top-0',
-                flipH ? 'right-full pr-2.5' : 'left-full pl-2.5',
+                flipH ? 'right-full pr-item' : 'left-full pl-item',
                 'pointer-events-none group-hover/pin:pointer-events-auto',
                 hold.wrapCls,
                 // Hidden, not unmounted: a half-written reply must survive the drag.
@@ -283,13 +290,13 @@ export function CommentPinCard({
                 />
 
                 {(op.assignedAgent || (dismissed && op.dismissReason)) && (
-                  <div class="flex items-center gap-1.5 px-3.5 pb-1.5">
+                  <div class="flex items-center gap-item px-panel pb-item">
                     {op.assignedAgent && (
                       // Same treatment as PriorityBadge, and for the same reason: the tinted
                       // capsule made this the loudest thing in the card and set the label in
                       // `styles.color`, which is `transparent` while a thread is open — so an
                       // agent's own annotation drew an empty amber box where its name should be.
-                      <span class="text-meta inline-flex items-center gap-1 font-medium text-(--ds-gray-900)">
+                      <span class="text-meta inline-flex items-center gap-bond font-medium text-(--ds-gray-900)">
                         {inProgress ? (
                           <Loader2
                             size={10}
@@ -310,9 +317,9 @@ export function CommentPinCard({
                   </div>
                 )}
 
-                <div class={cn(geist.divider, 'mx-3')} />
+                <div class={cn(geist.divider, 'mx-panel')} />
 
-                <div class="px-3.5 py-3">
+                <div class="px-panel py-group">
                   {inspector ? (
                     <InspectorCommentBody parsed={inspector} closed={closed} />
                   ) : (
@@ -324,19 +331,19 @@ export function CommentPinCard({
                     </p>
                   )}
                   <CommentMedia op={op} resolveUrl={resolveUrl} />
-                  <Reactions class="mt-2" opId={op.id} reactions={op.reactions} />
+                  <Reactions class="mt-item" opId={op.id} reactions={op.reactions} />
                 </div>
 
                 <ThreadReplies replies={replies} resolveUrl={resolveUrl} />
 
                 <AgentFixBanner op={op} />
 
-                <div class={cn(geist.divider, 'mx-3')} />
+                <div class={cn(geist.divider, 'mx-panel')} />
 
                 {triage && (
                   <>
                     <TriageSection opId={op.id} status={status} assignee={op.assignee ?? null} />
-                    <div class={cn(geist.divider, 'mx-3')} />
+                    <div class={cn(geist.divider, 'mx-panel')} />
                   </>
                 )}
 

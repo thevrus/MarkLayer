@@ -43,7 +43,6 @@ async function readJson(res: Response | null): Promise<unknown> {
   return res ? res.json().catch(() => null) : null;
 }
 
-
 /**
  * Resolves the cookie on boot. A 401 is the signed-out answer, not a failure.
  *
@@ -54,7 +53,11 @@ async function readJson(res: Response | null): Promise<unknown> {
 export async function loadSession(): Promise<void> {
   sessionLoading.value = true;
   linksLoading.value = true;
-  const [me, owned, filed] = await Promise.all([fetchOrNull('/auth/me'), fetchOrNull('/auth/links'), fetchOrNull('/auth/folders')]);
+  const [me, owned, filed] = await Promise.all([
+    fetchOrNull('/auth/me'),
+    fetchOrNull('/auth/links'),
+    fetchOrNull('/auth/folders'),
+  ]);
   const session = sessionResponseSchema.safeParse(await readJson(me));
   user.value = session.success ? session.data.user : null;
   sessionLoading.value = false;

@@ -11,7 +11,7 @@ function escapeHtml(value: string): string {
  */
 export function feedbackButtonHtml({ url }: { url: string }): string {
   const box =
-    'display:inline-flex;align-items:baseline;gap:8px;padding:9px 14px;border-radius:6px;' +
+    'display:inline-flex;align-items:baseline;gap:8px;padding:8px 16px;border-radius:6px;' +
     'border:1px solid #52525b;background:#18181b;color:#fafafa;text-decoration:none;' +
     'font:500 14px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
   const credit = 'font-size:11px;font-weight:400;color:#a1a1aa';

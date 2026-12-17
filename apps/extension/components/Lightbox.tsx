@@ -11,7 +11,7 @@ export function Lightbox({ src, alt, onClose }: { src: string | null; alt: strin
       <Dialog.Portal container={portalContainer.value ?? undefined}>
         <Dialog.Backdrop className="fixed inset-0 z-2147483647 bg-black/70 animate-ml-fade-in" />
         <Dialog.Popup
-          className="fixed inset-0 z-2147483647 grid place-items-center p-6 outline-none pointer-events-auto"
+          className="fixed inset-0 z-2147483647 grid place-items-center p-section outline-none pointer-events-auto"
           onClick={onClose}
         >
           <Dialog.Title className="sr-only">{alt}</Dialog.Title>

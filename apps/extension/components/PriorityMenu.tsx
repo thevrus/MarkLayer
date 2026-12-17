@@ -12,7 +12,7 @@ import { PRIORITY_LEVELS, PRIORITY_META } from '../lib/priority';
 const NONE = 'none';
 
 const itemCls = cn(
-  'flex items-center gap-2 px-2.5 py-1.5',
+  'flex items-center gap-item px-group py-item',
   'text-meta font-medium leading-none',
   glass.menuItem,
   glass.menuItemHighlight,
@@ -79,7 +79,7 @@ export function PriorityMenu({
 
 function Indicator() {
   return (
-    <Menu.RadioItemIndicator className="shrink-0 inline-flex text-(--ds-gray-900) ml-auto pl-3">
+    <Menu.RadioItemIndicator className="shrink-0 inline-flex text-(--ds-gray-900) ml-auto pl-group">
       <Check size={12} strokeWidth={2.5} aria-hidden="true" />
     </Menu.RadioItemIndicator>
   );

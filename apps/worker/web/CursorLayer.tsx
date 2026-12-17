@@ -158,7 +158,7 @@ export function CursorLayer({ scrollY }: Props) {
               <CursorArrow color={peer.color} />
             )}
             <div
-              class="absolute left-5 top-6 whitespace-nowrap rounded-full py-1.5 text-ui font-semibold text-white leading-none flex items-center gap-1.5 pointer-events-auto cursor-pointer select-none"
+              class="absolute left-5 top-6 whitespace-nowrap rounded-full py-item text-ui font-semibold text-white leading-none flex items-center gap-bond pointer-events-auto cursor-pointer select-none"
               style={{
                 paddingLeft: videoStream ? '4px' : isSpeaking ? '8px' : '12px',
                 paddingRight: '12px',
@@ -188,7 +188,7 @@ export function CursorLayer({ scrollY }: Props) {
                 />
               )}
               {!videoStream && isSpeaking && (
-                <span class="flex items-center gap-[2px] shrink-0" aria-hidden="true">
+                <span class="flex items-center gap-bond shrink-0" aria-hidden="true">
                   <span class="w-[2.5px] h-[8px] rounded-full bg-white/80 animate-[voiceBar_0.4s_ease-in-out_infinite_alternate]" />
                   <span class="w-[2.5px] h-[11px] rounded-full bg-white/80 animate-[voiceBar_0.4s_ease-in-out_0.15s_infinite_alternate]" />
                   <span class="w-[2.5px] h-[6px] rounded-full bg-white/80 animate-[voiceBar_0.4s_ease-in-out_0.3s_infinite_alternate]" />

@@ -10,11 +10,11 @@ interface Props {
   compact?: boolean;
 }
 
-const { crumbs, class: className = 'mb-6', compact = false } = Astro.props;
+const { crumbs, class: className = 'mb-section', compact = false } = Astro.props;
 const tail = (i: number) => (compact && i === crumbs.length - 1 && !crumbs[i]?.path ? 'max-sm:hidden' : undefined);
 ---
 
-<nav class:list={['flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-meta', className]} aria-label="Breadcrumb">
+<nav class:list={['flex flex-wrap items-center gap-x-item gap-y-bond text-label text-meta', className]} aria-label="Breadcrumb">
   {
     crumbs.map((c, i) => (
       <>

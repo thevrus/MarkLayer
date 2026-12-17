@@ -20,7 +20,7 @@ applyTheme();
 /** The one thing on screen while a fetch decides what the screen is. */
 function Waiting({ label }: { label: string }) {
   return (
-    <div class="text-meta flex min-h-dvh items-center justify-center gap-2 text-(--ds-gray-900)">
+    <div class="text-meta flex min-h-dvh items-center justify-center gap-item text-(--ds-gray-900)">
       <Spinner />
       {label}
     </div>

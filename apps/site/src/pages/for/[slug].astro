@@ -44,7 +44,7 @@ const breadcrumbs: Crumb[] = [
   breadcrumbs={breadcrumbs}
   modified={u.modified}
   schema={[
-    articleSchema({ h1: u.h1, description: u.description, path, published: u.published, modified: u.modified }),
+    articleSchema({ h1: u.h1, description: u.description, path, published: u.published, modified: u.modified, aboutApp: true }),
     howToSchema({ name: u.h1, description: u.description, steps: u.steps }),
     faqSchema(u.faq),
   ]}

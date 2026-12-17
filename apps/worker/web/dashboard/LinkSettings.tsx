@@ -50,7 +50,7 @@ function currentExpiryKey(ownerExpiresAt: number | null): string {
 
 function SettingsToggleRow({ label, children }: { label: string; children: ComponentChildren }) {
   return (
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-item">
       <span class="text-meta text-(--ds-gray-900)">{label}</span>
       {children}
     </div>
@@ -82,15 +82,15 @@ function LinkPassword({ link }: { link: OwnedLink }) {
   };
 
   return (
-    <div class="flex flex-col gap-1.5">
+    <div class="flex flex-col gap-item">
       <form
-        class="flex items-center gap-1.5"
+        class="flex items-center gap-item"
         onSubmit={(e) => {
           e.preventDefault();
           if (value.length >= LINK_PASSWORD_MIN) void save(value);
         }}
       >
-        <div class={cn(geist.field, 'flex flex-1 items-center px-2.5')}>
+        <div class={cn(geist.field, 'flex flex-1 items-center px-group')}>
           <input
             type="password"
             autocomplete="new-password"
@@ -141,7 +141,7 @@ export function LinkSettings({ link }: { link: OwnedLink }) {
     setFailed(!(await updateLinkSettings({ id: link.id, patch })));
   };
   return (
-    <div class="flex flex-col gap-2.5">
+    <div class="flex flex-col gap-group">
       <SettingsToggleRow label="Anyone with the link">
         <ToggleGroup
           value={[link.access]}

@@ -80,7 +80,7 @@ function Label({
         left: x,
         top: y,
         transform: `translate(${tx}, -50%)`,
-        padding: '2px 6px',
+        padding: '4px 8px',
         borderRadius: 4,
         background: PANEL,
         color: variant === 'alt' ? 'oklch(0.88 0.12 30)' : FG,
@@ -290,7 +290,7 @@ export function HintBadge({ text }: { text?: string } = {}) {
   return (
     <div
       class="fixed left-1/2 -translate-x-1/2 z-2147483647 pointer-events-none top-5
-             px-3 py-1.5 text-mini font-medium tracking-label rounded-lg
+             px-group py-item text-mini font-medium tracking-label rounded-lg
              animate-ml-drop-in font-mono whitespace-nowrap"
       style={{
         background: PANEL,

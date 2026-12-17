@@ -1,7 +1,7 @@
 ---
 order: 5
-title: "Marker.io vs MarkLayer: From $39/Month Widget vs Free"
-description: "Marker.io costs $59/month ($39 annual, 3 seats); Jira sync needs the $199 Team plan. MarkLayer is a free Marker.io alternative with one-way issue filing."
+title: "Marker.io Pricing: $39 to $59 a Month vs Free MarkLayer"
+description: "Marker.io pricing: $59 a month, or $39 billed annually, for 3 seats. Jira two-way sync needs the $149 to $199 Team plan. MarkLayer is free."
 intro: "MarkLayer is a free, open-source Marker.io alternative for visual feedback: paste a URL and annotate the live page in your browser without installing anything or making an account. Marker.io starts at $39 a month, and its $149-and-up Team plan adds two-way Jira sync, console logs, and network capture that MarkLayer does not have."
 competitor: "Marker.io"
 competitorTagline: "a paid visual bug-reporting platform with deep integrations into Jira, GitHub, and project management tools like Trello, Asana, and ClickUp"
@@ -9,7 +9,7 @@ homepage: "https://marker.io"
 bottomLine: "Choose MarkLayer for free, real-time visual feedback with one-way issue filing into Linear, GitHub, or Jira. Choose Marker.io if you want two-way Jira sync, console and network capture, and your team already pays for a bug-tracking subscription."
 quote: "Marker.io's moat is automatic console capture on every report and a Jira sync that runs both ways, and both sit on the $199-a-month Team plan (checked November 2026). MarkLayer also files a Linear, GitHub or Jira issue, or a Trello card, but only one way, and it is free."
 published: 2026-01-28
-modified: 2026-11-28
+modified: 2026-12-16
 rows:
   - feature: "Price"
     ml: "Free"

@@ -1,13 +1,13 @@
 ---
 order: 5
-title: "Free Website Annotation Tool: 12 Options Compared (2026)"
-description: "Twelve website annotation tools checked: which are free forever, which cap a free tier, and which only offer a trial. Vendor pricing pages, December 2026."
+title: "Free Website Annotation Tools: 12 Checked, 3 Truly Free"
+description: "Free website annotation tools compared: 3 are free with no cap, others cap a free tier or only offer a trial. Prices checked December 2026."
 h1: "The best free website annotation tools in 2026, audited"
 nav: "Free annotation tools"
 intro: "Three website annotation tools are free with no cap and no trial clock: MarkLayer, Hypothesis and AnnotateWeb. Everything else marketed as free caps a canvas, a seat or a monthly count, or turns out to be a trial. Each limit below was read off the vendor's own pricing or help page on 2 December 2026. Two entries changed since the September check: Volley and Usersnap are now listed as trial-only."
 bottomLine: "Three tools are free with no cap and no trial clock: MarkLayer (no account and no seat cap; an unclaimed link idles out after 90 days), Hypothesis (free for personal use, but text only and an account is required; its paid plans are for institutions and businesses) and AnnotateWeb (deletes work after 2 minutes idle). Pastel, Superflow and Jam have a capped free tier sitting in front of a paid plan. Markup.io, BugHerd, Marker.io, Feedbucket, Usersnap and Volley have no permanent free plan, only a trial."
 published: 2026-08-15
-modified: 2026-12-02
+modified: 2026-12-16
 faq:
   - q: "What is the best completely free website annotation tool?"
     a: "MarkLayer has no paid tier and no feature gate: any page, no seat limit, drawing tools, threaded comments, live cursors and share links, with no account required to create or view one. An optional free account, added in 0.8.0, lets you manage your own links later, but it's a convenience, not a requirement. One link holds up to 50 pages, and the code is open source on GitHub."
@@ -47,7 +47,7 @@ A tool that is free by open-source license can't strand you the same way, becaus
 
 ## The fine print, tool by tool
 
-Pastel's Free plan is one canvas and one user (usepastel.com/plans, checked 2 December 2026). Guest reviewers comment without an account and archived canvases stay reachable, but the moment a second live project shows up, Pro starts at $35 a month billed monthly or $29 billed annually. The head-to-head is at [MarkLayer vs Pastel](/vs/pastel).
+Pastel's Free plan is one canvas and one user (usepastel.com/plans, checked 2 December 2026). Guest reviewers comment without an account and archived canvases stay reachable, but the moment a second live project shows up, Pro starts at $35 a month billed monthly or $29 billed annually. The head-to-head is at [MarkLayer vs Pastel](/vs/pastel), and the shortlist at [free Pastel alternatives](/alternatives/pastel).
 
 Superflow's Starter plan is labelled "$0 forever" and sized for one site: 1 team seat, 1 review project, unlimited guest reviewers, and a first full scan of up to 100 pages (usesuperflow.ai/pricing). The page has no AI-credit wording, which is how this guide described the tier in September. A second seat means Growth, at $29 a seat per month or $24 billed yearly.
 
@@ -63,27 +63,27 @@ Volley is trial-only too. This page listed a free Basic plan for it in September
 
 Mostly, the account now sits with whoever runs the review. MarkLayer and AnnotateWeb are the two exceptions where nobody signs up on either side. Pastel, Superflow and the paid tools keep the account on the review-runner's side and let a guest comment through a link. Jam doesn't publish whether a viewer needs an account to open a recording link. Hypothesis is the outlier: annotating needs a free account plus its browser extension or a bookmarklet, though reading annotations doesn't.
 
-Extensions split the same way. MarkLayer and AnnotateWeb share links open in a plain browser.
+Extensions split the same way. MarkLayer and AnnotateWeb share links open in a plain browser. For a staging site a client opens by link, [staging feedback without an extension](/for/staging-feedback-no-extension) walks through that setup.
 
 ## How long free-tier work lasts
 
-Retention is the fact vendors publish least. AnnotateWeb deletes work after 2 minutes of inactivity, and says so on its homepage. MarkLayer deletes an unclaimed link 90 days after the last time anyone opened it; that is `RETENTION_DAYS = 90` in the open-source repository, and claiming the link with the free account takes it off that clock.
+Retention is the fact vendors publish least. [AnnotateWeb](/alternatives/annotateweb) deletes work after 2 minutes of inactivity, and says so on its homepage. MarkLayer deletes an unclaimed link 90 days after the last time anyone opened it; that is `RETENTION_DAYS = 90` in the open-source repository, and claiming the link with the free account takes it off that clock.
 
 Pastel's help docs describe canvases staying until someone deletes them. Hypothesis, Superflow and Jam publish no retention period for free accounts, which is worth knowing before you build a review cycle on one. Volley says a lapsed trial's projects are archived, not deleted, and its review links show the canvas as unavailable until someone subscribes.
 
 ## Does the free tier reach an AI coding agent?
 
-For MarkLayer, yes, with no paywall in between. marklayer-mcp is free on npm and lets an agent watch a room live, acknowledge or resolve a comment with a summary, dismiss with a reason, reply, read a page's structure before anyone has annotated it, and suggest an exact text edit shown as a diff. People see every status change as it happens, and the agent can't mark anything approved.
+For MarkLayer, yes, with no paywall in between. marklayer-mcp is free on npm (the [MCP docs](/mcp) show the setup) and lets an agent watch a room live, acknowledge or resolve a comment with a summary, dismiss with a reason, reply, read a page's structure before anyone has annotated it, and suggest an exact text edit shown as a diff. People see every status change as it happens, and the agent can't mark anything approved.
 
 Superflow is the one other free tier that reaches an agent: its pricing page lists MCP for Claude, Cursor and Claude Code as "Read" on the free Starter plan and full on paid plans (2 December 2026).
 
-Several paid tools ship one too. I last checked these on 24 September 2026, except Usersnap. Marker.io's MCP reads a report's screenshots, console and network logs, and its tools can update an issue's status and post a comment; it comes with every paid plan, but there is no free plan under it. BugHerd's is still labelled beta and can mark a task done or post an update, again once you're a customer. Jam's docs list 31 MCP tools without saying which plan includes them. Usersnap's pricing page lists an MCP connection on every plan as of 2 December.
+Several paid tools ship one too. I last checked these on 24 September 2026, except Usersnap. [Marker.io's MCP](/vs/marker-io) reads a report's screenshots, console and network logs, and its tools can update an issue's status and post a comment; it comes with every paid plan, but there is no free plan under it. BugHerd's is still labelled beta and can mark a task done or post an update, again once you're a customer. Jam's docs list 31 MCP tools without saying which plan includes them. Usersnap's pricing page lists an MCP connection on every plan as of 2 December.
 
 ## What changed since September
 
 Four entries moved between the 24 September and 2 December 2026 checks. Volley is now listed as trial-only, because its site shows a 7-day trial of Pro and no free plan. Usersnap is listed as trial-only too, and its Starter price reads €49. Superflow's free tier is described as a Starter plan with 1 seat and 1 project, with no AI-credit wording on its pricing page. stagewise is out of the table.
 
-Pastel, Jam, BugHerd, Marker.io, Feedbucket, Hypothesis and AnnotateWeb read the same as they did in September. So does Markup.io's $79 entry price.
+Pastel, Jam, BugHerd, Marker.io, Feedbucket, Hypothesis and AnnotateWeb read the same as they did in September. So does Markup.io's $79 entry price, covered in [MarkLayer vs Markup.io](/vs/markup-io).
 
 ## When the free tier is not enough
 

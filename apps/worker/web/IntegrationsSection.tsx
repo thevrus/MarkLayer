@@ -49,7 +49,7 @@ const GROUPS = [
 ] as const;
 
 const menuItem =
-  'flex w-full items-center px-2.5 py-2 rounded-md text-ui cursor-pointer outline-none data-highlighted:bg-(--ds-gray-alpha-100)';
+  'flex w-full items-center px-group py-item rounded-md text-ui cursor-pointer outline-none data-highlighted:bg-(--ds-gray-alpha-100)';
 
 /** What each filter posts, in the words the menu and the connected line use. */
 const NOTIFY_LABELS: Record<NotifyLevel, string> = {
@@ -166,13 +166,13 @@ export function IntegrationsSection({ id }: { id: string }) {
 
   return (
     <PanelSection icon={Send} label="Integrations" count={configured.length || undefined}>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-group">
         {GROUPS.map((group) => {
           const rows = providers.filter((p) => p.trigger === group.trigger);
           if (rows.length === 0) return null;
           return (
             <section key={group.trigger} aria-label={group.label} class="flex flex-col">
-              <h3 class={cn(geist.sectionLabel, 'm-0 mb-1')}>{group.label}</h3>
+              <h3 class={cn(geist.sectionLabel, 'm-0 mb-bond')}>{group.label}</h3>
               <ul class="m-0 flex list-none flex-col p-0">
                 {group.trigger === 'auto' && slackApp.value.enabled && <SlackAppRow id={id} />}
                 {rows.map((provider) => (
@@ -235,12 +235,12 @@ function ProviderRow({
   const formId = `integration-${provider.id}`;
   const notify = connection?.notify ?? 'all';
   return (
-    <li class="flex flex-col border-b border-(--ds-gray-alpha-400) py-2 last:border-b-0">
-      <div class="flex items-center gap-2">
+    <li class="flex flex-col border-b border-(--ds-gray-alpha-400) py-item last:border-b-0">
+      <div class="flex items-center gap-item">
         <div class="flex min-w-0 flex-1 flex-col">
           <span class="truncate text-ui font-medium text-(--ds-gray-1000)">{provider.label}</span>
           {connection ? (
-            <span class="flex min-w-0 items-center gap-1 text-meta text-(--ds-green-900)">
+            <span class="flex min-w-0 items-center gap-bond text-meta text-(--ds-green-900)">
               <Check size={12} strokeWidth={2} aria-hidden="true" class="shrink-0" />
               <span class="truncate">
                 Connected
@@ -260,17 +260,19 @@ function ProviderRow({
               disabled={busy}
               className={cn(
                 geist.actionBtn,
-                'mx-0 shrink-0 px-1 text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) data-popup-open:bg-(--ds-gray-alpha-100)',
+                'mx-0 shrink-0 px-bond text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) data-popup-open:bg-(--ds-gray-alpha-100)',
               )}
             >
               <Ellipsis size={16} strokeWidth={1.5} aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-2147483647">
-                <Menu.Popup className={cn(geist.surface, 'min-w-52 p-1 text-(--ds-gray-1000)')}>
+                <Menu.Popup className={cn(geist.surface, 'min-w-52 p-bond text-(--ds-gray-1000)')}>
                   {provider.trigger === 'auto' && (
                     <Menu.Group>
-                      <Menu.GroupLabel className={cn(geist.sectionLabel, 'px-2.5 pt-2 pb-1')}>Post</Menu.GroupLabel>
+                      <Menu.GroupLabel className={cn(geist.sectionLabel, 'px-group pt-item pb-bond')}>
+                        Post
+                      </Menu.GroupLabel>
                       <Menu.RadioGroup
                         value={notify}
                         onValueChange={(value: string) => {
@@ -279,13 +281,13 @@ function ProviderRow({
                         }}
                       >
                         {NOTIFY_LEVELS.map((level) => (
-                          <Menu.RadioItem key={level} value={level} closeOnClick className={cn(menuItem, 'gap-2')}>
+                          <Menu.RadioItem key={level} value={level} closeOnClick className={cn(menuItem, 'gap-item')}>
                             <span class="flex-1">{NOTIFY_LABELS[level]}</span>
                             <CheckMark />
                           </Menu.RadioItem>
                         ))}
                       </Menu.RadioGroup>
-                      <Menu.Separator className={cn(geist.divider, 'my-1 -mx-1')} />
+                      <Menu.Separator className={cn(geist.divider, 'my-bond -mx-bond')} />
                     </Menu.Group>
                   )}
                   <Menu.Item className={menuItem} onClick={onToggle}>
@@ -308,7 +310,7 @@ function ProviderRow({
             title={full && !open ? `A room holds at most ${MAX_INTEGRATIONS_PER_ROOM} destinations` : undefined}
             class={cn(
               geist.actionBtn,
-              'mx-0 shrink-0 px-2 hover:bg-(--ds-gray-alpha-200)',
+              'mx-0 shrink-0 px-item hover:bg-(--ds-gray-alpha-200)',
               open ? 'text-(--ds-gray-900)' : 'bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)',
             )}
           >
@@ -351,7 +353,7 @@ function SetupForm({
       type="button"
       onClick={onConnect}
       disabled={busy || !ready}
-      class={cn(geist.actionBtn, 'mx-0 px-2 text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-200)', extra)}
+      class={cn(geist.actionBtn, 'mx-0 px-item text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-200)', extra)}
     >
       {busy ? 'Saving…' : 'Connect'}
     </button>
@@ -359,8 +361,8 @@ function SetupForm({
 
   if (single) {
     return (
-      <div id={id} class="mt-2 flex flex-col gap-1">
-        <div class={cn(geist.field, 'flex items-center gap-1 py-0 pr-1 pl-2.5')}>
+      <div id={id} class="mt-item flex flex-col gap-bond">
+        <div class={cn(geist.field, 'flex items-center gap-bond py-0 pr-bond pl-group')}>
           <Input field={single} value={values[single.name] ?? ''} onInput={onInput} onEnter={onConnect} />
           {button('shrink-0')}
         </div>
@@ -370,7 +372,7 @@ function SetupForm({
   }
 
   return (
-    <div id={id} class="mt-2 flex flex-col gap-2">
+    <div id={id} class="mt-item flex flex-col gap-item">
       {fields.map((f) => (
         <LabelledField
           key={f.name}
@@ -414,12 +416,12 @@ function SlackAppRow({ id }: { id: string }) {
 
   const where = connection?.channel ? `#${connection.channel.replace(/^#/, '')}` : connection?.team;
   return (
-    <li class="flex flex-col border-b border-(--ds-gray-alpha-400) py-2 last:border-b-0">
-      <div class="flex items-center gap-2">
+    <li class="flex flex-col border-b border-(--ds-gray-alpha-400) py-item last:border-b-0">
+      <div class="flex items-center gap-item">
         <div class="flex min-w-0 flex-1 flex-col">
           <span class="truncate text-ui font-medium text-(--ds-gray-1000)">Slack, two-way</span>
           {connection ? (
-            <span class="flex min-w-0 items-center gap-1 text-meta text-(--ds-green-900)">
+            <span class="flex min-w-0 items-center gap-bond text-meta text-(--ds-green-900)">
               <Check size={12} strokeWidth={2} aria-hidden="true" class="shrink-0" />
               <span class="truncate">
                 Connected
@@ -440,14 +442,14 @@ function SlackAppRow({ id }: { id: string }) {
               disabled={busy}
               className={cn(
                 geist.actionBtn,
-                'mx-0 shrink-0 px-1 text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) data-popup-open:bg-(--ds-gray-alpha-100)',
+                'mx-0 shrink-0 px-bond text-(--ds-gray-900) hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) data-popup-open:bg-(--ds-gray-alpha-100)',
               )}
             >
               <Ellipsis size={16} strokeWidth={1.5} aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-2147483647">
-                <Menu.Popup className={cn(geist.surface, 'min-w-40 p-1 text-(--ds-gray-1000)')}>
+                <Menu.Popup className={cn(geist.surface, 'min-w-40 p-bond text-(--ds-gray-1000)')}>
                   <Menu.Item className={menuItem} onClick={() => window.location.assign(installUrl)}>
                     Change channel
                   </Menu.Item>
@@ -467,7 +469,7 @@ function SlackAppRow({ id }: { id: string }) {
             onClick={() => capture('integration_added', { provider: 'slack_app' })}
             class={cn(
               geist.actionBtn,
-              'mx-0 shrink-0 bg-(--ds-gray-alpha-100) px-2 text-(--ds-gray-1000) no-underline hover:bg-(--ds-gray-alpha-200)',
+              'mx-0 shrink-0 bg-(--ds-gray-alpha-100) px-item text-(--ds-gray-1000) no-underline hover:bg-(--ds-gray-alpha-200)',
             )}
           >
             Set up

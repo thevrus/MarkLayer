@@ -15,7 +15,7 @@ export function RecorderStop({ recorder }: { recorder: Pick<Recorder, 'elapsed' 
       type="button"
       onClick={recorder.stop}
       aria-label="Stop recording"
-      class={cn(geist.ctlXs, geist.ctlOn, 'w-auto gap-1 px-1.5 text-meta tabular-nums')}
+      class={cn(geist.ctlXs, geist.ctlOn, 'w-auto gap-bond px-item text-meta tabular-nums')}
     >
       <Square size={10} fill="currentColor" aria-hidden="true" />
       {clock(recorder.elapsed.value)}
@@ -35,17 +35,14 @@ export function MediaDraft({
   children: ComponentChildren;
 }) {
   return (
-    <div class="flex items-start gap-1.5">
+    <div class="flex items-start gap-item">
       <div class="min-w-0 flex-1">{children}</div>
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label={label}
-        class={cn(geist.ctlXs, geist.ctlIdle, 'mt-1.5 shrink-0')}
-      >
-        <X size={12} strokeWidth={2} aria-hidden="true" />
-        <Tooltip text={label} />
-      </button>
+      <span class="mt-item flex h-8 shrink-0 items-center">
+        <button type="button" onClick={onClear} aria-label={label} class={cn(geist.ctlXs, geist.ctlIdle, 'shrink-0')}>
+          <X size={12} strokeWidth={2} aria-hidden="true" />
+          <Tooltip text={label} />
+        </button>
+      </span>
     </div>
   );
 }

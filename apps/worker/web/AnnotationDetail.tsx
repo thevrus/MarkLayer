@@ -70,8 +70,8 @@ function pagePath(url: string): string {
 
 function Section({ label, children }: { label: string; children: ComponentChildren }) {
   return (
-    <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400)">
-      <span class={cn(geist.sectionLabel, 'block mb-1.5')}>{label}</span>
+    <div class="px-panel py-group border-b border-(--ds-gray-alpha-400)">
+      <span class={cn(geist.sectionLabel, 'block mb-bond')}>{label}</span>
       {children}
     </div>
   );
@@ -85,12 +85,12 @@ function Section({ label, children }: { label: string; children: ComponentChildr
 function TriageSummary({ op }: { op: AnnotationOp }) {
   const status = getCommentStatus(op);
   const priority = op.priority ?? null;
-  const fact = 'flex items-center justify-between gap-3 text-ui';
+  const fact = 'flex items-center justify-between gap-group text-ui';
   return (
-    <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400) flex flex-col gap-2">
+    <div class="px-panel py-group border-b border-(--ds-gray-alpha-400) flex flex-col gap-item">
       <div class={fact}>
         <span class={geist.sectionLabel}>Status</span>
-        <span class="inline-flex items-center gap-1.5 text-(--ds-gray-1000)">
+        <span class="inline-flex items-center gap-bond text-(--ds-gray-1000)">
           <StatusDot status={status} />
           {STATUS_LABELS[status]}
         </span>
@@ -161,7 +161,7 @@ function PriorityRow({ op }: { op: AnnotationOp }) {
   };
 
   return (
-    <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400) flex items-center justify-between gap-3">
+    <div class="px-panel py-group border-b border-(--ds-gray-alpha-400) flex items-center justify-between gap-group">
       <span class={geist.sectionLabel}>Priority</span>
       <div class={geist.track} role="radiogroup" aria-label="Priority">
         {option({
@@ -188,8 +188,8 @@ function ScopeRow({ op }: { op: AnnotationOp }) {
   if (!host.capabilities.siteScope() || !canBeSiteWide(op)) return null;
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the switch as a button inside the label.
-    <label class="px-4 py-3 border-b border-(--ds-gray-alpha-400) flex items-center justify-between gap-3">
-      <span class="flex flex-col gap-0.5">
+    <label class="px-panel py-group border-b border-(--ds-gray-alpha-400) flex items-center justify-between gap-group">
+      <span class="flex flex-col gap-bond">
         <span class={geist.sectionLabel}>Site-wide</span>
         <span class="text-meta text-(--ds-gray-900)">Shows on every page that has this element</span>
       </span>
@@ -224,9 +224,9 @@ function ContextSection({ op }: { op: DrawOp }) {
           {pagePath(meta.url)}
         </p>
       )}
-      {env.length > 0 && <p class="text-meta text-(--ds-gray-900) m-0 mt-0.5 tabular-nums">{env.join(' · ')}</p>}
+      {env.length > 0 && <p class="text-meta text-(--ds-gray-900) m-0 mt-bond tabular-nums">{env.join(' · ')}</p>}
       {selector && (
-        <p class="text-meta text-(--ds-gray-900) m-0 mt-1 font-mono truncate" title={selector}>
+        <p class="text-meta text-(--ds-gray-900) m-0 mt-bond font-mono truncate" title={selector}>
           {selector}
         </p>
       )}
@@ -240,12 +240,12 @@ function PageErrorsSection({ op }: { op: DrawOp }) {
   if (!errors?.length) return null;
 
   return (
-    <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400)">
+    <div class="px-panel py-group border-b border-(--ds-gray-alpha-400)">
       <details>
         <summary class={cn(geist.sectionLabel, 'cursor-pointer')}>
           {errors.length} page {errors.length === 1 ? 'error' : 'errors'}
         </summary>
-        <ul class="m-0 mt-2 p-0 list-none flex flex-col gap-1.5">
+        <ul class="m-0 mt-item p-0 list-none flex flex-col gap-item">
           {errors.map((err) => (
             <li key={`${err.at}-${err.message}`} class="font-mono text-meta text-(--ds-gray-1000) wrap-break-word">
               {err.message}
@@ -289,47 +289,47 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
   };
 
   return (
-    <div class="px-4 py-3">
+    <div class="px-panel py-group">
       {replies.length > 0 && (
-        <span class={cn(geist.sectionLabel, 'block mb-1.5')}>
+        <span class={cn(geist.sectionLabel, 'block mb-bond')}>
           {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
         </span>
       )}
       {replies.map((reply) => {
         const agent = isAgentAuthored(reply) ? reply.author : undefined;
         return (
-          <div key={reply.id} class="flex gap-2 py-2">
+          <div key={reply.id} class="flex gap-item py-item">
             <Avatar
               name={reply.author || '?'}
               uid={reply.authorId}
               color={reply.color}
               agent={agent}
               size="sm"
-              style={{ marginTop: 2 }}
+              style={{ marginTop: 4 }}
             />
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-item">
                 <span class="text-meta text-(--ds-gray-1000) font-semibold truncate">
                   {agent ? agentLabel(agent) : reply.author || 'Anonymous'}
                 </span>
                 <span class="text-meta text-(--ds-gray-900) tabular-nums">{timeAgo(reply.ts)}</span>
               </div>
               <p
-                class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-0.5"
+                class="text-ui text-(--ds-gray-1000) leading-relaxed m-0 mt-bond"
                 style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}
               >
                 <MentionText text={reply.text} mentions={reply.mentions} />
               </p>
               {reply.attachments && <AttachmentGallery ids={reply.attachments} resolveUrl={fileUrl} />}
-              <Reactions class="mt-1.5" opId={reply.id} reactions={reply.reactions} />
+              <Reactions class="mt-item" opId={reply.id} reactions={reply.reactions} />
             </div>
           </div>
         );
       })}
 
       {isReadonly.value ? null : replying ? (
-        <div class="flex gap-2 mt-1">
-          <Avatar name={localUser.name} uid={localUser.id} color={color.value} size="sm" style={{ marginTop: 6 }} />
+        <div class="flex gap-item mt-bond">
+          <Avatar name={localUser.name} uid={localUser.id} color={color.value} size="sm" style={{ marginTop: 8 }} />
           <div class="flex-1">
             <div class={composerCls}>
               <MentionTextarea
@@ -338,7 +338,7 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
                 {...mentionProps}
                 placeholder="Write a reply…"
                 rows={1}
-                class={cn(textareaBareCls, glass.font, 'w-full min-h-7 max-h-100 px-2.5 pt-1.5')}
+                class={cn(textareaBareCls, glass.font, 'w-full min-h-7 max-h-100 px-group pt-item')}
                 style={{ fieldSizing: 'content', boxSizing: 'border-box' }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -354,7 +354,7 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
                 }}
                 onPaste={(e) => attachments.onPaste(e)}
               />
-              <AttachmentThumbs attachments={attachments} resolveUrl={fileUrl} class="px-2.5" />
+              <AttachmentThumbs attachments={attachments} resolveUrl={fileUrl} class="px-group" />
               <ComposerActions attachments={attachments} onCancel={() => setReplying(false)} onSubmit={submit} />
             </div>
           </div>
@@ -368,7 +368,7 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
           }}
           class={cn(
             geist.field,
-            'w-full flex items-center px-3 mt-1 text-left text-ui text-(--ds-gray-700) cursor-text',
+            'w-full flex items-center px-group mt-bond text-left text-ui text-(--ds-gray-700) cursor-text',
             'hover:border-(--ds-gray-700)',
           )}
         >
@@ -417,7 +417,7 @@ function DetailBody({ item }: { item: AnnotationItem }) {
         ) : (
           <p class="text-ui text-(--ds-gray-900) m-0">No comment on this area.</p>
         )}
-        <p class="text-meta text-(--ds-gray-900) m-0 mt-1.5 tabular-nums">
+        <p class="text-meta text-(--ds-gray-900) m-0 mt-item tabular-nums">
           {Math.round(Math.abs(op.endX - op.startX))} × {Math.round(Math.abs(op.endY - op.startY))} px
         </p>
         {op.attachments && <AttachmentGallery ids={op.attachments} resolveUrl={fileUrl} />}
@@ -444,7 +444,7 @@ function DetailBody({ item }: { item: AnnotationItem }) {
             onClick={() => copyText(op.suggestion ?? '', 'Replacement copied')}
             class={cn(
               geist.field,
-              'w-full flex items-center justify-center gap-1.5 mt-2.5 px-3',
+              'w-full flex items-center justify-center gap-bond mt-group px-group',
               'text-ui font-medium text-(--ds-gray-1000) cursor-pointer',
               'hover:bg-(--ds-gray-alpha-100) hover:border-(--ds-gray-700)',
             )}
@@ -460,7 +460,7 @@ function DetailBody({ item }: { item: AnnotationItem }) {
       )}
       {op.comment && (
         <p
-          class="text-ui text-(--ds-gray-900) leading-relaxed m-0 mt-2"
+          class="text-ui text-(--ds-gray-900) leading-relaxed m-0 mt-item"
           style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}
         >
           <MentionText text={op.comment} mentions={op.mentions} />
@@ -560,7 +560,7 @@ function FileRow({ op }: { op: { id: string; x: number; y: number } }) {
     <Section label="File as an issue">
       {/* The section label carries the verb, so each button is just the
           destination — three of them read at 340px, "File in GitHub" ×3 do not. */}
-      <div class="flex flex-wrap gap-1">
+      <div class="flex flex-wrap gap-bond">
         {targets.map((target) => (
           <button
             key={target.id}
@@ -578,7 +578,7 @@ function FileRow({ op }: { op: { id: string; x: number; y: number } }) {
       {/* Asked for here, once per browser, because the room deliberately does
           not keep it. Said plainly rather than left to look like a bug. */}
       {asking && (
-        <div class="mt-2 flex flex-col gap-1.5">
+        <div class="mt-item flex flex-col gap-item">
           {asked.map((field) => (
             <LabelledField
               key={field.name}
@@ -624,8 +624,8 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
 
   return (
     <div class="flex-1 overflow-y-auto overscroll-contain">
-      <div class="px-4 pt-3.5 pb-3 border-b border-(--ds-gray-alpha-400)">
-        <div class="flex items-center gap-2 mb-2">
+      <div class="px-panel py-group border-b border-(--ds-gray-alpha-400)">
+        <div class="flex items-center gap-item mb-item">
           {item.kind === 'comment' ? (
             <div
               class="w-6 h-6 rounded-full text-white text-meta font-medium tabular-nums grid place-items-center shrink-0
@@ -656,7 +656,7 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
           </button>
         </div>
         <DetailBody item={item} />
-        {item.kind !== 'text' && <Reactions class="mt-3" opId={item.op.id} reactions={item.op.reactions} />}
+        {item.kind !== 'text' && <Reactions class="mt-group" opId={item.op.id} reactions={item.op.reactions} />}
       </div>
 
       {annotation &&
@@ -668,7 +668,7 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
               opId={annotation.id}
               status={getCommentStatus(annotation)}
               assignee={annotation.assignee ?? null}
-              class="px-4 py-3 border-b border-(--ds-gray-alpha-400)"
+              class="px-panel py-group border-b border-(--ds-gray-alpha-400)"
             />
             <PriorityRow op={annotation} />
             <ScopeRow op={annotation} />

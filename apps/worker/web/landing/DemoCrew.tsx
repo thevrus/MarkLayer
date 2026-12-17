@@ -67,14 +67,14 @@ function Peer({ name, color, at, chat, delay, elRef }: PeerProps) {
 /** Where an annotation went after the page: the destination's own mark, bare, and what happened there. */
 function Handoff({ icon, title, status }: { icon: SimpleIcon; title: string; status: string }) {
   return (
-    <div class="lp-handoff flex w-[19rem] items-center gap-3.5 rounded-xl bg-white px-4 py-3 font-ui">
+    <div class="lp-handoff flex w-[19rem] items-center gap-item rounded-xl bg-white px-panel py-group font-ui">
       <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill={`#${icon.hex}`} aria-hidden="true">
         <path d={icon.path} />
       </svg>
       <div class="min-w-0">
         <p class="m-0 truncate text-ui font-medium text-ml-fg">{title}</p>
         {/* Keyed on the text, so each new status settles in rather than swapping. */}
-        <p key={status} class="lp-crew-in m-0 mt-0.5 truncate text-meta text-ml-fg/60">
+        <p key={status} class="lp-crew-in m-0 mt-bond truncate text-meta text-ml-fg/60">
           {status}
         </p>
       </div>
@@ -85,11 +85,11 @@ function Handoff({ icon, title, status }: { icon: SimpleIcon; title: string; sta
 function Message({ who, children }: { who: { name: string; color: string }; children: ComponentChildren }) {
   return (
     <div class="lp-crew-in">
-      <p class="m-0 flex items-center gap-1.5 text-meta font-medium text-ml-fg">
+      <p class="m-0 flex items-center gap-bond text-meta font-medium text-ml-fg">
         <span class="size-2 rounded-full" style={{ background: who.color }} />
         {who.name}
       </p>
-      <p class="m-0 mt-0.5 min-h-[1.4em] text-ui text-ml-fg/80">{children}</p>
+      <p class="m-0 mt-bond min-h-[1.4em] text-ui text-ml-fg/80">{children}</p>
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Message({ who, children }: { who: { name: string; color: string }; chil
 function Thread({ step, comment, reply }: { step: number; comment: string; reply: string }) {
   return (
     <div
-      class="lp-handoff lp-crew-in absolute z-1 flex w-[17rem] flex-col gap-2.5 rounded-xl bg-white p-3.5 font-ui"
+      class="lp-handoff lp-crew-in absolute z-1 flex w-[17rem] flex-col gap-item rounded-xl bg-white p-panel font-ui"
       // Top edge level with the pin's; narrowed rather than cut where the desk ends short of 17rem.
       style={{
         left: `calc(${PIN.x}% + 22px)`,
@@ -109,7 +109,7 @@ function Thread({ step, comment, reply }: { step: number; comment: string; reply
       <Message who={MAYA}>{comment}</Message>
       {step >= STEP.reply && <Message who={LEO}>{reply}</Message>}
       {step >= STEP.resolved && (
-        <p class="lp-crew-in m-0 flex items-center gap-1.5 text-meta text-ml-fg/60">
+        <p class="lp-crew-in m-0 flex items-center gap-bond text-meta text-ml-fg/60">
           <Check size={13} strokeWidth={2.5} style={{ color: STATUS_COLORS.resolved }} aria-hidden="true" />
           Resolved by Claude Code
         </p>
@@ -248,7 +248,7 @@ export function DemoCrew() {
       <Peer {...MAYA} at={mayaAt} chat={mayaChat.value} delay={0} />
       <Peer {...LEO} at={leoAt} delay={-3} elRef={leo} />
       {/* From `lg`, and clear of the window's own toolbar, which docks along its bottom edge. */}
-      <div class="absolute bottom-[18%] left-[1.2%] hidden flex-col gap-3 lg:flex">
+      <div class="absolute bottom-[18%] left-[1.2%] hidden flex-col gap-group lg:flex">
         <Handoff
           icon={siLinear}
           title="Linear"

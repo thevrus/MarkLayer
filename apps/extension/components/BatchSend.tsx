@@ -61,14 +61,14 @@ export function BatchSend() {
   const ops = heldOps.value;
   if (!ops.length) return null;
   return (
-    <div class={cn(geist.surface, glass.font, 'pointer-events-auto flex items-center gap-1 p-1')}>
+    <div class={cn(geist.surface, glass.font, 'pointer-events-auto flex items-center gap-bond p-bond')}>
       <button
         type="button"
         onClick={() => {
           track('batch_sent', { count: ops.length });
           sendHeld();
         }}
-        class={cn(geist.ctl, geist.ctlOn, 'w-auto px-3 gap-1.5 text-ui font-medium tabular-nums')}
+        class={cn(geist.ctl, geist.ctlOn, 'w-auto px-group gap-item text-ui font-medium tabular-nums')}
       >
         Send {ops.length}
       </button>
@@ -79,11 +79,11 @@ export function BatchSend() {
         <Popover.Portal container={portalContainer.value ?? undefined}>
           <Popover.Positioner side="top" sideOffset={8} class="pointer-events-auto z-2147483647">
             <Popover.Popup
-              class={cn(geist.surface, glass.font, 'pointer-events-auto w-80 p-2 text-ui text-(--ds-gray-1000)')}
+              class={cn(geist.surface, glass.font, 'pointer-events-auto w-80 p-panel text-ui text-(--ds-gray-1000)')}
             >
-              <ol class="m-0 p-0 list-none flex flex-col gap-1 max-h-72 overflow-auto">
+              <ol class="m-0 p-0 list-none flex flex-col gap-item max-h-72 overflow-auto">
                 {ops.map((op, i) => (
-                  <li key={op.id} class="grid grid-cols-[1.5rem_4rem_1fr_1.75rem] items-center gap-2 pl-2">
+                  <li key={op.id} class="grid grid-cols-[1.5rem_4rem_1fr_1.75rem] items-center gap-item pl-item">
                     <span class="text-meta font-semibold tabular-nums text-(--ds-gray-1000)">{i + 1}</span>
                     <span class="text-meta text-(--ds-gray-900)">{KIND[op.tool]}</span>
                     <input
@@ -91,7 +91,7 @@ export function BatchSend() {
                       placeholder="No note"
                       aria-label={`Note ${i + 1}`}
                       onInput={(e) => editHeld({ id: op.id, note: e.currentTarget.value })}
-                      class="min-w-0 h-7 px-1.5 rounded-md bg-transparent text-ui text-(--ds-gray-1000) placeholder:text-(--ds-gray-700) hover:bg-(--ds-gray-alpha-100) focus:bg-(--ds-gray-alpha-100) outline-none"
+                      class="min-w-0 h-7 px-item rounded-md bg-transparent text-ui text-(--ds-gray-1000) placeholder:text-(--ds-gray-700) hover:bg-(--ds-gray-alpha-100) focus:bg-(--ds-gray-alpha-100) outline-none"
                     />
                     <button
                       type="button"
@@ -107,7 +107,7 @@ export function BatchSend() {
                   </li>
                 ))}
               </ol>
-              <div class="mt-2 pt-2 px-2 flex items-center justify-between border-t border-(--ds-gray-alpha-200)">
+              <div class="mt-item pt-item px-item flex items-center justify-between border-t border-(--ds-gray-alpha-200)">
                 <span class="text-meta text-(--ds-gray-900)">Held here until Send</span>
                 <button
                   type="button"
@@ -115,7 +115,7 @@ export function BatchSend() {
                     if (clearArmed.value) track('batch_cleared', { count: ops.length });
                     pressClear();
                   }}
-                  class={cn(geist.ctlSm, geist.ctlIdle, 'w-auto px-2 text-ui font-medium')}
+                  class={cn(geist.ctlSm, geist.ctlIdle, 'w-auto px-item text-ui font-medium')}
                 >
                   {clearArmed.value ? `Clear ${ops.length} note${ops.length === 1 ? '' : 's'}?` : 'Clear All'}
                 </button>

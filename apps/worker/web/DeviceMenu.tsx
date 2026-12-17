@@ -62,9 +62,9 @@ export function DeviceMenu({ hasPermission }: Props) {
 
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'w-64 p-1 text-(--ds-gray-1000) text-ui')}>
+          <Menu.Popup className={cn(geist.surface, 'w-64 p-bond text-(--ds-gray-1000) text-ui')}>
             {!hasPermission && (
-              <div class="mx-1 mb-1 px-2.5 py-2 rounded-md bg-(--ds-gray-alpha-100) text-meta text-(--ds-gray-900) leading-snug">
+              <div class="mx-0 mb-bond px-group py-item rounded-md bg-(--ds-gray-alpha-100) text-meta text-(--ds-gray-900) leading-snug">
                 Grant microphone access to see device names.
               </div>
             )}
@@ -104,10 +104,10 @@ export function DeviceMenu({ hasPermission }: Props) {
               />
             )}
 
-            <div class="mx-2 my-1 h-px bg-(--ds-gray-alpha-400)" />
+            <div class="mx-item my-bond h-px bg-(--ds-gray-alpha-400)" />
 
-            <div class={cn(geist.sectionLabel, 'px-2.5 pt-1.5 pb-1')}>Video quality</div>
-            <div class="p-1 pt-0.5">
+            <div class={cn(geist.sectionLabel, 'px-group pt-item pb-bond')}>Video quality</div>
+            <div class="p-bond">
               <ToggleGroup
                 value={[videoQuality.value]}
                 onValueChange={(next: QualityPreset[]) => {
@@ -152,7 +152,7 @@ function DeviceSection({ title, icon, options, selectedId, onSelect }: SectionPr
   return (
     <Menu.SubmenuRoot>
       <Menu.SubmenuTrigger
-        className="flex items-center gap-2 w-full px-2.5 py-2 rounded-md text-ui cursor-pointer border-none transition-colors
+        className="flex items-center gap-bond w-full px-group py-item rounded-md text-ui cursor-pointer border-none transition-colors
                    bg-transparent text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) data-popup-open:bg-(--ds-gray-alpha-100)"
       >
         <span class="shrink-0 inline-flex text-(--ds-gray-900)">{icon}</span>
@@ -163,9 +163,9 @@ function DeviceSection({ title, icon, options, selectedId, onSelect }: SectionPr
 
       <Menu.Portal>
         <Menu.Positioner side="left" align="start" sideOffset={4} className="z-2147483647">
-          <Menu.Popup className={cn(geist.surface, 'min-w-56 max-w-80 p-1 text-(--ds-gray-1000) text-ui')}>
+          <Menu.Popup className={cn(geist.surface, 'min-w-56 max-w-80 p-bond text-(--ds-gray-1000) text-ui')}>
             <Menu.RadioGroup
-              className="flex flex-col gap-px"
+              className="flex flex-col gap-bond"
               value={selectedId ?? DEFAULT_DEVICE}
               onValueChange={(value: string) => onSelect(value === DEFAULT_DEVICE ? null : value)}
             >
@@ -187,7 +187,7 @@ function DeviceRow({ label, value }: { label: string; value: string }) {
   return (
     <Menu.RadioItem
       value={value}
-      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-ui cursor-pointer border-none transition-colors
+      className="flex items-center justify-between gap-item px-group py-item rounded-md text-ui cursor-pointer border-none transition-colors
                  bg-transparent text-(--ds-gray-1000) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100)
                  data-checked:bg-(--ds-gray-alpha-100) data-checked:text-(--ds-gray-1000) data-checked:font-medium"
     >

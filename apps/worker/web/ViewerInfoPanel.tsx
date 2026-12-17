@@ -79,7 +79,7 @@ function CommandField({ label, value }: { label: string; value: string }) {
       }}
       title="Click to copy"
       aria-label={`Copy ${label}`}
-      class="group w-full flex items-start gap-1.5 text-left px-2 py-1.5 rounded-lg cursor-pointer
+      class="group w-full flex items-start gap-bond text-left px-group py-item rounded-lg cursor-pointer
              bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) text-(--ds-gray-1000)
              hover:border-(--ds-gray-700) transition-colors duration-ml-fast outline-none
              focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
@@ -87,26 +87,28 @@ function CommandField({ label, value }: { label: string; value: string }) {
     >
       {/* Wrap at spaces, never mid-token: `break-all` split "npx" across lines. */}
       <code class="flex-1 min-w-0 font-mono text-meta leading-normal whitespace-pre-wrap wrap-break-word">{value}</code>
-      {/* mt centers the 11px glyph on the 16.5px first line box, not on the block */}
+      {/* The glyph centres on the first line box, not on the whole block. */}
       {/* Opacity here multiplies the parent's muted colour, so it has to stay
           high: at 0.4 over a /60 parent the copy affordance landed near 1.8:1. */}
-      {copied.value ? (
-        <Check size={12} strokeWidth={1.5} class="shrink-0 mt-0.5 text-(--ds-gray-1000)" aria-hidden="true" />
-      ) : (
-        <Copy
-          size={12}
-          strokeWidth={1.5}
-          class="shrink-0 mt-0.5 text-(--ds-gray-900) transition-colors duration-ml-fast group-hover:text-(--ds-gray-1000)"
-          aria-hidden="true"
-        />
-      )}
+      <span class="flex h-lh shrink-0 items-center text-meta leading-normal">
+        {copied.value ? (
+          <Check size={12} strokeWidth={1.5} class="text-(--ds-gray-1000)" aria-hidden="true" />
+        ) : (
+          <Copy
+            size={12}
+            strokeWidth={1.5}
+            class="text-(--ds-gray-900) transition-colors duration-ml-fast group-hover:text-(--ds-gray-1000)"
+            aria-hidden="true"
+          />
+        )}
+      </span>
     </button>
   );
 }
 
 function InfoPanelHeader() {
   return (
-    <div class="px-4 py-3 border-b border-(--ds-gray-alpha-400) shrink-0 flex items-center justify-between">
+    <div class="px-panel py-group border-b border-(--ds-gray-alpha-400) shrink-0 flex items-center justify-between">
       <h2 class="text-body font-semibold tracking-ui text-(--ds-gray-1000) m-0">Details</h2>
       <button
         type="button"
@@ -129,7 +131,7 @@ function PeopleRow() {
   const n = peerCount.value;
   return (
     <InfoRow label="People">
-      <span class="flex items-center gap-2">
+      <span class="flex items-center gap-item">
         <PresenceDot live={live} />
         {live ? (n === 1 ? 'Just you' : `${n} here now`) : 'Offline'}
       </span>
@@ -158,7 +160,7 @@ function RoomIdRow({ id }: { id: string }) {
     <InfoRow label="ID">
       <button
         type="button"
-        class="group flex max-w-full items-center gap-1.5 text-meta text-(--ds-gray-1000) bg-transparent border-none cursor-pointer p-0 font-mono
+        class="group flex max-w-full items-center gap-bond text-meta text-(--ds-gray-1000) bg-transparent border-none cursor-pointer p-0 font-mono
                  rounded-sm outline-none focus-visible:outline-solid focus-visible:outline-2
                  focus-visible:outline-offset-2 focus-visible:outline-(--ds-focus-color)"
         onClick={() => copyText(id, 'ID copied')}
@@ -185,13 +187,13 @@ function RoomIdRow({ id }: { id: string }) {
 function AgentSection({ id }: { id: string }) {
   return (
     <PanelSection icon={Bot} label="Connect an AI agent">
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-item">
         <p class="text-meta text-(--ds-gray-900) leading-snug m-0">
           Your agent reads this page and resolves these annotations live. Run once in your project:
         </p>
         <CommandField label="Claude Code command" value={claudeMcpCommand({ roomId: id, origin: location.origin })} />
         <PanelSection label="Cursor, Codex, Windsurf…">
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-item">
             <CommandField label="MCP server URL" value={mcpEndpoint({ roomId: id, origin: location.origin })} />
             <p class="text-meta text-(--ds-gray-900) leading-snug m-0">
               Add as an HTTP MCP server named "marklayer". Nothing to install: the link is the server.
@@ -199,7 +201,7 @@ function AgentSection({ id }: { id: string }) {
           </div>
         </PanelSection>
         <PanelSection label="Local server (npx)">
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-item">
             <CommandField label="npx command" value={npxMcpCommand({ roomId: id, origin: location.origin })} />
             <p class="text-meta text-(--ds-gray-900) leading-snug m-0">
               For a client that cannot reach a remote MCP server yet.
@@ -214,7 +216,7 @@ function AgentSection({ id }: { id: string }) {
 /** The panel's bottom rows: the help link and the ask, one grammar for both. */
 const panelLinkRow = cn(
   geist.sectionLabel,
-  'flex items-center gap-3 h-9 -mx-4 px-4 no-underline outline-none bg-transparent border-none cursor-pointer',
+  'flex items-center gap-group h-9 -mx-panel px-panel no-underline outline-none bg-transparent border-none cursor-pointer',
   'text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100)',
   'transition-[background-color,color] duration-ml-fast ease-out',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ds-focus-color)',
@@ -270,8 +272,8 @@ function InfoPanelBody() {
       <InfoPanelHeader />
       {/* pb clears the floating toolbar that overlaps the panel's bottom-right,
           so the last rows can always be scrolled out from under it. */}
-      <div class="flex-1 overflow-y-auto px-4 pb-16">
-        <dl class="m-0 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 py-4">
+      <div class="flex-1 overflow-y-auto px-panel pb-band">
+        <dl class="m-0 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-group gap-y-item py-panel">
           {url && <PageRow url={url} />}
           {created != null && (
             <InfoRow label="Created">
@@ -291,21 +293,21 @@ function InfoPanelBody() {
         </dl>
         {id && (
           <>
-            <div class={cn(geist.divider, 'mb-2 -mx-4')} />
+            <div class={cn(geist.divider, 'mb-item -mx-panel')} />
             <AgentSection id={id} />
             {!readonly && <IntegrationsSection id={id} />}
           </>
         )}
-        <div class={cn(geist.divider, 'my-2 -mx-4')} />
+        <div class={cn(geist.divider, 'my-item -mx-panel')} />
         {url && !isStoredUpload(url) && (
           <a href={compareHref({ a: url })} target="_blank" rel="noopener" class={panelLinkRow}>
-            <Columns2 size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
+            <Columns2 size={16} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
             <span class="flex-1">Compare with another version</span>
             <ArrowUpRight size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
           </a>
         )}
         <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener" class={panelLinkRow}>
-          <BookOpen size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
+          <BookOpen size={16} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
           <span class="flex-1">How MarkLayer works</span>
           <ArrowUpRight size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
         </a>
@@ -316,7 +318,7 @@ function InfoPanelBody() {
             this does neither. */}
         {!readonly && (
           <button type="button" onClick={() => openSupportCard('panel')} class={cn(panelLinkRow, 'w-full text-left')}>
-            <Heart size={14} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
+            <Heart size={16} strokeWidth={1.5} class="shrink-0" aria-hidden="true" />
             <span class="flex-1">Support MarkLayer</span>
           </button>
         )}

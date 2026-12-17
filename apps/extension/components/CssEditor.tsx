@@ -10,7 +10,7 @@ import { createStyleSession, isColorValue, nudgeValue, readStyles, type StyleSes
 import { Tooltip } from './Tooltip';
 
 /** Name, value, revert: one template for every row, so both columns hold one x down the list. */
-const ROW_GRID = 'grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-x-2';
+const ROW_GRID = 'grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-x-item';
 
 /**
  * Live CSS editing for one element. Edits preview on the page as they are typed
@@ -50,8 +50,8 @@ export function CssEditor({ el, onChange }: { el: Element; onChange: (edits: Sty
 
   return (
     <div class="flex flex-col min-h-0">
-      <div class="px-4 pt-3 pb-2">
-        <label class={cn(geist.field, 'flex items-center gap-2 px-2.5')}>
+      <div class="px-panel pt-group pb-item">
+        <label class={cn(geist.field, 'flex items-center gap-item px-group')}>
           <Search size={14} strokeWidth={GLYPH.strokeWidth} class="shrink-0 text-(--ds-gray-900)" aria-hidden />
           <input
             type="text"
@@ -67,7 +67,7 @@ export function CssEditor({ el, onChange }: { el: Element; onChange: (edits: Sty
         </label>
       </div>
 
-      <ul class="m-0 p-0 pb-2 list-none overflow-y-auto min-h-0 max-h-[320px]">
+      <ul class="m-0 p-0 pb-item list-none overflow-y-auto min-h-0 max-h-[320px]">
         {rows.map(({ property, value }) => {
           const edit = editedTo.get(property);
           return (
@@ -83,7 +83,7 @@ export function CssEditor({ el, onChange }: { el: Element; onChange: (edits: Sty
             />
           );
         })}
-        {!rows.length && <li class={cn(geist.meta, 'px-4 py-2')}>No property matches “{query.value.trim()}”</li>}
+        {!rows.length && <li class={cn(geist.meta, 'px-panel py-item')}>No property matches “{query.value.trim()}”</li>}
       </ul>
     </div>
   );
@@ -159,7 +159,7 @@ function PropertyRow({
   }, [draft]);
 
   return (
-    <li class={cn(ROW_GRID, 'h-8 px-4')}>
+    <li class={cn(ROW_GRID, 'h-8 px-panel')}>
       <span
         title={property}
         class={cn('truncate text-meta', edited ? 'font-medium text-(--ds-gray-1000)' : 'text-(--ds-gray-900)')}
@@ -169,7 +169,7 @@ function PropertyRow({
 
       <span
         class={cn(
-          'flex items-center gap-1.5 h-6 min-w-0 px-1.5 -mx-1.5 rounded-md border border-transparent',
+          'flex items-center gap-bond h-6 min-w-0 px-item -mx-item rounded-md border border-transparent',
           'transition-[background-color,border-color] duration-ml-fast ease-out',
           'hover:bg-(--ds-gray-alpha-100) focus-within:bg-(--ds-background-100) focus-within:border-(--ds-gray-700)',
         )}

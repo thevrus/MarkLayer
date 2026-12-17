@@ -84,13 +84,13 @@ export function ProjectTabs() {
       value={idx}
       onValueChange={(value: number) => switchTo(value)}
       className={cn(
-        'flex items-center gap-1 px-3 h-9 z-40 shrink-0 overflow-x-auto bg-(--ds-background-100)',
+        'flex items-center gap-bond px-group h-9 z-40 shrink-0 overflow-x-auto bg-(--ds-background-100)',
         'border-b border-(--ds-gray-alpha-400)',
         glass.font,
       )}
     >
-      <span class="text-meta text-(--ds-gray-900) mr-1 shrink-0">Pages</span>
-      <Tabs.List className="flex items-center gap-1">
+      <span class="text-meta text-(--ds-gray-900) shrink-0">Pages</span>
+      <Tabs.List className="flex items-center gap-bond">
         {pages.map((p, i) => {
           const active = i === idx;
           const host = (p.url && displayHost(p.url)) || `Page ${i + 1}`;
@@ -110,9 +110,9 @@ export function ProjectTabs() {
               <Tabs.Tab
                 value={i}
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-7 pl-2.5 rounded-lg text-meta font-medium border-none cursor-pointer bg-transparent',
+                  'inline-flex items-center gap-bond h-7 pl-group rounded-lg text-meta font-medium border-none cursor-pointer bg-transparent',
                   'text-inherit transition-colors duration-ml-fast',
-                  canDelete ? 'pr-1' : 'pr-2.5',
+                  canDelete ? 'pr-bond' : 'pr-group',
                 )}
                 title={p.url ?? `Page ${i + 1}`}
               >
@@ -127,7 +127,7 @@ export function ProjectTabs() {
                   type="button"
                   onClick={(e) => deletePage(i, e)}
                   class={cn(
-                    'h-5 w-5 mr-1 rounded grid place-items-center bg-transparent border-none cursor-pointer',
+                    'h-5 w-5 mr-bond rounded grid place-items-center bg-transparent border-none cursor-pointer',
                     'text-current opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:bg-(--ds-gray-alpha-100)',
                     'transition-[opacity,background-color] duration-ml-fast',
                   )}
@@ -147,7 +147,7 @@ export function ProjectTabs() {
           type="button"
           onClick={() => setAdding(true)}
           class={cn(
-            'shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-lg text-meta font-medium border-none cursor-pointer',
+            'shrink-0 inline-flex items-center gap-bond h-7 px-item rounded-lg text-meta font-medium border-none cursor-pointer',
             'bg-transparent text-(--ds-gray-900) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) transition-[color,background-color] duration-ml-fast',
           )}
           disabled={loading}
@@ -158,7 +158,7 @@ export function ProjectTabs() {
       )}
 
       {!readonly && adding && (
-        <form onSubmit={submitAdd} class="shrink-0 inline-flex items-center gap-1.5 ml-1">
+        <form onSubmit={submitAdd} class="shrink-0 inline-flex items-center gap-item">
           <input
             name="newPageUrl"
             type="text"
@@ -173,12 +173,12 @@ export function ProjectTabs() {
                 setNewUrl('');
               }
             }}
-            class="h-7 w-[280px] px-2.5 rounded-lg bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) outline-none text-meta text-(--ds-gray-1000) placeholder:text-(--ds-gray-900) focus:border-(--ds-gray-alpha-400)"
+            class="h-7 w-[280px] px-group rounded-lg bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) outline-none text-meta text-(--ds-gray-1000) placeholder:text-(--ds-gray-900) focus:border-(--ds-gray-alpha-400)"
           />
           <button
             type="submit"
             disabled={loading || !newUrl.trim()}
-            class="h-7 px-2.5 rounded-lg bg-(--ds-gray-alpha-100) border-none cursor-pointer text-meta font-semibold text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,opacity] duration-ml-fast"
+            class="h-7 px-group rounded-lg bg-(--ds-gray-alpha-100) border-none cursor-pointer text-meta font-semibold text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100) disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,opacity] duration-ml-fast"
           >
             {loading ? 'Adding…' : 'Add'}
           </button>

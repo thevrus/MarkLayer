@@ -38,7 +38,7 @@ small{display:block;margin-top:32px;font-size:.9375rem;line-height:1.55;color:va
 small a{color:inherit;text-underline-position:from-font;text-decoration-thickness:from-font}
 small a:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:2px}
 form.stack{display:flex;flex-wrap:wrap;gap:8px}
-input{flex:1 1 10em;min-width:0;border:1px solid var(--line);border-radius:8px;padding:15px 14px;background:var(--bg);color:var(--fg);font-family:inherit;font-size:1rem;line-height:1.25}
+input{flex:1 1 10em;min-width:0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg);color:var(--fg);font-family:inherit;font-size:1rem;line-height:1.25}
 input::placeholder{color:var(--faint);opacity:1}
 input:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
 p.alert{color:var(--fg);font-weight:700}

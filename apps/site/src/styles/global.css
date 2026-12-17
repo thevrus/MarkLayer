@@ -324,21 +324,21 @@
 
   /* Sizes descend strictly: 44 / 28 / 19 / 16 at the top of the clamps. */
   h1 {
-    @apply mt-0 mb-5 text-balance text-display text-ink;
+    @apply mt-0 mb-section text-balance text-display text-ink;
   }
   h2 {
-    @apply mt-16 mb-4 text-balance text-title text-ink;
+    @apply mt-band mb-panel text-balance text-title text-ink;
   }
   h3 {
-    @apply mt-9 mb-2 text-balance text-heading text-ink;
+    @apply mt-region mb-item text-balance text-heading text-ink;
   }
   /* A heading straight after a heading is one unit, not two sections. */
   :where(h1, h2, h3) + :where(h2, h3) {
-    @apply mt-6;
+    @apply mt-section;
   }
 
   p {
-    @apply my-4 text-pretty;
+    @apply my-panel text-pretty;
   }
 
   /* Body copy is near-black, so an inline link cannot be distinguished by
@@ -370,7 +370,7 @@
 
   ul,
   ol {
-    @apply my-4 ps-5;
+    @apply my-panel ps-section;
   }
   ul {
     @apply list-disc marker:text-faint;
@@ -379,40 +379,40 @@
     @apply list-decimal marker:text-faint marker:tabular-nums;
   }
   li {
-    @apply my-2 ps-1 text-pretty;
+    @apply my-item ps-bond text-pretty;
   }
 
   /* The FAQ. `dt` used to sit at body size in medium, one notch off its own
      answer, so a run of questions read as a paragraph with some bold in it. */
   dl {
-    @apply my-6;
+    @apply my-section;
   }
   dt {
-    @apply mt-7 text-heading text-ink;
+    @apply mt-section text-heading text-ink;
   }
   dd {
-    @apply mt-2 ms-0;
+    @apply ms-0 mt-item;
   }
 
   /* Ruled rows, no card, no filled header band. Numerals line up. */
   table {
-    @apply my-7 w-full border-collapse text-site-ui tabular-nums;
+    @apply my-region w-full border-collapse text-site-ui tabular-nums;
   }
   caption {
-    @apply mb-3 text-start text-label text-meta;
+    @apply mb-group text-start text-label text-meta;
   }
   thead th {
-    @apply border-b border-ink pb-2.5 text-start align-bottom text-label font-semibold text-ink;
+    @apply border-b border-ink pb-item text-start align-bottom text-label font-semibold text-ink;
   }
   tbody th {
-    @apply border-b border-rule py-3 pe-4 text-start align-top font-medium text-ink;
+    @apply border-b border-rule py-group pe-panel text-start align-top font-medium text-ink;
   }
   td {
-    @apply border-b border-rule py-3 pe-4 text-start align-top text-ink;
+    @apply border-b border-rule py-group pe-panel text-start align-top text-ink;
   }
   th:last-child,
   td:last-child {
-    @apply pe-0;
+    padding-inline-end: 0;
   }
   tbody tr:last-child th,
   tbody tr:last-child td {
@@ -420,11 +420,11 @@
   }
 
   blockquote {
-    @apply my-7 text-lede text-ink;
+    @apply my-region text-lede text-ink;
   }
 
   code {
-    @apply rounded-sm bg-sunken px-1.5 py-0.5 font-mono text-ink;
+    @apply rounded-sm bg-sunken px-bond py-bond font-mono text-ink;
     /* Relative to whatever it sits in — a code span in a heading and one in a
        paragraph are both a step down from their line, not a step on the scale. */
     font-size: 0.85em;
@@ -435,10 +435,10 @@
      one-line install command ran off the right of a phone and took the page with
      it. The nested reset is what stops the pill from drawing inside the block. */
   pre {
-    @apply my-7 overflow-x-auto rounded-md bg-sunken p-4 text-site-ui;
+    @apply my-region overflow-x-auto rounded-md bg-sunken p-panel text-site-ui;
   }
   pre code {
-    @apply bg-transparent p-0;
+    @apply p-0 bg-transparent;
     font-size: inherit;
   }
 
@@ -447,7 +447,7 @@
   }
 
   hr {
-    @apply my-12 h-px border-0 bg-rule;
+    @apply my-module h-px border-0 bg-rule;
   }
 }
 
@@ -455,7 +455,7 @@
   /* The reading column. It used to be the <body> itself; it is a wrapper now so
      the footer can sit outside it and reach both edges of the viewport. */
   .ml-shell {
-    @apply mx-auto w-full max-w-page grow px-(--gutter) pt-10 pb-0;
+    @apply mx-auto w-full max-w-page px-(--gutter) pt-region pb-0 grow;
   }
 
   /* Blocks with no measure of their own. Paragraphs, list items and the lede
@@ -470,7 +470,7 @@
      A component rather than four utilities in the layout, so the measure rule
      above has something to name. */
   .ml-bottom-line {
-    @apply my-10 border-t border-rule pt-5;
+    @apply my-region border-t border-rule pt-panel;
   }
 
   /* Wide content must scroll inside itself, never the page. The cap is the
@@ -506,14 +506,14 @@
      `pretty`, not `balance`: balance is for short display lines, and on a
      multi-line lede it evens the ragged edge into oddly short lines. */
   .ml-lede {
-    @apply mt-0 mb-10 text-lede text-pretty text-ink;
+    @apply mt-0 mb-region text-lede text-pretty text-ink;
   }
   .ml-lede > p {
     @apply m-0 max-w-none;
   }
   /* An intro override can run to several paragraphs; they still need air. */
   .ml-lede > p + p {
-    @apply mt-4;
+    @apply mt-panel;
   }
 
   /* The wordmark. Its own rule rather than a handful of arbitrary utilities in
@@ -522,7 +522,7 @@
      lockup (Landing.tsx), so the name does not change face between `/` and a
      marketing page. */
   .ml-wordmark {
-    @apply relative inline-flex items-center gap-2 font-semibold text-ink no-underline;
+    @apply relative inline-flex items-center gap-item font-semibold text-ink no-underline;
     font-size: 1.0625rem;
     line-height: 1.2;
     letter-spacing: -0.045em;
@@ -555,7 +555,7 @@
      that darkens — the same control the landing page's nav uses, at the same
      size, so the header does not change behaviour between `/` and here. */
   .ml-nav-link {
-    @apply whitespace-nowrap rounded-full px-3 py-1.5 text-side text-ink/60 no-underline transition-colors duration-150;
+    @apply whitespace-nowrap rounded-full px-group py-item text-side text-ink/60 no-underline transition-colors duration-150;
   }
   /* The section a page is in stays lit, rather than its link vanishing from the
      row: a nav that loses an item on every section shifts under the pointer. */
@@ -606,7 +606,7 @@
      same 15px medium label, same Chrome mark beside it. No gradient, no glow, no
      shadow and no lift; hover and press are value steps on the surface. */
   .ml-cta {
-    @apply inline-flex h-12 items-center gap-2 rounded-full bg-ink px-7 text-site-ui font-medium text-surface no-underline transition-colors duration-150;
+    @apply inline-flex h-12 items-center gap-item rounded-full bg-ink px-section text-site-ui font-medium text-surface no-underline transition-colors duration-150;
   }
   .ml-cta:hover {
     @apply bg-ink-hover text-surface no-underline;
@@ -642,7 +642,7 @@
     background-image: url("/support-park.webp");
     background-position: center;
     background-size: cover;
-    @apply mb-10 rounded-xl;
+    @apply mb-region rounded-xl;
   }
 
   /* One pen stroke under a word — the same mark the OG page cards draw under a
@@ -682,10 +682,10 @@
      ruled rows across 1392px puts the label at one rim and its arrow at the
      other, with a metre of nothing between. */
   .ml-rows {
-    @apply my-7 border-t border-rule lg:grid lg:grid-cols-2 lg:gap-x-12;
+    @apply my-region border-t border-rule lg:grid lg:grid-cols-2 lg:gap-x-module;
   }
   .ml-row {
-    @apply flex items-baseline justify-between gap-4 border-b border-rule py-3.5 text-site-ui font-medium text-ink no-underline transition-colors duration-150;
+    @apply flex items-baseline justify-between gap-panel border-b border-rule py-panel text-site-ui font-medium text-ink no-underline transition-colors duration-150;
   }
   .ml-row:hover {
     @apply text-ink no-underline;
@@ -707,7 +707,7 @@
      icon, and it travels to ink on hover like every other link here. Padding is
      hit area, not a tile — nothing draws behind the mark. */
   .ml-ask-ai {
-    @apply inline-flex items-center justify-center rounded-md p-2 text-faint no-underline transition-colors duration-150 pointer-coarse:size-11 pointer-coarse:p-0;
+    @apply inline-flex items-center justify-center rounded-md p-item text-faint no-underline transition-colors duration-150 pointer-coarse:p-0 pointer-coarse:size-11;
   }
   .ml-ask-ai:hover {
     @apply text-ink no-underline;
@@ -723,7 +723,7 @@
      One hairline per entry and nothing else: no card, no fill, no badge. The
      hierarchy is the title's size against the rail's silence. */
   .ml-release {
-    @apply grid items-baseline gap-x-10 gap-y-2 border-t border-rule py-10 first:border-t-0 first:pt-0 sm:grid-cols-[8.5rem_1fr];
+    @apply grid items-baseline gap-x-region gap-y-item border-t border-rule py-region first:border-t-0 first:pt-0 sm:grid-cols-[8.5rem_1fr];
   }
   .ml-release-version {
     @apply block text-site-ui font-medium tabular-nums text-ink;
@@ -739,10 +739,10 @@
   /* `mt-0` because the title opens a grid cell: the global h2 rhythm measures
      the gap to a PREVIOUS section, and there isn't one inside a row. */
   .ml-release-title {
-    @apply mt-0 mb-3 text-balance text-title text-ink;
+    @apply mt-0 mb-group text-balance text-title text-ink;
   }
   .ml-release-body > :last-child {
-    @apply mb-0;
+    margin-bottom: 0;
   }
 
   /* A hub entry: a linked h3 and its blurb, ruled off from the next one. The
@@ -750,10 +750,10 @@
      edge with nothing for the eye to land on between them. The rule is
      structural — it bounds a list item — not an ornament beside a label. */
   .ml-entry {
-    @apply border-t border-rule py-6 first:border-t-0 first:pt-0;
+    @apply border-t border-rule py-section first:pt-0 first:border-t-0;
   }
   .ml-entry > h3 {
-    @apply mt-0 mb-2;
+    @apply mt-0 mb-item;
   }
   /* The heading sets the gap to the first paragraph; any paragraphs after it
      keep the normal body rhythm, and the container's padding — not a margin on
@@ -761,10 +761,10 @@
      pitch AND a "Best for" line separates its own two paragraphs less than it
      separates itself from the next entry, which a flat margin could not do. */
   .ml-entry > h3 + p {
-    @apply mt-0;
+    margin-top: 0;
   }
   .ml-entry > :last-child {
-    @apply mb-0;
+    margin-bottom: 0;
   }
 
   /* ── The header ──
@@ -803,7 +803,7 @@
     height: auto;
     margin: 0;
     border: 0;
-    @apply overflow-y-auto overscroll-contain bg-canvas px-(--gutter) pt-4 pb-10 text-ink;
+    @apply overflow-y-auto overscroll-contain bg-canvas px-(--gutter) pt-panel pb-region text-ink;
     transition:
       opacity 160ms ease,
       translate 260ms var(--ease-spring),
@@ -829,10 +829,10 @@
      leave, so a wide screen spends its extra width as even margins on both
      sides rather than as one gulf to the right of the text. */
   .ml-docs {
-    @apply mx-auto w-full max-w-page grow px-(--gutter) lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[15rem_minmax(0,1fr)_13.5rem];
+    @apply mx-auto w-full max-w-page grow px-(--gutter) lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-module xl:grid-cols-[15rem_minmax(0,1fr)_13.5rem];
   }
   .ml-docs .ml-shell {
-    @apply mx-auto w-full max-w-column min-w-0 px-0 pt-8;
+    @apply mx-auto w-full max-w-column min-w-0 px-0 pt-region;
   }
 
   /* The two sticky scrollers. Rows dissolve into the bar instead of being cut
@@ -841,7 +841,7 @@
      breakpoint `display` is not overridden. */
   .ml-docs-side,
   .ml-docs-toc {
-    @apply sticky top-14 max-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto overscroll-contain pt-8 pb-12;
+    @apply sticky top-14 max-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto overscroll-contain pt-region pb-module;
     scrollbar-width: thin;
     scrollbar-color: var(--color-seam) transparent;
     --ml-side-fade: linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent);
@@ -850,16 +850,16 @@
   }
 
   /* The negative margin hangs each row's padding into the gutter, so the row
-     TEXT lands on the edge the header's wordmark starts on; `ps-1` of it is room
+     TEXT lands on the edge the header's wordmark starts on; `ps-bond` of it is room
      for a focus ring, which the scroller would otherwise clip. */
   .ml-docs-side {
-    @apply -ms-3.5 ps-1 hidden pe-2 lg:block;
+    @apply -ms-panel ps-bond hidden pe-item lg:block;
   }
 
   /* The one box in the sidebar, so its EDGE (not its text) sits on the gutter:
      the margin takes back the hang the rows below it use. */
   .ml-search-trigger {
-    @apply ms-2.5 mb-6 flex h-9 w-[calc(100%-0.625rem)] cursor-pointer items-center gap-2 rounded-lg border-0 bg-canvas px-2.5 text-start text-side text-ink/60 shadow-ring transition-colors duration-150;
+    @apply ms-group mb-section flex h-9 w-[calc(100%-0.75rem)] cursor-pointer items-center gap-item rounded-lg border-0 bg-canvas px-group text-start text-side text-ink/60 shadow-ring transition-colors duration-150;
   }
   .ml-search-trigger:hover {
     @apply bg-raised text-ink;
@@ -869,13 +869,13 @@
   }
 
   .ml-docnav-list {
-    @apply m-0 list-none p-0;
+    @apply m-0 p-0 list-none;
   }
   .ml-docnav-list > li {
-    @apply m-0 max-w-none p-0;
+    @apply m-0 p-0 max-w-none;
   }
   .ml-docnav-link {
-    @apply block rounded-md px-2.5 py-1.5 text-side text-pretty text-ink/60 no-underline transition-colors duration-150 pointer-coarse:py-2.5;
+    @apply block rounded-md px-group py-item text-side text-pretty text-ink/60 no-underline transition-colors duration-150 pointer-coarse:py-group;
   }
   .ml-docnav-link:hover {
     @apply bg-ink/[0.04] text-ink no-underline;
@@ -887,32 +887,32 @@
   /* Space between sections, and a label that is set apart from the rows under
      it by weight and ink alone — same size, so the column reads as one list. */
   .ml-docnav-group + .ml-docnav-group {
-    @apply mt-6;
+    @apply mt-section;
   }
   .ml-docnav-label {
-    @apply m-0 max-w-none px-2.5 pb-1 text-side font-medium text-ink;
+    @apply m-0 max-w-none px-group pb-bond text-side font-medium text-ink;
   }
 
   /* The menu's tail: the two sections that are not documentation, set apart by
      space alone. */
   .ml-menu-rest {
-    @apply mt-8;
+    @apply mt-region;
   }
 
   /* ── The outline ──
      Its own column from `xl`. Below that it folds into a disclosure above the
      article, so a phone reader can still jump to a section. */
   .ml-docs-toc {
-    @apply -mx-1 px-1 hidden xl:block;
+    @apply -mx-bond px-bond hidden xl:block;
   }
   .ml-toc-title {
-    @apply m-0 mb-2.5 max-w-none text-label font-medium text-ink;
+    @apply m-0 mb-item max-w-none text-label font-medium text-ink;
   }
   .ml-toc-link {
-    @apply block py-1 text-label text-pretty text-meta no-underline transition-colors duration-150;
+    @apply block py-bond text-label text-pretty text-meta no-underline transition-colors duration-150;
   }
   .ml-toc-link[data-depth="3"] {
-    @apply ps-3;
+    @apply ps-group;
   }
   .ml-toc-link:hover,
   .ml-toc-link[aria-current="true"] {
@@ -920,10 +920,10 @@
   }
 
   .ml-toc-inline {
-    @apply my-8 rounded-xl shadow-ring xl:hidden;
+    @apply my-region rounded-xl shadow-ring xl:hidden;
   }
   .ml-toc-inline > summary {
-    @apply flex h-11 cursor-pointer list-none items-center justify-between px-4 text-site-ui font-medium text-ink select-none;
+    @apply flex h-11 cursor-pointer list-none items-center justify-between px-panel text-site-ui font-medium text-ink select-none;
   }
   .ml-toc-inline > summary::-webkit-details-marker {
     display: none;
@@ -936,12 +936,12 @@
     rotate: 90deg;
   }
   .ml-toc-inline > ul {
-    @apply m-0 list-none px-4 pt-0 pb-3;
+    @apply m-0 list-none px-panel pt-0 pb-group;
   }
 
   /* A "#" beside each heading for the mouse, revealed on hover. */
   .ml-anchor {
-    @apply ms-2 font-normal text-faint no-underline opacity-0 transition-opacity duration-150;
+    @apply ms-item font-normal text-faint no-underline opacity-0 transition-opacity duration-150;
   }
   :is(h2, h3):hover > .ml-anchor {
     @apply opacity-100;
@@ -959,17 +959,17 @@
      A split control: copy the page as Markdown, or open it in an assistant.
      Ringed rather than filled, because the one filled control is the CTA. */
   .ml-docs-top {
-    @apply mb-6 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2;
+    @apply mb-section flex min-h-8 flex-wrap items-center justify-between gap-x-panel gap-y-item;
   }
   .ml-actions {
     @apply relative inline-flex h-8 shrink-0 items-stretch rounded-lg shadow-ring;
   }
   .ml-actions-copy,
   .ml-actions-more > summary {
-    @apply inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent text-label font-medium text-ink/70 transition-colors duration-150 select-none;
+    @apply inline-flex cursor-pointer items-center gap-bond border-0 bg-transparent text-label font-medium text-ink/70 transition-colors duration-150 select-none;
   }
   .ml-actions-copy {
-    @apply rounded-s-lg ps-2.5 pe-2.5;
+    @apply rounded-s-lg px-group;
   }
   .ml-actions-copy:hover,
   .ml-actions-more > summary:hover,
@@ -977,7 +977,7 @@
     @apply bg-ink/[0.04] text-ink;
   }
   .ml-actions-more > summary {
-    @apply h-full list-none rounded-e-lg px-2;
+    @apply h-full list-none rounded-e-lg px-item;
   }
   /* The seam between the two halves — only while there are two. */
   .ml-actions-copy:not([hidden]) + .ml-actions-more > summary {
@@ -990,10 +990,10 @@
     display: none;
   }
   .ml-actions-menu {
-    @apply absolute end-0 top-[calc(100%+6px)] z-30 w-60 rounded-xl bg-canvas p-1.5 shadow-float;
+    @apply absolute end-0 top-[calc(100%+6px)] z-30 w-60 rounded-xl bg-canvas p-bond shadow-float;
   }
   .ml-actions-item {
-    @apply flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-side text-ink no-underline transition-colors duration-150;
+    @apply flex items-center gap-item rounded-lg px-group py-item text-side text-ink no-underline transition-colors duration-150;
   }
   .ml-actions-item:hover {
     @apply bg-ink/[0.04] no-underline;
@@ -1014,17 +1014,17 @@
      The landing's command field (`.lp-panel`): white, ringed, a 12px radius. A
      bar carries the language and the copy control, seamed off the code. */
   .ml-code {
-    @apply my-7 overflow-hidden rounded-xl bg-canvas shadow-ring;
+    @apply my-region overflow-hidden rounded-xl bg-canvas shadow-ring;
   }
   .ml-code-bar {
-    @apply flex h-10 items-center justify-between gap-3 ps-4 pe-1.5 text-label text-meta;
+    @apply flex h-10 items-center justify-between gap-group ps-panel pe-bond text-label text-meta;
     box-shadow: inset 0 -1px 0 var(--color-seam);
   }
   .ml-code pre {
-    @apply m-0 rounded-none bg-transparent px-4 py-3.5;
+    @apply m-0 rounded-none bg-transparent px-panel py-group;
   }
   .ml-copy {
-    @apply inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-label font-medium text-ink/70 transition-colors duration-150;
+    @apply inline-flex h-7 cursor-pointer items-center gap-bond rounded-md border-0 bg-transparent px-item text-label font-medium text-ink/70 transition-colors duration-150;
   }
   .ml-copy:hover {
     @apply bg-ink/5 text-ink;
@@ -1049,7 +1049,7 @@
       linear-gradient(var(--m), var(--m)) right 0 bottom 5px / 11px 1px no-repeat;
   }
   .ml-pager {
-    @apply relative mt-16 grid border border-seam sm:grid-cols-2;
+    @apply relative mt-band grid border border-seam sm:grid-cols-2;
   }
   .ml-pager::before {
     content: "";
@@ -1060,7 +1060,7 @@
   }
   /* Top-aligned, so "Previous" and "Next" share a line however long either title runs. */
   .ml-pager-cell {
-    @apply flex min-h-24 flex-col justify-start gap-1 px-5 py-5 no-underline transition-colors duration-150;
+    @apply flex min-h-24 flex-col justify-start gap-bond p-panel no-underline transition-colors duration-150;
   }
   .ml-pager-cell:hover {
     @apply bg-raised no-underline;
@@ -1076,7 +1076,7 @@
     @apply sm:items-end sm:text-end;
   }
   .ml-pager-label {
-    @apply flex items-center gap-1.5 text-label text-meta;
+    @apply flex items-center gap-bond text-label text-meta;
   }
   .ml-pager-label svg {
     transition: translate 220ms var(--ease-spring);
@@ -1116,23 +1116,23 @@
     background: rgb(0 0 0 / 0.18);
   }
   .ml-search-field {
-    @apply flex h-14 shrink-0 items-center gap-3 ps-5 pe-3 text-faint;
+    @apply flex h-14 shrink-0 items-center gap-group ps-section pe-group text-faint;
     box-shadow: inset 0 -1px 0 var(--color-seam);
   }
   .ml-search-input {
     @apply h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-site-body text-ink outline-none placeholder:text-faint;
   }
   .ml-search-esc {
-    @apply inline-flex h-7 cursor-pointer items-center rounded-md border-0 bg-transparent px-2 text-label text-meta shadow-ring transition-colors duration-150 hover:text-ink;
+    @apply inline-flex h-7 cursor-pointer items-center rounded-md border-0 bg-transparent px-item text-label text-meta shadow-ring transition-colors duration-150 hover:text-ink;
   }
   .ml-search-results {
-    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain p-2;
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain p-item;
   }
   .ml-search-group-label {
-    @apply m-0 max-w-none px-3 pt-3 pb-1.5 text-label text-meta;
+    @apply m-0 max-w-none px-group pt-group pb-bond text-label text-meta;
   }
   .ml-search-item {
-    @apply flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-side text-ink no-underline;
+    @apply flex items-center justify-between gap-panel rounded-lg px-group py-item text-side text-ink no-underline;
   }
   .ml-search-item:hover {
     @apply no-underline;
@@ -1152,7 +1152,7 @@
     @apply opacity-100;
   }
   .ml-search-empty {
-    @apply m-0 max-w-none px-3 py-10 text-center text-site-ui text-meta;
+    @apply m-0 max-w-none px-group py-region text-center text-site-ui text-meta;
   }
 
   /* ── The footer ──
@@ -1162,10 +1162,10 @@
      `--container-page` box as `.ml-shell`, so the footer's content sits on the
      same left edge as every paragraph above it. */
   .ml-floor {
-    @apply mt-24 pb-7;
+    @apply mt-stage pb-region;
   }
   .ml-floor-seam {
-    @apply relative mx-auto mb-16 h-px max-w-page;
+    @apply relative mx-auto mb-band h-px max-w-page;
   }
   .ml-floor-seam::before {
     content: "";
@@ -1194,7 +1194,7 @@
      Dot plus label, closing the floor opposite the colophon. Shared value for
      value with the landing page's own row (apps/worker/web/Landing.tsx). */
   .ml-live {
-    @apply inline-flex items-center gap-2 text-fine text-live;
+    @apply inline-flex items-center gap-item text-fine text-live;
   }
 
   /* The pulse is on the mark itself — a size breath with a touch of opacity —
@@ -1277,7 +1277,7 @@
     );
     -webkit-mask-image: var(--ml-signature-fade);
     mask-image: var(--ml-signature-fade);
-    @apply mt-12 select-none;
+    @apply mt-module select-none;
   }
   .ml-signature {
     display: block;

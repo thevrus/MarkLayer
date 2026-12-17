@@ -18,7 +18,7 @@ const ICON_INK = {
 /** A toast's own "Undo"-style action — `ctlIdle`'s ramp, sized for an inline row rather than a panel. */
 const ACTION_BTN = cn(
   geist.ctlIdle,
-  'inline-flex items-center h-6 shrink-0 px-2 -mr-1 rounded-md',
+  'inline-flex items-center h-6 shrink-0 px-item -mr-bond rounded-md',
   'text-meta font-medium outline-none transition-[background-color,color] duration-ml-fast ease-out',
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
 );
@@ -38,7 +38,7 @@ export function Toasts({ offset = 'top' }: { offset?: Offset }) {
       {toasts.value.length > 0 && (
         <div
           class={cn(
-            'fixed left-1/2 -translate-x-1/2 z-2147483647 flex flex-col gap-2 items-center',
+            'fixed left-1/2 -translate-x-1/2 z-2147483647 flex flex-col gap-item items-center',
             offset === 'below-bar' ? 'top-16' : 'top-5',
           )}
         >
@@ -54,7 +54,7 @@ export function Toasts({ offset = 'top' }: { offset?: Offset }) {
                 class={cn(
                   geist.surfaceSmall,
                   glass.font,
-                  'flex items-center gap-2 h-9 px-3 rounded-lg',
+                  'flex items-center gap-item h-9 px-group rounded-lg',
                   'text-ui font-medium text-(--ds-gray-1000) whitespace-nowrap',
                   'animate-ml-drop-in',
                 )}

@@ -1,13 +1,13 @@
 ---
 order: 1
-title: "Free Pastel Alternative: Open-Source MarkLayer + 3 More"
-description: "Pastel free plan caps at 1 user, 1 canvas, then bills per seat: Pro from $29/mo, Team from $99. Compare 4 tools instead of Pastel, led by open-source MarkLayer."
+title: "Pastel Alternative: MarkLayer Is Free and Open Source"
+description: "Pastel's free plan allows 1 user and 1 canvas, then Pro starts at $29 a month. MarkLayer is a free, open-source Pastel alternative."
 target: "Pastel"
 homepage: "https://usepastel.com"
 bottomLine: "MarkLayer is a fully free, open-source Pastel alternative. Reviewers open one link in any browser and annotate together with live cursors, and nobody installs anything. An optional free account adds a dashboard of your links. Markup.io covers similar ground with no free plan (Pro starts at $79/month); PageProofer and BugHerd are paid too."
 hubBlurb: "Free plan caps at one canvas, then per-seat billing. MarkLayer is the open-source replacement."
 published: 2026-02-16
-modified: 2026-09-24
+modified: 2026-12-16
 intro: "MarkLayer is the most direct free Pastel alternative: paste a URL and start annotating the live page, with no account required and no canvas limit to hit. Markup.io, PageProofer and BugHerd are the paid routes, worth it once you need Pastel's project structure or a bug-tracking board instead."
 options:
   - name: "MarkLayer"

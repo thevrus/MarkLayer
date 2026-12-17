@@ -1,15 +1,15 @@
 ---
 order: 17
-title: "Free Superflow Alternative: MarkLayer + 3 Picks (2026)"
-description: "Superflow's free plan is one site scan; Growth is $24 to $29 a seat with metered AI reviews. MarkLayer, Pastel, ruttl and Userback as a Superflow alternative."
-h1: "The closest free Superflow alternative, plus 3 more picks"
+title: "Free Superflow Alternative: $0 vs $24 to $29 a Seat (2026)"
+description: "Superflow free is one site scan; Growth costs $24 to $29 a seat. MarkLayer is a free Superflow alternative with no seats to buy."
+h1: "Free Superflow alternative: MarkLayer, with no seats to buy"
 intro: "MarkLayer, which I build, is the closest free Superflow alternative: paste a URL at marklayer.app, annotate the live page, share a link, no seats and no credit meter. Superflow's Starter plan covers one small-site scan, and Growth is $29 per seat a month, or $24 billed yearly, with AI page reviews sold on credits or at $14 a site. Pastel, ruttl and Userback are the paid routes if you need a review workspace rather than a link."
 target: "Superflow"
 homepage: "https://usesuperflow.ai"
 bottomLine: "MarkLayer replaces Superflow's human side, comments pinned on a live page and shared by link, for free with no seats. It has no built-in AI reviewer; instead every link is an MCP server for the coding agent you already run. For a client workspace with versions and approvals, Pastel, ruttl and Userback are the paid comparison."
 hubBlurb: "Free plan is one small-site scan; Growth is $24 to $29 per seat and AI reviews are metered. MarkLayer has no seats, no credits and an MCP server on every link."
 published: 2026-10-11
-modified: 2026-10-11
+modified: 2026-12-16
 options:
   - name: "MarkLayer"
     self: true

@@ -40,9 +40,9 @@ button {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 36px;
-  padding: 0 14px 0 12px;
+  padding: 0 16px 0 12px;
   border-radius: 10px;
   font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -0.01em;

@@ -16,7 +16,7 @@ const NOTICE_STYLE = [
   'box-sizing:border-box',
   'width:max-content',
   'max-width:min(460px,calc(100vw - 32px))',
-  'padding:10px 14px',
+  'padding:8px 16px',
   'border-radius:8px',
   'background:#22201d',
   'color:#f2efe9',

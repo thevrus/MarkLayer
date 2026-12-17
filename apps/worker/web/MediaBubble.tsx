@@ -239,7 +239,7 @@ export function MediaBubble({
 
       {label && (
         <div
-          class="absolute left-1/2 -translate-x-1/2 -bottom-1 text-micro font-semibold text-white px-2 py-0.5 rounded-full whitespace-nowrap pointer-events-none"
+          class="absolute left-1/2 -translate-x-1/2 -bottom-1 text-micro font-semibold text-white px-item py-bond rounded-full whitespace-nowrap pointer-events-none"
           style={{ background: ringColor ?? 'rgba(0,0,0,0.55)' }}
         >
           {label}

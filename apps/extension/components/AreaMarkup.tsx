@@ -155,7 +155,7 @@ export function AreaMarkupSurface({ rect, markup }: { rect: AreaRect; markup: Ar
 export function MarkupTools({ markup }: { markup: AreaMarkupState }) {
   const canUndo = markup.ops.value.length > 0;
   return (
-    <div class="flex items-center gap-0.5 -ml-1.5" role="toolbar" aria-label="Markup">
+    <div class="flex items-center gap-bond -ml-item" role="toolbar" aria-label="Markup">
       {MARKUP_TOOLS.map(({ tool, label, icon }) => {
         const on = markup.tool.value === tool;
         return (

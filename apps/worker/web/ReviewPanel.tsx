@@ -36,33 +36,35 @@ function annotationLabel(id: string): string {
 function StepRow({ step }: { step: StepOp }) {
   const done = step.done ?? false;
   return (
-    <li class="flex items-start gap-2.5 py-1.5">
-      <Checkbox.Root
-        checked={done}
-        disabled={isReadonly.value}
-        onCheckedChange={(checked: boolean) => {
-          toggleStep(step);
-          capture('review_step_toggled', { done: checked });
-        }}
-        aria-label={done ? `Mark "${step.text}" not done` : `Mark "${step.text}" done`}
-        className={cn(
-          'mt-0.5 size-4 shrink-0 grid place-items-center rounded-sm border appearance-none cursor-pointer p-0',
-          'border-(--ds-gray-alpha-500) bg-(--ds-background-100) transition-colors duration-ml-fast',
-          'data-checked:bg-(--ds-gray-1000) data-checked:border-(--ds-gray-1000)',
-          'data-disabled:cursor-default',
-          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
-        )}
-      >
-        <Checkbox.Indicator className="text-(--ds-background-100) grid place-items-center">
-          <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-        </Checkbox.Indicator>
-      </Checkbox.Root>
+    <li class="flex items-start gap-item py-item">
+      <span class="flex h-lh shrink-0 items-center text-ui leading-body">
+        <Checkbox.Root
+          checked={done}
+          disabled={isReadonly.value}
+          onCheckedChange={(checked: boolean) => {
+            toggleStep(step);
+            capture('review_step_toggled', { done: checked });
+          }}
+          aria-label={done ? `Mark "${step.text}" not done` : `Mark "${step.text}" done`}
+          className={cn(
+            'size-4 grid place-items-center rounded-sm border appearance-none cursor-pointer p-0',
+            'border-(--ds-gray-alpha-500) bg-(--ds-background-100) transition-colors duration-ml-fast',
+            'data-checked:bg-(--ds-gray-1000) data-checked:border-(--ds-gray-1000)',
+            'data-disabled:cursor-default',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
+          )}
+        >
+          <Checkbox.Indicator className="text-(--ds-background-100) grid place-items-center">
+            <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+          </Checkbox.Indicator>
+        </Checkbox.Root>
+      </span>
       <div class="min-w-0 flex-1">
         <p class={cn('m-0 text-ui leading-body', done ? 'text-(--ds-gray-900) line-through' : 'text-(--ds-gray-1000)')}>
           {step.text}
         </p>
         {(step.annotationIds?.length || (done && step.doneBy)) && (
-          <div class="flex flex-wrap items-center gap-x-2 mt-0.5">
+          <div class="flex flex-wrap items-center gap-x-item mt-bond">
             {step.annotationIds?.map((id) => (
               <button
                 key={id}
@@ -85,9 +87,9 @@ function QuestionCard({ question }: { question: QuestionOp }) {
   const { counts, total, ballots } = tallyQuestion({ question, ops: operations.value });
   const mine = ballots.get(localUser.id);
   return (
-    <div class="py-2">
-      <p class="m-0 mb-1.5 text-ui font-medium text-(--ds-gray-1000)">{question.prompt}</p>
-      <div class="flex flex-col gap-1">
+    <div class="py-item">
+      <p class="m-0 mb-item text-ui font-medium text-(--ds-gray-1000)">{question.prompt}</p>
+      <div class="flex flex-col gap-bond">
         {question.options.map((label, option) => {
           const votes = counts[option] ?? 0;
           const share = total ? votes / total : 0;
@@ -103,7 +105,7 @@ function QuestionCard({ question }: { question: QuestionOp }) {
                 capture('review_vote_cast', { changed: mine !== undefined });
               }}
               class={cn(
-                'relative flex items-center justify-between gap-3 h-8 px-2.5 rounded-md overflow-hidden',
+                'relative flex items-center justify-between gap-group h-8 px-group rounded-md overflow-hidden',
                 'appearance-none border-none bg-(--ds-gray-alpha-100) text-left cursor-pointer',
                 'text-ui text-(--ds-gray-1000) transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-200)',
                 'disabled:cursor-default disabled:hover:bg-(--ds-gray-alpha-100)',
@@ -116,7 +118,7 @@ function QuestionCard({ question }: { question: QuestionOp }) {
                 style={{ width: `${share * 100}%` }}
               />
               <span class={cn('relative min-w-0 truncate', chosen && 'font-medium')}>{label}</span>
-              <span class="relative flex items-center gap-1 shrink-0 text-meta tabular-nums text-(--ds-gray-900)">
+              <span class="relative flex items-center gap-bond shrink-0 text-meta tabular-nums text-(--ds-gray-900)">
                 {chosen && <Check size={12} strokeWidth={2} aria-label="Your vote" />}
                 {votes}
               </span>
@@ -124,7 +126,7 @@ function QuestionCard({ question }: { question: QuestionOp }) {
           );
         })}
       </div>
-      <p class="m-0 mt-1 text-meta text-(--ds-gray-900)">
+      <p class="m-0 mt-bond text-meta text-(--ds-gray-900)">
         {total === 1 ? '1 vote' : `${total} votes`}
         {question.author ? `, asked by ${question.author}` : ''}
       </p>
@@ -140,11 +142,11 @@ function QuestionComposer({ onDone }: { onDone: () => void }) {
   // `geist.field` on the input itself, not `geist.input` too: its `border-none` would erase the field's border.
   const input = cn(
     geist.field,
-    'w-full min-w-0 px-2.5 outline-none text-ui text-(--ds-gray-1000) placeholder:text-(--ds-gray-700)',
+    'w-full min-w-0 px-group outline-none text-ui text-(--ds-gray-1000) placeholder:text-(--ds-gray-700)',
   );
   return (
     <form
-      class="flex flex-col gap-1.5 py-2"
+      class="flex flex-col gap-item py-item"
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
@@ -184,7 +186,7 @@ function QuestionComposer({ onDone }: { onDone: () => void }) {
           aria-label={`Option ${i + 1}`}
         />
       ))}
-      <div class="flex items-center justify-between mt-0.5">
+      <div class="flex items-center justify-between">
         {options.value.length < MAX_QUESTION_OPTIONS ? (
           <button
             type="button"
@@ -196,7 +198,7 @@ function QuestionComposer({ onDone }: { onDone: () => void }) {
         ) : (
           <span />
         )}
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-item">
           <button type="button" class={cn(geist.actionBtn, geist.ctlIdle)} onClick={onDone}>
             Cancel
           </button>
@@ -205,7 +207,7 @@ function QuestionComposer({ onDone }: { onDone: () => void }) {
             disabled={!ready}
             class={cn(
               geist.ctlOn,
-              'inline-flex items-center justify-center h-6 px-2.5 rounded-md border-none cursor-pointer outline-none',
+              'inline-flex items-center justify-center h-6 px-group rounded-md border-none cursor-pointer outline-none',
               'text-meta font-medium disabled:pointer-events-none disabled:opacity-50',
               'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ds-focus-color)',
             )}
@@ -230,11 +232,11 @@ export function ReviewSection() {
   if (!hasReviewContent.value && readonly) return null;
   return (
     <div class="border-b border-(--ds-gray-alpha-400)">
-      {info?.note && <p class="m-0 px-4 pt-3 text-ui leading-body text-(--ds-gray-900)">{info.note}</p>}
+      {info?.note && <p class="m-0 px-panel pt-panel text-ui leading-body text-(--ds-gray-900)">{info.note}</p>}
 
       {steps.length > 0 && (
-        <section class="px-4 pt-2 pb-2">
-          <div class={cn(geist.sectionLabel, 'flex justify-between pt-1')}>
+        <section class="px-panel pt-item pb-item">
+          <div class={cn(geist.sectionLabel, 'flex justify-between pt-bond')}>
             <span>Next steps</span>
             <span class="tabular-nums">
               {doneCount} of {steps.length}
@@ -249,9 +251,9 @@ export function ReviewSection() {
       )}
 
       {(questions.length > 0 || !readonly) && (
-        <section class="px-4 pt-2 pb-3">
-          {steps.length > 0 && <div class={cn(geist.divider, '-mx-4 mb-2')} />}
-          {questions.length > 0 && <div class={cn(geist.sectionLabel, 'pt-1')}>Questions</div>}
+        <section class="px-panel pt-item pb-group">
+          {steps.length > 0 && <div class={cn(geist.divider, '-mx-panel mb-item')} />}
+          {questions.length > 0 && <div class={cn(geist.sectionLabel, 'pt-bond')}>Questions</div>}
           {questions.map((question) => (
             <QuestionCard key={question.id} question={question} />
           ))}
@@ -261,7 +263,7 @@ export function ReviewSection() {
             ) : (
               <button
                 type="button"
-                class={cn(geist.actionBtn, geist.ctlIdle, 'mt-1')}
+                class={cn(geist.actionBtn, geist.ctlIdle, 'mt-bond')}
                 onClick={() => (composing.value = true)}
               >
                 Ask a question

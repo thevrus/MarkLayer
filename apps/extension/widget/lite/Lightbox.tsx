@@ -28,7 +28,7 @@ export const Lightbox: typeof Real.Lightbox = ({ src, alt, onClose }) => {
       // The box is the whole viewport, so any click but the image's lands here. `close()`, not
       // `onClose`, so focus returns to the thumbnail before the dialog unmounts.
       onClick={(e) => e.currentTarget.close()}
-      class="fixed inset-0 m-0 size-full max-w-none max-h-none grid place-items-center p-6 border-none bg-transparent
+      class="fixed inset-0 m-0 size-full max-w-none max-h-none grid place-items-center p-section border-none bg-transparent
              outline-none pointer-events-auto backdrop:bg-black/70 animate-ml-fade-in"
     >
       <img

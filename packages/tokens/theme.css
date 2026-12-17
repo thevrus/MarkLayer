@@ -63,6 +63,25 @@
   --transition-duration-ml-base: 200ms; /* a popup or card arriving or leaving */
   --transition-duration-ml-slow: 300ms; /* size, position and panel layout */
 
+  /* ── The spacing scale ──
+     Spacing says what belongs together (Gestalt proximity), so a value is chosen
+     by the relationship it expresses, never by eye: every step is a multiple of 4,
+     and each is ~1.5x the one inside it so the levels stay distinguishable.
+     Nesting rule: a gap inside a box is never larger than the box's inset, and the
+     box's inset never larger than the gap around the box. Padding, margin and gap
+     use these names only (`gap-item`, `px-group`, `p-panel`), never a bare number. */
+  --spacing-bond: 0.25rem; /* 4 — parts of one object: icon and its label, a count in its badge, title over its meta */
+  --spacing-item: 0.5rem; /* 8 — siblings in one group: buttons in a cluster, rows in a list, chips in a row */
+  --spacing-group: 0.75rem; /* 12 — groups inside one box; the side inset of a row or control */
+  --spacing-panel: 1rem; /* 16 — the inset of a popover, card or panel; sections inside it */
+  --spacing-section: 1.5rem; /* 24 — the inset of a dialog or sheet; sections of a page column */
+  --spacing-region: 2rem; /* 32 — regions of a page; the gap between panels */
+  --spacing-module: 3rem; /* 48 — modules inside one band of a page */
+  /* Marketing pages only: the product's chrome never needs a gap this wide. */
+  --spacing-band: 4rem; /* 64 — between bands of a page */
+  --spacing-stage: 6rem; /* 96 — around the page's opening and its close */
+  --spacing-hero: 8rem; /* 128 — the hero's clearance from the nav */
+
   /* The corner on an outline drawn over the host page: an area, an inspected element. */
   --radius-ml-mark: 3px;
 
@@ -75,7 +94,7 @@
      These are product chrome: toolbar, pins, popovers, panels. Tailwind's own
      `text-base` (16px) stays the step for a text input: below 16px, iOS Safari
      zooms the page on focus. `packages/ui` teaches `cn` every name here and in
-     the consumer stylesheets (`bun run gen:type-scale` there; a test fails when
+     the consumer stylesheets (`bun run gen:scale` there; a test fails when
      it is stale). */
   --text-micro: 0.625rem; /* 10 — badge counts, avatar initials, guide readouts */
   --text-mini: 0.6875rem; /* 11 — measure chips, key hints */

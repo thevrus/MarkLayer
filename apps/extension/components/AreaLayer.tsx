@@ -197,16 +197,16 @@ export function AreaPopover({
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <div class="px-4 pt-3.5 pb-2">
+      <div class="px-panel pt-panel pb-item">
         <span class={geist.sectionLabel}>Area annotation</span>
-        <p class="text-meta text-(--ds-gray-900) m-0 mt-1 tabular-nums">
+        <p class="text-meta text-(--ds-gray-900) m-0 mt-bond tabular-nums">
           {Math.round(rect.w)} × {Math.round(rect.h)} px
         </p>
       </div>
 
-      <div class={cn(geist.divider, 'mx-3.5')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
 
-      <div class="p-3.5">
+      <div class="p-panel">
         <MentionTextarea
           taRef={setTaRef}
           {...mentionProps}
@@ -224,17 +224,17 @@ export function AreaPopover({
           class={cn(textareaCls, 'w-full min-h-10 max-h-[140px]', glass.font)}
           style={{ fieldSizing: 'content', boxSizing: 'border-box' }}
         />
-        {children && <div class="mt-1.5">{children}</div>}
-        <div class="mt-1.5 flex items-center justify-between">
-          <PriorityPicker value={priority.value} onChange={(p) => (priority.value = p)} class="-ml-1.5" />
+        {children && <div class="mt-item">{children}</div>}
+        <div class="mt-item flex items-center justify-between">
+          <PriorityPicker value={priority.value} onChange={(p) => (priority.value = p)} class="-ml-item" />
           <BatchSwitch class="ml-auto" />
           <DictateButton field={taRef} />
         </div>
       </div>
 
-      <div class={cn(geist.divider, 'mx-3.5')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
 
-      <div class="flex items-center justify-between px-4 py-2.5">
+      <div class="flex items-center justify-between px-panel py-group">
         <CancelButton onClick={onCancel} />
         <button type="button" onClick={() => onCommit(submission())} class={submitBtn}>
           Save ↵

@@ -5,6 +5,7 @@ import { openContextMenu } from '@ext/lib/context-menu';
 import { fileUrl } from '@ext/lib/share';
 import type { AreaOp } from '@ext/lib/types';
 import { deltaOf } from './anchor-jobs';
+import { annotationPanelOpen, focusedAnnotationId } from './ui-state';
 import { viewerLink } from './viewer/viewerLink';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
 
 export function WebAreaShape({ op, scrollY }: Props) {
   const { resolved, stroke, fill } = areaPaint(op);
+  // The annotation open in the sidebar: step to it and the area itself answers.
+  const active = annotationPanelOpen.value && focusedAnnotationId.value === op.id;
   const {
     x,
     y,
@@ -32,7 +35,9 @@ export function WebAreaShape({ op, scrollY }: Props) {
           width: w,
           height: h,
           background: fill,
-          boxShadow: `inset 0 0 0 1.5px ${stroke}`,
+          boxShadow: active
+            ? `inset 0 0 0 2px ${stroke}, 0 0 0 2px color-mix(in oklab, ${stroke} 45%, transparent)`
+            : `inset 0 0 0 1.5px ${stroke}`,
           opacity: resolved ? 0.7 : 1,
         }}
         data-anchor-drift={strategy === 'text' ? 'text' : undefined}

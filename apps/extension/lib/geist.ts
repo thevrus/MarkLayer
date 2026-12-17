@@ -72,7 +72,7 @@ export const geist = {
   ctlXs: ctlShape('h-6 w-6', 'rounded-sm'),
 
   /** Widens a `ctlXs` to carry a word after its glyph, where an icon alone would not say what it does. */
-  ctlLabel: 'w-auto gap-1 pl-1 pr-1.5 text-meta font-medium',
+  ctlLabel: 'w-auto gap-bond pl-bond pr-item text-meta font-medium',
 
   /**
    * App bar. A hairline, never a shadow: a bar is welded to the page it sits on,
@@ -85,7 +85,7 @@ export const geist = {
    * raised out of the track — the switcher case. A single on/off control uses
    * `ctlOn`'s inverted fill instead, so the two never blur together.
    */
-  track: 'inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-(--ds-gray-alpha-100) shrink-0',
+  track: 'inline-flex items-center gap-bond p-bond rounded-lg bg-(--ds-gray-alpha-100) shrink-0',
 
   /** One 28px view inside a `track`. */
   segment: trim(`
@@ -103,7 +103,7 @@ export const geist = {
   /** A labelled view inside a `track` — same raised-panel selection, text width. */
   segmentText: trim(`
     relative inline-flex items-center justify-center shrink-0
-    h-7 px-2.5 rounded-md appearance-none border-none bg-transparent
+    h-7 px-group rounded-md appearance-none border-none bg-transparent
     cursor-pointer outline-none whitespace-nowrap
     text-ui font-medium text-(--ds-gray-900)
     transition-[background-color,color,box-shadow] duration-ml-fast ease-out
@@ -130,7 +130,7 @@ export const geist = {
 
   /** Row of a panel or menu: 36px, full-bleed hover. */
   row: trim(`
-    flex items-center justify-between gap-3 w-full h-9 px-4
+    flex items-center justify-between gap-group w-full h-9 px-panel
     text-ui text-(--ds-gray-1000) text-left
     appearance-none bg-transparent border-none no-underline
   `),
@@ -148,7 +148,7 @@ export const geist = {
   meta: 'text-ui text-(--ds-gray-900)',
 
   /** Vertical rule between control groups. */
-  sep: 'w-px h-5 mx-1 shrink-0 bg-(--ds-gray-alpha-400)',
+  sep: 'w-px h-5 mx-bond shrink-0 bg-(--ds-gray-alpha-400)',
 
   /** Horizontal rule between panel sections — full-bleed, flat, one hairline. */
   divider: 'h-px bg-(--ds-gray-alpha-400)',
@@ -177,7 +177,7 @@ export const geist = {
    * one this app already uses for every other tonal-fill control.
    */
   actionBtn: trim(`
-    inline-flex items-center h-6 px-1.5 -mx-1.5 rounded-md
+    inline-flex items-center h-6 px-item -mx-item rounded-md
     text-meta font-medium appearance-none border-none bg-transparent cursor-pointer
     outline-none transition-[background-color,color] duration-ml-fast ease-out
     focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1
@@ -203,7 +203,7 @@ export const geist = {
     inline-flex items-center gap-[0.15em]
     text-mini leading-none font-medium
     text-(--ds-gray-900) bg-(--ds-gray-alpha-200)
-    rounded-sm px-1.5 py-1
+    rounded-sm px-item py-bond
     pointer-coarse:max-md:hidden
   `),
 

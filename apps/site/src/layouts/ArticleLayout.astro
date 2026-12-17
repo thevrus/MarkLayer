@@ -113,7 +113,7 @@ const OPEN_IN = askAi(`Read ${ORIGIN}${path} and help me with questions about it
             a date. A release page states the version and the day it shipped, which is
             the fact a reader came for; "Last updated: August 2026" under a changelog
             entry is both vaguer and less true. */}
-        <p class="ml-meta mt-0 mb-7" data-ml-copy-skip>
+        <p class="ml-meta mt-0 mb-section" data-ml-copy-skip>
           {
             Astro.slots.has('byline') ? (
               <slot name="byline" />
@@ -134,7 +134,7 @@ const OPEN_IN = askAi(`Read ${ORIGIN}${path} and help me with questions about it
         {
           bottomLine && (
             <div class="ml-bottom-line">
-              <p class="ml-meta m-0 mb-2">Bottom line</p>
+              <p class="ml-meta m-0 mb-item">Bottom line</p>
               <p class="text-lede m-0 text-pretty text-ink">{bottomLine}</p>
             </div>
           )
@@ -178,8 +178,8 @@ const OPEN_IN = askAi(`Read ${ORIGIN}${path} and help me with questions about it
           Paste any URL at <a href={ORIGIN}>marklayer.app</a> and annotate the live page in your browser. No install, no
           account, no sign-up. Recipients of your share links don't need to install anything either.
         </p>
-        <a class="ml-cta mt-2" href={ORIGIN}>Annotate a page</a>
-        <p class="ml-meta mt-4">
+        <a class="ml-cta mt-item" href={ORIGIN}>Annotate a page</a>
+        <p class="ml-meta mt-panel">
           Or <a href={CHROME_STORE_URL}>add the free Chrome extension</a> for sites the web app cannot embed, such as
           pages behind a login.
         </p>

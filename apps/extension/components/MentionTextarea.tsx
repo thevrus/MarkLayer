@@ -264,7 +264,7 @@ export function MentionTextarea({ taRef, onMentionsChange, onKeyDown, onInput, o
                   }}
                   onMouseEnter={() => setHighlighted(i)}
                   class={cn(
-                    'w-full flex items-center gap-2 px-3 py-1.5 text-left',
+                    'w-full flex items-center gap-item px-group py-item text-left',
                     'text-ui font-medium leading-none',
                     glass.menuItem,
                     glass.menuItemHighlight,

@@ -126,9 +126,9 @@ export function SelectionComposer({
     >
       <SelectionEdit text={text} suggestion={suggestion} onChange={setSuggestion} onSubmit={() => commit(true)} />
 
-      <div class={cn(geist.divider, 'mx-3.5')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
 
-      <div class="p-3.5">
+      <div class="p-panel">
         <MentionTextarea
           name={fieldName}
           taRef={taRef}
@@ -147,12 +147,12 @@ export function SelectionComposer({
           class={cn(textareaCls, 'w-full min-h-10', fieldClass, glass.font)}
           style={{ fieldSizing: 'content', boxSizing: 'border-box' }}
         />
-        <PriorityPicker value={priority} onChange={setPriority} class="mt-1.5 -ml-1.5" />
+        <PriorityPicker value={priority} onChange={setPriority} class="mt-item -ml-item" />
       </div>
 
-      <div class={cn(geist.divider, 'mx-3.5')} />
+      <div class={cn(geist.divider, 'mx-panel')} />
 
-      <div class="flex items-center justify-between px-4 py-2.5">
+      <div class="flex items-center justify-between px-panel py-group">
         {children}
         <CancelButton onClick={() => commit(false)} />
         <button type="button" onClick={() => commit(true)} class={submitBtn}>

@@ -18,7 +18,7 @@ export const PANEL_SIDEBAR = cn(
 );
 export const PANEL_TRANSITION = 'transition-[opacity,translate] duration-ml-slow ease-ml-spring';
 
-/** Width of the docked variant, and the `m-3` gutters around it. The viewer subtracts
+/** Width of the docked variant, and the `m-group` gutters around it. The viewer subtracts
  *  both when auto-fitting a device frame, since a docked panel takes real width from it. */
 export const DOCKED_ANNOTATION_WIDTH = 340;
 export const DOCK_GUTTER = 24;
@@ -67,7 +67,7 @@ export function DockedPanel({
   return (
     <div
       class={cn(
-        'shrink-0 m-3 rounded-xl',
+        'shrink-0 m-group rounded-xl',
         PANEL_TRANSITION,
         PANEL_BASE,
         visible ? 'opacity-100' : 'opacity-0 !mx-0 !p-0 !border-0',

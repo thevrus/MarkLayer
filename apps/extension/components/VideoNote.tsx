@@ -109,7 +109,7 @@ export function useVideoNote({ upload, transcribe, onText, slot }: VideoNoteOpti
 export type VideoNote = ReturnType<typeof useVideoNote>;
 
 const itemCls = cn(
-  'flex items-center gap-2 px-2.5 py-1.5',
+  'flex items-center gap-item px-group py-item',
   'text-meta font-medium leading-none',
   glass.menuItem,
   glass.menuItemHighlight,
@@ -190,7 +190,8 @@ export function VideoButton({ video, label }: { video: VideoNote; label?: boolea
 }
 
 /** Dark chrome laid over footage; solid rather than blurred, so it reads on any frame. */
-const overlayChip = 'inline-flex items-center gap-1.5 h-6 px-2 rounded-sm bg-black/65 text-white text-meta font-medium';
+const overlayChip =
+  'inline-flex items-center gap-bond h-6 px-item rounded-sm bg-black/65 text-white text-meta font-medium';
 
 /** What is being recorded, live. The camera is mirrored like any selfie view (the take is not);
  *  a screen is letterboxed, since its edges are usually the point. */
@@ -199,7 +200,7 @@ export function VideoLive({ video }: { video: VideoNote }) {
   if (!stream) return null;
   const camera = video.source.value === 'camera';
   return (
-    <div class="relative mt-2 aspect-video w-full overflow-hidden rounded-md bg-black">
+    <div class="relative mt-item aspect-video w-full overflow-hidden rounded-md bg-black">
       <video
         ref={(el) => {
           if (el && el.srcObject !== stream) el.srcObject = stream;
@@ -218,7 +219,7 @@ export function VideoLive({ video }: { video: VideoNote }) {
       <button
         type="button"
         onClick={video.stop}
-        class="absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 h-7 px-3
+        class="absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-item h-7 px-group
                rounded-md border-none bg-white text-black text-meta font-medium cursor-pointer outline-none
                transition-[background-color] duration-ml-fast ease-out hover:bg-white/85
                focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2
@@ -241,7 +242,7 @@ export function VideoDraft({ video, resolveUrl }: { video: VideoNote; resolveUrl
   const src = video.clip.value ?? (id ? resolveUrl(id) : null);
   if (!src || (!id && !saving)) return null;
   return (
-    <div class="relative mt-2">
+    <div class="relative mt-item">
       {/* biome-ignore lint/a11y/useMediaCaption: the reviewer's own take, before it is posted */}
       <video
         controls

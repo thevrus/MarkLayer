@@ -75,7 +75,7 @@ function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number 
             class={cn(
               'absolute',
               flipV ? 'bottom-0' : 'top-0',
-              flipH ? 'right-full pr-2.5' : 'left-full pl-2.5',
+              flipH ? 'right-full pr-item' : 'left-full pl-item',
               'pointer-events-none group-hover/pin:pointer-events-auto',
             )}
           >
@@ -96,12 +96,12 @@ function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number 
                 ts={op.ts}
                 priority={op.priority}
               />
-              <div class={cn(geist.divider, 'mx-3')} />
-              <p class="px-3.5 py-3 m-0 text-(--ds-gray-1000) text-ui leading-body wrap-break-word whitespace-pre-wrap">
+              <div class={cn(geist.divider, 'mx-panel')} />
+              <p class="px-panel py-group m-0 text-(--ds-gray-1000) text-ui leading-body wrap-break-word whitespace-pre-wrap">
                 <MentionText text={op.text} mentions={op.mentions} />
               </p>
-              <div class={cn(geist.divider, 'mx-3')} />
-              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div class={cn(geist.divider, 'mx-panel')} />
+              <div class="flex items-center justify-between gap-group px-panel py-group">
                 <span class="min-w-0 truncate text-meta text-(--ds-gray-900)" title={from}>
                   Site-wide, from {from}
                 </span>

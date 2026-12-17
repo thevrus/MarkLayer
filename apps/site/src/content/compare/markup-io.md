@@ -1,7 +1,7 @@
 ---
 order: 0
-title: "Markup.io Review & Pricing (2026): MarkLayer vs $79/Month"
-description: "Markup.io's Pro plan is now usage-tiered from $79 to $129 a month, with Business from $499 (as of September 2026). MarkLayer stays fully free with no account."
+title: "Markup.io Review & Pricing: $79/Month vs Free MarkLayer"
+description: "Markup.io pricing in 2026: Pro from $79 a month, no free plan. MarkLayer is a free Markup.io alternative with no account and no bill."
 competitor: "Markup.io"
 competitorTagline: "a project-based feedback platform from Ceros for reviewing live websites, PDFs, videos, and design files"
 homepage: "https://markup.io"
@@ -10,7 +10,7 @@ intro: "Markup.io's free plan is gone, and Pro now runs $79 to $129 a month depe
 bottomLine: "Choose MarkLayer for fast, sign-up-free visual feedback on any live page with real-time live cursors. Choose Markup.io if you need persistent project workspaces, a formal sign-off step, and a team account tied to client deliverables."
 quote: "Markup.io removed its free plan and moved Pro to $79 a month, and a lot of teams went alternative-shopping after that. I built MarkLayer for the other end of the spectrum: drop an annotation on a page in ten seconds, no signup, no project setup, no bill."
 published: 2026-02-22
-modified: 2026-09-24
+modified: 2026-12-16
 rows:
   - feature: "Price"
     ml: "Free, no tiers, no paywall"

@@ -101,7 +101,7 @@ export function VoicePlayer({ id, resolveUrl }: { id: string; resolveUrl: (id: s
       preload="metadata"
       src={resolveUrl(id)}
       aria-label="Voice note"
-      class="mt-1.5 h-8 w-full max-w-full"
+      class="mt-item h-8 w-full max-w-full"
     />
   );
 }

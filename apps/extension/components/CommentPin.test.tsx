@@ -17,6 +17,7 @@ mock.module(fromBaseUi('react-dom'), () => compat);
 mock.module(fromBaseUi('react/jsx-runtime'), () => jsxRuntime);
 
 const { CommentPin } = await import('./CommentPin');
+const { CommentPinCard } = await import('./CommentPinCard');
 
 const comment = (status: CommentStatus): CommentOp => ({
   id: 'c1',
@@ -90,6 +91,52 @@ describe('a pin in a view-only session', () => {
     canEditFromRoom.value = true;
     const shown = withPin(comment('open'), (root) => root.innerHTML);
     for (const control of ['Delete', 'Status', 'Add reaction', '>Reply<']) expect(shown).toContain(control);
+  });
+});
+
+describe('the active pin, its thread open in the sidebar', () => {
+  afterEach(() => {
+    operations.value = [];
+  });
+
+  test('is lightly haloed and raised when active, plain when not', () => {
+    const renderCard = (active: boolean) => {
+      const op = comment('open');
+      operations.value = [op];
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      render(
+        <CommentPinCard
+          op={op}
+          left={10}
+          top={10}
+          flipH={false}
+          flipV={false}
+          drifted={false}
+          cardClass="w-[300px]"
+          active={active}
+          upload={async () => null}
+          resolveUrl={() => ''}
+        />,
+        root,
+      );
+      const shown = {
+        halo: root.querySelector('[data-active]')?.getAttribute('style') ?? '',
+        raised: root.querySelector('[data-marker]')?.className ?? '',
+      };
+      render(null, root);
+      root.remove();
+      return shown;
+    };
+
+    const active = renderCard(true);
+    expect(active.halo).toContain('0 0 0 6px');
+    expect(active.halo).toContain('color-mix');
+    expect(active.raised).toContain('z-40');
+
+    const plain = renderCard(false);
+    expect(plain.halo).not.toContain('color-mix');
+    expect(plain.raised).not.toContain('z-40');
   });
 });
 

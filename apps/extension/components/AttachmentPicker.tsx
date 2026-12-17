@@ -127,7 +127,7 @@ export function useAttachments({
 export type Attachments = ReturnType<typeof useAttachments>;
 
 /** The strip both composer layouts lay their thumbs out on. */
-const STRIP = 'flex items-center gap-1.5 flex-wrap mt-1.5';
+const STRIP = 'flex items-center gap-item flex-wrap mt-item';
 
 function Thumb({ src, onRemove }: { src: string; onRemove: () => void }) {
   return (
@@ -141,7 +141,7 @@ function Thumb({ src, onRemove }: { src: string; onRemove: () => void }) {
         type="button"
         onClick={onRemove}
         aria-label="Remove screenshot"
-        class="absolute -top-1.5 -right-1.5 grid place-items-center h-4 w-4 rounded-full
+        class="absolute -top-2 -right-2 grid place-items-center h-4 w-4 rounded-full
                bg-(--ds-gray-1000) text-(--ds-background-100) cursor-pointer border-none p-0
                outline-none transition-colors duration-ml-fast ease-out hover:bg-(--ds-gray-1000)/90
                focus-visible:outline-solid focus-visible:outline-2
@@ -164,7 +164,7 @@ function Thumbs({ attachments, resolveUrl }: { attachments: Attachments; resolve
       {attachments.uploading && (
         <div
           role="status"
-          class="h-10 rounded-md border border-dashed border-(--ds-gray-alpha-400) px-2.5 flex items-center gap-2
+          class="h-10 rounded-md border border-dashed border-(--ds-gray-alpha-400) px-group flex items-center gap-item
                  text-meta text-(--ds-gray-900) shrink-0"
         >
           <Loader2 size={14} class="animate-spin text-(--ds-gray-700)" aria-hidden="true" />
@@ -254,16 +254,16 @@ export function ComposerActions({
   onSubmit: () => void;
 }) {
   return (
-    <div class="flex items-center justify-between gap-1 px-1.5 pb-1.5 pt-0.5">
+    <div class="flex items-center justify-between gap-bond px-item pb-item pt-bond">
       <AttachButton attachments={attachments} />
-      <div class="flex items-center gap-0.5">
+      <div class="flex items-center gap-bond">
         <button
           type="button"
           onClick={() => {
             attachments.reset();
             onCancel();
           }}
-          class={cn(geist.bareBtn, geist.bareBtnQuiet, 'font-medium h-6 px-2')}
+          class={cn(geist.bareBtn, geist.bareBtnQuiet, 'font-medium h-6 px-item')}
         >
           Cancel
         </button>
@@ -273,7 +273,7 @@ export function ComposerActions({
           disabled={attachments.uploading}
           class={cn(
             geist.ctlOn,
-            'inline-flex items-center justify-center h-6 px-2.5 rounded-md border-none cursor-pointer outline-none',
+            'inline-flex items-center justify-center h-6 px-group rounded-md border-none cursor-pointer outline-none',
             'text-meta font-medium disabled:pointer-events-none disabled:opacity-50',
           )}
         >

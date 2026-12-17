@@ -45,7 +45,7 @@ function BriefEditor({ initial }: { initial: string }) {
     briefEditing.value = false;
   };
   return (
-    <form onSubmit={save} class="flex flex-col gap-2">
+    <form onSubmit={save} class="flex flex-col gap-item">
       <textarea
         aria-label="Brief for reviewers"
         maxLength={MAX_BRIEF_TEXT}
@@ -53,20 +53,20 @@ function BriefEditor({ initial }: { initial: string }) {
         placeholder="What should reviewers check? Links, who reviews what…"
         value={text.value}
         onInput={(e) => (text.value = e.currentTarget.value)}
-        class={cn(geist.field, geist.input, 'w-full resize-y p-2 text-ui leading-snug')}
+        class={cn(geist.field, geist.input, 'w-full resize-y p-group text-ui leading-snug')}
       />
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-item">
         <span class="text-meta tabular-nums text-(--ds-gray-900)">
           {text.value.length}/{MAX_BRIEF_TEXT}
         </span>
         <button
           type="button"
           onClick={() => (briefEditing.value = false)}
-          class={cn(secondaryBtn, 'ml-auto h-7 px-2.5')}
+          class={cn(secondaryBtn, 'ml-auto h-7 px-group')}
         >
           Cancel
         </button>
-        <button type="submit" class={cn(submitBtn, 'h-7 px-2.5')}>
+        <button type="submit" class={cn(submitBtn, 'h-7 px-group')}>
           Save
         </button>
       </div>
@@ -96,7 +96,11 @@ export function RoomBrief({ class: position }: { class?: string }) {
       <button
         type="button"
         onClick={() => setHidden(false)}
-        class={cn(geist.surface, 'fixed z-2147483645 flex items-center gap-1.5 px-3 h-8 text-ui font-medium', position)}
+        class={cn(
+          geist.surface,
+          'fixed z-2147483645 flex items-center gap-item px-group h-8 text-ui font-medium',
+          position,
+        )}
       >
         <ClipboardList size={14} strokeWidth={1.5} aria-hidden="true" />
         Brief
@@ -108,9 +112,9 @@ export function RoomBrief({ class: position }: { class?: string }) {
   return (
     <section
       aria-label="Brief for reviewers"
-      class={cn(geist.surface, 'fixed z-2147483645 w-[min(360px,calc(100vw-32px))] p-3', position)}
+      class={cn(geist.surface, 'fixed z-2147483645 w-[min(360px,calc(100vw-32px))] p-panel', position)}
     >
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-bond">
         <ClipboardList size={14} strokeWidth={1.5} aria-hidden="true" class="text-(--ds-gray-900)" />
         <p class="m-0 flex-1 text-ui font-semibold text-(--ds-gray-1000)">Brief for reviewers</p>
         {viewing && canWrite.value && (
@@ -136,7 +140,7 @@ export function RoomBrief({ class: position }: { class?: string }) {
           </button>
         )}
       </div>
-      <div class="mt-2">
+      <div class="mt-item">
         {editing ? (
           <BriefEditor initial={current?.text ?? ''} />
         ) : (

@@ -39,7 +39,7 @@ const peerRoster = stableComputed({
 /* The value is the control: no box at rest, a tonal fill on hover. The negative
    margin keeps the chevron on the card's gutter while the fill grows outward. */
 const triggerCls = cn(
-  'min-w-0 max-w-[60%] inline-flex items-center gap-1.5 h-7 px-2 -mr-2 rounded-md cursor-pointer select-none',
+  'min-w-0 max-w-[60%] inline-flex items-center gap-bond h-7 px-item -mr-item rounded-md cursor-pointer select-none',
   'appearance-none border-none bg-transparent outline-none',
   'text-meta font-medium text-(--ds-gray-1000)',
   'hover:bg-(--ds-gray-alpha-100) data-popup-open:bg-(--ds-gray-alpha-100)',
@@ -48,7 +48,7 @@ const triggerCls = cn(
 );
 
 const itemCls = cn(
-  'flex items-center gap-2 px-2.5 py-1.5',
+  'flex items-center gap-item px-group py-item',
   'text-meta font-medium leading-none',
   glass.menuItem,
   glass.menuItemHighlight,
@@ -173,7 +173,7 @@ function AssigneePicker({ opId, assignee }: { opId: string; assignee: string | n
   );
 }
 
-const rowCls = 'flex items-center justify-between gap-3 h-8';
+const rowCls = 'flex items-center justify-between gap-group h-8';
 const triageLabelCls = 'text-meta text-(--ds-gray-900) font-medium shrink-0';
 
 /** Status and Assignee as property rows, label left and value right, shared by every comment card. */
@@ -191,7 +191,7 @@ export function TriageSection({
 }) {
   if (!canTriage()) return null;
   return (
-    <div class={cn('px-3.5 py-1.5', cls)}>
+    <div class={cn('px-panel py-item', cls)}>
       <div class={rowCls}>
         <span class={triageLabelCls}>Status</span>
         <StatusPicker opId={opId} status={status} />

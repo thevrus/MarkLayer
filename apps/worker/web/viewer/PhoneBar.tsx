@@ -36,7 +36,7 @@ function ThreadsButton() {
       type="button"
       aria-pressed={open}
       onClick={() => (showAnnotationPanel.value = !open)}
-      class={cn(geist.ctl, open ? geist.ctlOn : geist.ctlIdle, 'w-auto gap-1.5 px-3 text-ui font-medium')}
+      class={cn(geist.ctl, open ? geist.ctlOn : geist.ctlIdle, 'w-auto gap-bond px-group text-ui font-medium')}
     >
       Threads
       <span class={cn('tabular-nums', !open && 'text-(--ds-gray-700)')}>{count}</span>
@@ -54,7 +54,7 @@ export function PhoneBar() {
   return (
     <div
       class={cn(
-        'fixed left-1/2 -translate-x-1/2 z-2147483646 flex items-center gap-1 p-1 select-none',
+        'fixed left-1/2 -translate-x-1/2 z-2147483646 flex items-center gap-bond p-bond select-none',
         'bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]',
         geist.surface,
         glass.font,
@@ -62,7 +62,7 @@ export function PhoneBar() {
     >
       {readonly ? (
         // A guest gets the threads and nothing to draw with, so the bar says why.
-        <span class="flex items-center gap-1.5 px-3 text-ui font-medium text-(--ds-gray-900)">
+        <span class="flex items-center gap-bond px-group text-ui font-medium text-(--ds-gray-900)">
           <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
           View only
         </span>

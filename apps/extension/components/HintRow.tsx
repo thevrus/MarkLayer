@@ -41,7 +41,7 @@ const QUIET_AFTER = 5;
 const quiet = signal(lsGet(QUIET_KEY) === '1');
 
 const KEYCAP = cn(
-  'inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-sm',
+  'inline-flex items-center justify-center h-5 min-w-5 px-item rounded-sm',
   'text-mini leading-none font-medium text-(--ds-gray-1000)',
   'bg-(--ds-gray-alpha-200) [box-shadow:inset_0_0_0_1px_var(--ds-gray-alpha-400)]',
 );
@@ -60,20 +60,20 @@ export function HintRow() {
   const verbs = !quiet.value;
 
   return (
-    <div class="fixed inset-x-0 top-3 z-2147483647 flex justify-center px-3 pointer-events-none">
+    <div class="fixed inset-x-0 top-3 z-2147483647 flex justify-center px-group pointer-events-none">
       <div
         role="note"
         class={cn(
           geist.surface,
           glass.font,
-          'pointer-events-auto select-none flex items-center gap-3 h-9 max-w-full pl-3 pr-1',
+          'pointer-events-auto select-none flex items-center gap-group h-9 max-w-full pl-group pr-bond',
           'text-meta text-(--ds-gray-900) whitespace-nowrap',
         )}
       >
-        <div class="flex min-w-0 items-center gap-3 overflow-x-auto [scrollbar-width:none]">
+        <div class="flex min-w-0 items-center gap-group overflow-x-auto [scrollbar-width:none]">
           {hints.map((h) => (
-            <span key={h.keys.join('')} class="inline-flex items-center gap-1.5">
-              <span class="inline-flex items-center gap-1">
+            <span key={h.keys.join('')} class="inline-flex items-center gap-item">
+              <span class="inline-flex items-center gap-bond">
                 {h.keys.map((k) => (
                   <kbd key={k} class={KEYCAP}>
                     {k}

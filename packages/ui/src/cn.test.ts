@@ -16,3 +16,11 @@ describe('cn', () => {
     expect(cn('text-red-500', 'text-(--ds-gray-900)')).toBe('text-(--ds-gray-900)');
   });
 });
+
+// tailwind-merge only knows numeric spacing; an unknown name never conflicted, so
+// `cn(row, 'px-item')` kept both paddings and the stylesheet's order picked one.
+test('merges spacing-scale names with each other and with numbers', () => {
+  expect(cn('px-group gap-item', 'px-panel')).toBe('gap-item px-panel');
+  expect(cn('p-panel', 'p-0')).toBe('p-0');
+  expect(cn('gap-bond', 'gap-x-item')).toBe('gap-bond gap-x-item');
+});

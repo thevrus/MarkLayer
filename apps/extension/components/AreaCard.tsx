@@ -55,28 +55,28 @@ export function AreaCard({
         className,
         geist.surfaceSmall,
         glass.font,
-        'p-3',
+        'p-panel',
       )}
     >
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-item">
         <span class={geist.sectionLabel}>Area</span>
         {op.priority && <PriorityBadge priority={op.priority} />}
       </div>
       {op.comment ? (
         <p
-          class="text-ui text-(--ds-gray-1000) m-0 mt-1 leading-relaxed whitespace-pre-wrap"
+          class="text-ui text-(--ds-gray-1000) m-0 mt-bond leading-relaxed whitespace-pre-wrap"
           style={{ textDecoration: resolved ? 'line-through' : 'none', opacity: resolved ? 0.5 : 1 }}
         >
           <MentionText text={op.comment} mentions={op.mentions} />
         </p>
       ) : (
-        <p class="text-meta text-(--ds-gray-900) m-0 mt-1">No comment</p>
+        <p class="text-meta text-(--ds-gray-900) m-0 mt-bond">No comment</p>
       )}
       {children}
-      <div class="flex items-center justify-between mt-2">
+      <div class="flex items-center justify-between mt-item">
         <span class="text-meta text-(--ds-gray-900) font-medium">{op.author}</span>
         {canTriage() && (
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-group">
             <button
               type="button"
               onClick={(e) => {

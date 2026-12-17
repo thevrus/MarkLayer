@@ -77,7 +77,7 @@ function CompareFrame({ side, url }: { side: Side; url: string }) {
 
 function FrameLabel({ side, url }: { side: Side; url: string }) {
   return (
-    <div class="text-meta flex h-8 min-w-0 items-center gap-2 px-3 text-(--ds-gray-900)">
+    <div class="text-meta flex h-8 min-w-0 items-center gap-item px-group text-(--ds-gray-900)">
       <span class="font-medium text-(--ds-gray-1000)">{SIDE_LABEL[side]}</span>
       <span class="truncate">{hostOf(url)}</span>
     </div>
@@ -178,11 +178,11 @@ function UrlField({
   autoFocus?: boolean;
 }) {
   return (
-    <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <div class="flex min-w-0 flex-1 flex-col gap-bond">
       <label class="text-meta font-medium text-(--ds-gray-900)" for={id}>
         {label}
       </label>
-      <div class={cn(geist.field, 'flex h-10 items-center px-3')}>
+      <div class={cn(geist.field, 'flex h-10 items-center px-group')}>
         <input
           id={id}
           type="text"
@@ -223,9 +223,9 @@ function CompareBar({ a, b, compared }: { a: string; b: string; compared: boolea
   };
 
   return (
-    <header class={cn(geist.bar, 'px-4 py-3')}>
-      <form class="flex flex-wrap items-end gap-3" onSubmit={submit}>
-        <a href="/" class="mb-2 flex h-6 shrink-0 items-center" aria-label="MarkLayer home">
+    <header class={cn(geist.bar, 'px-panel py-group')}>
+      <form class="flex flex-wrap items-end gap-group" onSubmit={submit}>
+        <a href="/" class="mb-item flex h-6 shrink-0 items-center" aria-label="MarkLayer home">
           <Logo size={20} />
         </a>
         <UrlField
@@ -253,7 +253,7 @@ function CompareBar({ a, b, compared }: { a: string; b: string; compared: boolea
               if (next[0]) mode.value = next[0];
             }}
             aria-label="Layout"
-            className={cn(geist.track, 'mb-0.5')}
+            className={cn(geist.track, 'mb-bond')}
           >
             {MODES.map((m) => (
               <Toggle key={m.value} value={m.value} className={geist.segmentText}>
@@ -264,7 +264,7 @@ function CompareBar({ a, b, compared }: { a: string; b: string; compared: boolea
         )}
       </form>
       {error.value ? (
-        <p role="alert" class="text-meta mt-2 text-(--ds-red-700)">
+        <p role="alert" class="text-meta mt-item text-(--ds-red-700)">
           {error.value}
         </p>
       ) : null}
@@ -291,9 +291,9 @@ export function ComparePage() {
           <SliderOverlay a={a} b={b} />
         )
       ) : (
-        <div class="m-auto max-w-[360px] px-6 text-center">
+        <div class="m-auto max-w-[360px] px-section text-center">
           <p class="text-ui font-medium text-(--ds-gray-1000)">Two versions of a page, side by side.</p>
-          <p class="text-ui mt-1 text-(--ds-gray-900)">
+          <p class="text-ui mt-bond text-(--ds-gray-900)">
             Paste the live page and the changed one. They scroll together, and the slider wipes one over the other.
           </p>
         </div>

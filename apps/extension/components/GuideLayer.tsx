@@ -163,7 +163,7 @@ export function GuidePositionTag({ x, y, text }: { x: number; y: number; text: s
         left: x,
         top: y,
         transform: `translate(${dx}, ${dy})`,
-        padding: '2px 6px',
+        padding: '4px 8px',
         borderRadius: 4,
         background: GUIDE_PANEL,
         color: GUIDE_PANEL_FG,
@@ -180,7 +180,7 @@ const stopEvent = (e: Event) => {
   e.preventDefault();
   e.stopPropagation();
 };
-const PILL_BTN = 'inline-flex items-center gap-1 px-2 py-1 cursor-pointer hover:brightness-110';
+const PILL_BTN = 'inline-flex items-center gap-bond px-item py-bond cursor-pointer hover:brightness-110';
 
 export function GuidePill({
   orientation,
@@ -251,7 +251,7 @@ export function GuideHint({ bounds }: { bounds?: RectLike }) {
   return (
     <div
       class={`${GUIDE_LAYER} pointer-events-none
-             px-3 py-1.5 text-mini font-medium tracking-label rounded-lg
+             px-group py-item text-mini font-medium tracking-label rounded-lg
              animate-ml-drop-in font-mono whitespace-nowrap`}
       style={{
         ...containerStyle,

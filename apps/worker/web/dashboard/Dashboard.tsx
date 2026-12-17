@@ -90,7 +90,7 @@ const PANEL = 'rounded-xl border border-(--ds-gray-alpha-400) bg-(--ds-backgroun
  * labels, so the inner margins are cancelled and only the outer edge keeps one.
  */
 const CONFIRM_BTN = 'mx-0 text-(--ds-red-700) hover:bg-(--ds-gray-alpha-100)';
-const CONFIRM_LAST = 'mx-0 -mr-1.5';
+const CONFIRM_LAST = 'mx-0 -mr-bond';
 
 /** 44px on touch, back to the 28px row control from `sm` up. Mirrors `shared.tsx`. */
 const ROW_CTL = 'size-11 sm:size-7';
@@ -115,13 +115,13 @@ function LinkFacts({ link }: { link: OwnedLink }) {
   return (
     <>
       <span class="tabular-nums whitespace-nowrap">Opened {whenText(link.lastAccessedAt)}</span>
-      <span class="px-1.5" aria-hidden="true">
+      <span class="px-bond" aria-hidden="true">
         ·
       </span>
       <span class={cn('tabular-nums whitespace-nowrap', expiryTone(left))}>{expiryText(left)}</span>
       {link.access === 'view' && (
         <>
-          <span class="px-1.5" aria-hidden="true">
+          <span class="px-bond" aria-hidden="true">
             ·
           </span>
           <span class="whitespace-nowrap">View only</span>
@@ -129,7 +129,7 @@ function LinkFacts({ link }: { link: OwnedLink }) {
       )}
       {site && (
         <>
-          <span class="px-1.5" aria-hidden="true">
+          <span class="px-bond" aria-hidden="true">
             ·
           </span>
           <span class="whitespace-nowrap">
@@ -137,7 +137,7 @@ function LinkFacts({ link }: { link: OwnedLink }) {
           </span>
           {site.openCount > 0 && (
             <>
-              <span class="px-1.5" aria-hidden="true">
+              <span class="px-bond" aria-hidden="true">
                 ·
               </span>
               <span class="whitespace-nowrap">{site.openCount} open</span>
@@ -153,7 +153,7 @@ function LinkFacts({ link }: { link: OwnedLink }) {
 function Thumbnail({ link }: { link: OwnedLink }) {
   return (
     <div class="relative size-full">
-      <div class="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-(--ds-gray-900)">
+      <div class="flex size-full flex-col items-center justify-center gap-item px-panel text-center text-(--ds-gray-900)">
         <Globe size={22} strokeWidth={1.5} aria-hidden="true" />
         <span class="text-meta max-w-full truncate">{hostOf(link.url)}</span>
       </div>
@@ -242,7 +242,7 @@ function LinkActions({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }
 function SettingsPanel({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }) {
   if (mode.value !== 'settings') return null;
   return (
-    <div class="border-t border-(--ds-gray-alpha-400) pt-3">
+    <div class="border-t border-(--ds-gray-alpha-400) pt-group">
       <LinkSettings link={link} />
     </div>
   );
@@ -251,10 +251,10 @@ function SettingsPanel({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode>
 function LinkRow({ link }: { link: OwnedLink }) {
   const mode = useSignal<LinkMode>('idle');
   return (
-    <li class="px-4 py-3.5 transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)">
+    <li class="px-panel py-group transition-colors duration-ml-fast hover:bg-(--ds-gray-alpha-100)">
       {/* `group` sits on the title row, not the <li>: hovering a toggle in the
           settings panel below should not underline the link above it. */}
-      <div class="group relative flex items-center gap-3">
+      <div class="group relative flex items-center gap-group">
         <div class="min-w-0 flex-1">
           {/* The stretched pseudo-element makes the whole row the link, which is
               why the actions beside it are positioned: later in the DOM and also
@@ -268,11 +268,11 @@ function LinkRow({ link }: { link: OwnedLink }) {
           {/* Wraps on a narrow screen rather than truncating: the row already
               gives the title the ellipsis, and an expiry cut to "in 89 da…" is
               the one number on the line worth reading. */}
-          <p class="text-meta mt-1 text-(--ds-gray-900) sm:truncate">
+          <p class="text-meta mt-bond text-(--ds-gray-900) sm:truncate">
             <LinkFacts link={link} />
           </p>
         </div>
-        <div class="relative flex shrink-0 items-center gap-1">
+        <div class="relative flex shrink-0 items-center gap-bond">
           <LinkActions link={link} mode={mode} />
         </div>
       </div>
@@ -282,7 +282,8 @@ function LinkRow({ link }: { link: OwnedLink }) {
 }
 
 /** One to five columns as the screen widens; a card never gets narrower than its thumbnail reads at. */
-const LIST_GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+const LIST_GRID =
+  'grid grid-cols-1 gap-group sm:grid-cols-2 sm:gap-panel lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
 
 function LinkCard({ link }: { link: OwnedLink }) {
   const mode = useSignal<LinkMode>('idle');
@@ -292,7 +293,7 @@ function LinkCard({ link }: { link: OwnedLink }) {
         <div class="aspect-[16/10] overflow-hidden border-b border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100)">
           <Thumbnail link={link} />
         </div>
-        <div class="flex flex-col gap-1 p-3.5 pb-0">
+        <div class="flex flex-col gap-bond p-panel pb-0">
           <span class="text-ui tracking-ui block truncate font-medium text-(--ds-gray-1000) group-hover:underline">
             <LinkTitle link={link} />
           </span>
@@ -301,8 +302,8 @@ function LinkCard({ link }: { link: OwnedLink }) {
           </p>
         </div>
       </a>
-      <div class="relative z-10 flex flex-col px-3.5 pt-2 pb-3.5">
-        <div class="flex justify-end gap-1">
+      <div class="relative z-10 flex flex-col px-panel pt-item pb-panel">
+        <div class="flex justify-end gap-bond">
           <LinkActions link={link} mode={mode} />
         </div>
         <SettingsPanel link={link} mode={mode} />
@@ -358,7 +359,7 @@ function Skeleton() {
   return (
     <ul class={cn(PANEL, 'divide-y divide-(--ds-gray-alpha-400)')}>
       {SKELETON_ROWS.map(([title, meta]) => (
-        <li key={title} class="flex h-[71px] animate-pulse flex-col justify-center gap-2 px-4">
+        <li key={title} class="flex h-[71px] animate-pulse flex-col justify-center gap-item px-panel">
           <div class={cn('h-3.5 rounded-sm bg-(--ds-gray-alpha-200)', title)} />
           <div class={cn('h-3 rounded-sm bg-(--ds-gray-alpha-100)', meta)} />
         </li>
@@ -369,14 +370,14 @@ function Skeleton() {
 
 function Empty() {
   return (
-    <div class={cn(PANEL, 'flex flex-col items-center gap-2 px-6 py-16 text-center')}>
+    <div class={cn(PANEL, 'flex flex-col items-center gap-item px-section py-band text-center')}>
       <Link2 size={24} strokeWidth={1.5} class="text-(--ds-gray-700)" aria-hidden="true" />
       <span class="text-ui font-medium text-(--ds-gray-1000)">No saved links yet</span>
       <span class="text-meta leading-body max-w-[28rem] text-balance text-(--ds-gray-900)">
         Open a link you made and choose <span class="text-(--ds-gray-1000)">Save to my links</span>, or annotate a page
         to make one.
       </span>
-      <a href="/" class={cn(submitBtn, 'mt-4 no-underline')}>
+      <a href="/" class={cn(submitBtn, 'mt-panel no-underline')}>
         Annotate a page
       </a>
     </div>
@@ -393,11 +394,11 @@ export function Dashboard() {
   const list = all.filter((link) => inFilter({ link, filter }) && matchesQuery({ link, query: needle }));
   const loading = linksLoading.value && all.length === 0;
   return (
-    <div class={cn(APP_MEASURE, 'py-8 sm:py-10')}>
+    <div class={cn(APP_MEASURE, 'py-region sm:py-module')}>
       {/* Baselines, not centres: the count is a subtitle to the title, and the
           action beside them is a box that centres on its own row instead. */}
-      <div class="mb-5 flex items-end justify-between gap-4">
-        <div class="flex items-baseline gap-2.5">
+      <div class="mb-section flex items-end justify-between gap-panel">
+        <div class="flex items-baseline gap-group">
           <h1 class="text-heading tracking-ui font-semibold text-(--ds-gray-1000)">Your links</h1>
           {list.length > 0 && (
             <span class="text-meta tabular-nums text-(--ds-gray-900)">
@@ -406,7 +407,7 @@ export function Dashboard() {
           )}
         </div>
         {all.length > 0 && (
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-item">
             <LayoutToggle />
             <a href="/" class={cn(submitBtn, 'no-underline')}>
               Annotate a page
@@ -416,7 +417,7 @@ export function Dashboard() {
       </div>
 
       {all.length > 0 && (
-        <div class={cn(geist.field, 'mb-4 flex h-11 items-center px-3 sm:h-10')}>
+        <div class={cn(geist.field, 'mb-panel flex h-11 items-center px-group sm:h-10')}>
           <input
             type="search"
             aria-label="Search links"
@@ -438,7 +439,7 @@ export function Dashboard() {
       ) : all.length === 0 ? (
         <Empty />
       ) : list.length === 0 ? (
-        <div class={cn(PANEL, 'text-meta px-6 py-12 text-center text-(--ds-gray-900)')}>
+        <div class={cn(PANEL, 'text-meta px-section py-module text-center text-(--ds-gray-900)')}>
           {query.trim() ? (
             'No links match that search.'
           ) : (
@@ -464,7 +465,7 @@ export function Dashboard() {
           )}
           {/* Said once, at the foot of the list, rather than re-explained on
               every row — which is what the per-row "unless opened" was doing. */}
-          <p class="text-meta leading-body mt-3 text-(--ds-gray-900)">
+          <p class="text-meta leading-body mt-group text-(--ds-gray-900)">
             Links you keep here are not deleted. Give one an expiry in its settings if you want it to go, or remove it
             to put it back on the 90-day clock.
           </p>
@@ -475,7 +476,7 @@ export function Dashboard() {
           to know which account it signed them into. The bar carries it on wider
           screens; this is the small-screen answer. */}
       {account ? (
-        <p class="text-meta mt-8 truncate text-(--ds-gray-900) sm:hidden">Signed in as {account.email}</p>
+        <p class="text-meta mt-region truncate text-(--ds-gray-900) sm:hidden">Signed in as {account.email}</p>
       ) : null}
       <FolderDialog />
     </div>

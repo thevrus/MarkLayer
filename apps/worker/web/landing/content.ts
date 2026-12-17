@@ -31,4 +31,4 @@ export const HERO_PIN_ID = 'ml-hero-pin';
 export const HERO_AUTHOR = { name: 'Yuki', color: '#8b5cf6' };
 
 export const CTA_CLS =
-  'lp-cta inline-flex items-center gap-2 h-11 px-5 rounded-lg text-white text-ui-lg font-medium no-underline whitespace-nowrap transition-colors';
+  'lp-cta inline-flex items-center gap-item h-11 px-panel rounded-lg text-white text-ui-lg font-medium no-underline whitespace-nowrap transition-colors';

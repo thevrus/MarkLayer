@@ -109,7 +109,7 @@ export function Tooltip({
             <BaseTooltip.Popup
               className={cn(
                 geist.surfaceSmall,
-                'px-2 py-1.5 flex items-center gap-2 outline-none',
+                'px-item py-item flex items-center gap-item outline-none',
                 // Opacity only, and only on something already on screen: no
                 // scale, so the label never wobbles as it settles.
                 'transition-opacity duration-ml-fast ease-out',

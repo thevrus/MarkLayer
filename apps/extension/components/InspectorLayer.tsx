@@ -260,18 +260,18 @@ export function SelectedPanel({
     >
       <div class="shrink-0">
         <div
-          class="flex items-start justify-between gap-2 px-4 pt-3 pb-2 cursor-move select-none touch-none"
+          class="flex items-start justify-between gap-item px-panel pt-group pb-item cursor-move select-none touch-none"
           onPointerDown={onDragPointerDown}
           onPointerMove={onDragPointerMove}
           onPointerUp={onDragPointerUp}
           onPointerCancel={onDragPointerUp}
         >
           <div class="min-w-0 flex-1">
-            <div class="flex items-baseline gap-1.5 font-mono text-ui text-(--ds-gray-1000)">
+            <div class="flex items-baseline gap-bond font-mono text-ui text-(--ds-gray-1000)">
               <span class="font-semibold shrink-0">&lt;{state.tag}&gt;</span>
               {handle && <span class="truncate text-(--ds-gray-900)">{handle}</span>}
             </div>
-            <div class="mt-0.5 truncate text-meta text-(--ds-gray-900)">{subline}</div>
+            <div class="mt-bond truncate text-meta text-(--ds-gray-900)">{subline}</div>
           </div>
           <button
             type="button"
@@ -280,13 +280,13 @@ export function SelectedPanel({
               track('inspector_closed');
               onClose();
             }}
-            class={cn(geist.ctlSm, geist.ctlIdle, '-mr-1 -mt-0.5 shrink-0')}
+            class={cn(geist.ctlSm, geist.ctlIdle, '-mr-bond -mt-bond shrink-0')}
           >
             <Icon name="close" size={16} strokeWidth={1.5} />
           </button>
         </div>
 
-        <div class="px-3.5 pb-2.5">
+        <div class="px-panel pb-group">
           <MentionTextarea
             taRef={setTaRef}
             {...mentionProps}
@@ -303,8 +303,8 @@ export function SelectedPanel({
             class={cn(textareaCls, 'w-full min-h-10 max-h-[100px]', glass.font)}
             style={{ fieldSizing: 'content', boxSizing: 'border-box' }}
           />
-          <div class="mt-1.5 flex items-center gap-1">
-            <PriorityPicker value={priority.value} onChange={(p) => (priority.value = p)} class="-ml-1.5 mr-auto" />
+          <div class="mt-item flex items-center gap-bond">
+            <PriorityPicker value={priority.value} onChange={(p) => (priority.value = p)} class="-ml-item mr-auto" />
             {cssAllowed && (
               <button
                 type="button"
@@ -329,14 +329,14 @@ export function SelectedPanel({
 
       {cssAllowed && el && cssMounted.value && (
         <div class={cn('min-h-0 flex-col', cssOpen.value ? 'flex' : 'hidden')}>
-          <div class={cn(geist.divider, 'mx-3.5 shrink-0')} />
+          <div class={cn(geist.divider, 'mx-panel shrink-0')} />
           <CssEditor el={el} onChange={onCssChange} />
-          <div class={cn(geist.divider, 'mx-3.5 shrink-0')} />
+          <div class={cn(geist.divider, 'mx-panel shrink-0')} />
         </div>
       )}
 
-      <div class={cn('shrink-0', cssOpen.value && 'pt-2.5')}>
-        <div class="flex items-center gap-2 px-4 pb-3">
+      <div class={cn('shrink-0', cssOpen.value && 'pt-group')}>
+        <div class="flex items-center gap-item px-panel pb-group">
           <button
             type="button"
             onClick={addToStack}
@@ -367,26 +367,26 @@ export function SelectedPanel({
       </div>
 
       <div class="overflow-y-auto min-h-0">
-        <div class={cn(geist.divider, 'mx-3.5')} />
-        <div class="px-4 py-3">
+        <div class={cn(geist.divider, 'mx-panel')} />
+        <div class="px-panel py-group">
           <button
             type="button"
             onClick={copySelector}
             title="Copy selector"
             aria-label={`Copy selector ${state.selector}`}
-            class="group flex w-full items-start gap-2 px-3 py-2 text-left cursor-pointer rounded-md
+            class="group flex w-full items-start gap-item px-group py-item text-left cursor-pointer rounded-md
                    bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400) transition-colors
                    hover:border-(--ds-gray-700)"
           >
             <code class="min-w-0 flex-1 break-all font-mono text-meta leading-body text-(--ds-gray-1000) line-clamp-2">
               {state.selector}
             </code>
-            <span class="mt-0.5 shrink-0 text-(--ds-gray-900) group-hover:text-(--ds-gray-1000) transition-colors">
+            <span class="h-lh flex items-center shrink-0 text-meta leading-body text-(--ds-gray-900) group-hover:text-(--ds-gray-1000) transition-colors">
               <Icon name="copy" size={14} />
             </span>
           </button>
         </div>
-        <div class={cn(geist.divider, 'mx-3.5')} />
+        <div class={cn(geist.divider, 'mx-panel')} />
         <DetailsSection state={state} />
       </div>
     </div>
@@ -398,7 +398,7 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
   const { styles } = state;
   const component = showFrameworkBadges.value && state.component?.chain.length ? state.component : null;
   return (
-    <div class="px-4 py-2.5">
+    <div class="px-panel py-group">
       <button
         type="button"
         onClick={() => {
@@ -418,7 +418,7 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
         style={{ gridTemplateRows: open.value ? '1fr' : '0fr' }}
       >
         <div class="overflow-hidden min-h-0">
-          <dl class="mt-2.5 grid grid-cols-[58px_1fr] gap-x-3 gap-y-1.5 items-baseline text-meta">
+          <dl class="mt-group grid grid-cols-[58px_1fr] gap-x-group gap-y-item items-baseline text-meta">
             <dt class={metaLabel}>Viewport</dt>
             <dd class="text-(--ds-gray-1000) font-mono tabular-nums">
               {state.viewport.width}×{state.viewport.height}
@@ -428,7 +428,7 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
             {component && (
               <>
                 <dt
-                  class={cn(metaLabel, 'inline-flex items-center gap-1')}
+                  class={cn(metaLabel, 'inline-flex items-center gap-bond')}
                   style={{ color: frameworkColor(component.framework) }}
                 >
                   <BrandIcon name={FRAMEWORK_BRAND[component.framework]} size={11} />
@@ -440,7 +440,10 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
 
             {state.cssStack === 'Tailwind' && (
               <>
-                <dt class={cn(metaLabel, 'inline-flex items-center gap-1')} style={{ color: 'oklch(0.78 0.13 200)' }}>
+                <dt
+                  class={cn(metaLabel, 'inline-flex items-center gap-bond')}
+                  style={{ color: 'oklch(0.78 0.13 200)' }}
+                >
                   <BrandIcon name="tailwind" size={11} />
                   CSS
                 </dt>
@@ -470,8 +473,8 @@ function DetailsSection({ state }: { state: SelectedInfo }) {
 
           {Object.keys(styles).length > 0 && (
             <div
-              class="mt-3 px-2.5 py-2 rounded-lg bg-(--ml-syntax-bg)
-                     grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-meta font-mono leading-normal"
+              class="mt-group px-group py-item rounded-lg bg-(--ml-syntax-bg)
+                     grid grid-cols-[auto_1fr] gap-x-group gap-y-bond text-meta font-mono leading-normal"
             >
               {Object.entries(styles).map(([k, v]) => (
                 <div key={k} class="contents">
@@ -529,11 +532,11 @@ export function InspectorStackPanel({ emptyHint = false }: { emptyHint?: boolean
           inspectorStackOpen.value = !open;
           track('inspector_stack_toggled', { open: !open });
         }}
-        class="flex items-center gap-2 px-3.5 py-2.5 bg-transparent border-none cursor-pointer text-left
+        class="flex items-center gap-item px-panel py-group bg-transparent border-none cursor-pointer text-left
                hover:bg-(--ds-gray-alpha-100) transition-colors"
       >
         <span
-          class="inline-flex items-center justify-center min-w-5.5 h-5.5 px-1.5 rounded-full text-meta font-medium tabular-nums
+          class="inline-flex items-center justify-center min-w-5.5 h-5.5 px-item rounded-full text-meta font-medium tabular-nums
                  bg-ml-accent/22 text-ml-accent-fg"
         >
           {items.length}
@@ -548,14 +551,14 @@ export function InspectorStackPanel({ emptyHint = false }: { emptyHint?: boolean
 
       {open && (
         <>
-          <div class={cn(geist.divider, 'mx-3.5 shrink-0')} />
-          <div class="max-h-55 overflow-y-auto px-2 py-1.5">
+          <div class={cn(geist.divider, 'mx-panel shrink-0')} />
+          <div class="max-h-55 overflow-y-auto px-item py-item">
             {items.map((it, i) => (
               <div
                 key={it.id}
-                class="group flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-(--ds-gray-alpha-100) transition-colors"
+                class="group flex items-start gap-item px-item py-item rounded-lg hover:bg-(--ds-gray-alpha-100) transition-colors"
               >
-                <span class="text-meta text-(--ds-gray-900) font-mono tabular-nums leading-normal mt-0.5 shrink-0">
+                <span class="h-lh inline-flex items-center text-meta text-(--ds-gray-900) font-mono tabular-nums leading-normal shrink-0">
                   {i + 1}
                 </span>
                 <div class="min-w-0 flex-1">
@@ -583,15 +586,15 @@ export function InspectorStackPanel({ emptyHint = false }: { emptyHint?: boolean
         </>
       )}
 
-      <div class={cn(geist.divider, 'mx-3.5 shrink-0')} />
-      <div class="flex items-center gap-2 px-3 py-2.5">
+      <div class={cn(geist.divider, 'mx-panel shrink-0')} />
+      <div class="flex items-center gap-item px-group py-group">
         <button
           type="button"
           onClick={() => {
             clearInspectorStack();
             track('inspector_stack_cleared', { stack: items.length });
           }}
-          class="px-2.5 py-1.5 text-meta font-medium rounded-lg cursor-pointer
+          class="px-group py-item text-meta font-medium rounded-lg cursor-pointer
                  bg-transparent text-(--ds-gray-900) border border-transparent
                  transition-[background-color,color] duration-ml-fast
                  hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000)"
@@ -605,7 +608,7 @@ export function InspectorStackPanel({ emptyHint = false }: { emptyHint?: boolean
             track('inspector_stack_copied', { stack: items.length });
           }}
           title="Copy all to clipboard"
-          class="ml-auto px-2.5 py-1.5 text-meta font-medium rounded-lg cursor-pointer
+          class="ml-auto px-group py-item text-meta font-medium rounded-lg cursor-pointer
                  bg-(--ds-gray-alpha-100) text-(--ds-gray-1000) border border-(--ds-gray-alpha-400)
                  transition-[background-color,border-color,color] duration-ml-fast
                  hover:bg-(--ds-gray-alpha-100) hover:text-(--ds-gray-1000) hover:border-(--ds-gray-alpha-400)"
@@ -623,14 +626,14 @@ function EmptyStackHint() {
     <div
       role="note"
       class={cn(
-        'fixed bottom-5 right-5 z-2147483646 pointer-events-none w-70 flex items-center gap-2 px-3.5 py-2.5',
+        'fixed bottom-5 right-5 z-2147483646 pointer-events-none w-70 flex items-center gap-item px-panel py-group',
         'animate-ml-fade-in',
         geist.surface,
         glass.font,
       )}
     >
       <span
-        class="inline-flex items-center justify-center min-w-5.5 h-5.5 px-1.5 rounded-full text-meta font-medium tabular-nums
+        class="inline-flex items-center justify-center min-w-5.5 h-5.5 px-item rounded-full text-meta font-medium tabular-nums
                bg-(--ds-gray-alpha-200) text-(--ds-gray-900)"
       >
         0

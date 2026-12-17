@@ -41,8 +41,6 @@ export interface AvatarGroupItem {
   /** Stable client id — see `Avatar`. */
   uid?: string;
   color: string;
-  /** What this person is drawing with right now — see `Avatar`. */
-  drawingColor?: string;
   /** An agent's id — see `Avatar`. */
   agent?: string;
   /** Present but inactive — dimmed ring. */
@@ -71,7 +69,7 @@ export function AvatarGroup({ items, max, className }: { items: AvatarGroupItem[
   return (
     <div
       ref={groupRef}
-      class={cn('flex items-center -space-x-2', className)}
+      class={cn('flex items-center -space-x-item', className)}
       onMouseLeave={() => {
         setHovered(null);
         reset();
@@ -83,7 +81,6 @@ export function AvatarGroup({ items, max, className }: { items: AvatarGroupItem[
           name={item.name}
           uid={item.uid}
           color={item.color}
-          drawingColor={item.drawingColor}
           agent={item.agent}
           stacked
           dim={item.dim}

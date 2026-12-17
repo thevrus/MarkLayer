@@ -127,10 +127,10 @@ function OwnerFix({ ip }: { ip: string }) {
   const advice = firewall ? FIREWALL_ADVICE[firewall] : null;
   const host = displayHost(pageUrl.value) ?? pageUrl.value;
   return (
-    <div class="flex flex-col items-center gap-2 max-w-md">
+    <div class="flex flex-col items-center gap-item max-w-md">
       <p class="text-ui text-ml-fg/70 leading-snug m-0">
         {advice?.before ?? 'Own this site? Your host can allow MarkLayer with one address:'}{' '}
-        <code class="px-1.5 py-0.5 rounded bg-ml-fg/8 font-mono text-meta text-ml-fg">{ip}</code>
+        <code class="px-bond py-bond rounded bg-ml-fg/8 font-mono text-meta text-ml-fg">{ip}</code>
         {advice ? ` ${advice.after}` : '.'}
       </p>
       {advice && (
@@ -140,7 +140,7 @@ function OwnerFix({ ip }: { ip: string }) {
             copy(advice.request({ ip, host }));
             capture('owner_fix_copied', { firewall });
           }}
-          class="px-3 py-1.5 rounded-lg border border-ml-fg/15 bg-transparent text-meta text-ml-fg cursor-pointer hover:bg-ml-fg/5 transition-colors"
+          class="px-group py-item rounded-lg border border-ml-fg/15 bg-transparent text-meta text-ml-fg cursor-pointer hover:bg-ml-fg/5 transition-colors"
         >
           {copied.value ? 'Copied' : 'Copy support request'}
         </button>
@@ -166,7 +166,7 @@ function PageFailure() {
     : liveRoomUrl({ url: pageUrl.value, width: originalWidth.value, id: annotationId.value });
   return (
     <div class="absolute inset-0 z-10 overflow-y-auto bg-ml-bg-viewer">
-      <div class="min-h-full flex flex-col items-center justify-center gap-4 px-8 py-10 text-center">
+      <div class="min-h-full flex flex-col items-center justify-center gap-panel px-region py-module text-center">
         <Logo size={48} />
         <h2 class="text-body font-semibold text-ml-fg m-0">{copy.title}</h2>
         <p class="text-ui text-ml-fg/70 max-w-md leading-snug m-0">{copy.body}</p>
@@ -175,14 +175,14 @@ function PageFailure() {
             annotations in this room are the reason the reader is here at all.
             The live site stays one link below it, for the failures that are
             the site's final answer. */}
-        <div class="flex flex-col items-center gap-3">
+        <div class="flex flex-col items-center gap-group">
           <button
             type="button"
             onClick={() => {
               capture('page_render_retry', { host: displayHost(pageUrl.value) ?? undefined });
               actions.retryPage();
             }}
-            class="px-4 py-2 rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium border-none cursor-pointer hover:bg-ml-btn-hover transition-colors duration-ml-fast"
+            class="px-panel py-item rounded-lg bg-ml-btn text-ml-btn-fg text-ui font-medium border-none cursor-pointer hover:bg-ml-btn-hover transition-colors duration-ml-fast"
           >
             Try again
           </button>
@@ -225,7 +225,7 @@ function PageFailure() {
 function PageLoading() {
   const { state } = useViewerFrame();
   return (
-    <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-ml-bg-viewer">
+    <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-panel bg-ml-bg-viewer">
       <Logo size={48} />
       <Loader2 size={32} class="animate-spin text-ml-accent" aria-hidden="true" />
       <p class="text-ui text-ml-fg/70">

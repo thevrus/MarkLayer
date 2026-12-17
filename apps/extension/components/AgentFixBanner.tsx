@@ -7,7 +7,7 @@ import { canTriage } from '../lib/session-rights';
 import type { CommentOp } from '../lib/types';
 
 const actionCls = cn(
-  'text-meta font-medium px-3 py-1.5 rounded-lg cursor-pointer',
+  'text-meta font-medium px-group py-item rounded-lg cursor-pointer',
   'border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100) text-(--ds-gray-1000)',
   'transition-[background-color,border-color] duration-ml-fast ease-out hover:border-(--ds-gray-700)',
 );
@@ -24,14 +24,14 @@ export function AgentFixBanner({ op }: { op: CommentOp }) {
   if (!fix || !canTriage()) return null;
 
   return (
-    <div class="px-3.5 py-2.5 flex flex-col gap-2">
+    <div class="px-panel py-group flex flex-col gap-item">
       <div class="min-w-0">
         <span class="text-meta font-semibold text-(--ds-gray-1000)">Fixed by {fix.agent}</span>
-        <p class="m-0 mt-0.5 text-ui leading-body text-(--ds-gray-900) wrap-break-word whitespace-pre-wrap line-clamp-4">
+        <p class="m-0 mt-bond text-ui leading-body text-(--ds-gray-900) wrap-break-word whitespace-pre-wrap line-clamp-4">
           {fix.summary}
         </p>
       </div>
-      <div class="flex gap-1.5">
+      <div class="flex gap-item">
         {checked ? (
           <button
             type="button"

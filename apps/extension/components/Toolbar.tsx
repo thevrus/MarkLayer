@@ -214,8 +214,10 @@ function GroupMenu({ group }: { group: ToolGroup }) {
           collisionPadding={8}
           className="z-2147483647 outline-none"
         >
-          <Menu.Popup className={cn(glass.menuPopup, geist.surface, glass.font, 'min-w-44 p-1 text-(--ds-gray-1000)')}>
-            <Menu.RadioGroup value={groupFaces.value[group]} className="flex flex-col gap-px">
+          <Menu.Popup
+            className={cn(glass.menuPopup, geist.surface, glass.font, 'min-w-44 p-bond text-(--ds-gray-1000)')}
+          >
+            <Menu.RadioGroup value={groupFaces.value[group]} className="flex flex-col gap-bond">
               {TOOL_GROUPS[group].map((t) => (
                 <Menu.RadioItem
                   key={t}
@@ -223,7 +225,7 @@ function GroupMenu({ group }: { group: ToolGroup }) {
                   closeOnClick
                   onClick={() => selectTool({ tool: t, via: 'toolbar' })}
                   className={cn(
-                    'flex items-center gap-2 w-full h-8 pl-1.5 pr-2.5 rounded-lg text-ui',
+                    'flex items-center gap-item w-full h-8 pl-item pr-group rounded-lg text-ui',
                     glass.menuItem,
                     glass.menuItemHighlight,
                   )}
@@ -234,7 +236,7 @@ function GroupMenu({ group }: { group: ToolGroup }) {
                     </Menu.RadioItemIndicator>
                   </span>
                   <Icon name={t} {...GLYPH} />
-                  <span class="flex-1 pr-6">{lbl(t)}</span>
+                  <span class="flex-1 pr-section">{lbl(t)}</span>
                   {SHORTCUTS[t] && <span class="text-meta text-(--ds-gray-900)">{SHORTCUTS[t]}</span>}
                 </Menu.RadioItem>
               ))}
@@ -478,7 +480,7 @@ function CountBadge({ value }: { value: number }) {
   if (value <= 0) return null;
   return (
     <span
-      class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full inline-flex items-center justify-center
+      class="absolute -top-1 -right-1 min-w-4 h-4 px-bond rounded-full inline-flex items-center justify-center
              text-micro font-semibold tabular-nums leading-none pointer-events-none"
       style={{
         background: 'var(--ds-blue-800)',
@@ -532,7 +534,7 @@ function MinimizedToolbar({ onExpand, drag }: { onExpand: () => void; drag: Drag
   return (
     // `relative` is the fan's origin: it places itself from this box's left edge
     // and vertical centre, which is exactly where the button below sits.
-    <BaseToolbar.Root data-ml-tb="row" className="relative flex items-center gap-1">
+    <BaseToolbar.Root data-ml-tb="row" className="relative flex items-center gap-bond">
       <Ctl
         icon={fan.icon}
         on
@@ -777,13 +779,13 @@ function ExpandedToolbar({ onMinimize, drag }: { onMinimize: () => void; drag: D
   // the animation is scoped to `.lp-toolbar-in`, so the Viewer and the
   // extension are unaffected.
   return (
-    <BaseToolbar.Root data-ml-tb="row" className="flex items-center gap-1" style={{ '--tb-n': slots.length }}>
+    <BaseToolbar.Root data-ml-tb="row" className="flex items-center gap-bond" style={{ '--tb-n': slots.length }}>
       {/* Each `Toggle` is controlled from `activeTool` directly rather than wrapped
           in a `ToggleGroup`: the signal is already the single source of the pressed
           state, and the group's composite machinery — a childList MutationObserver
           that re-sorts every button with `compareDocumentPosition` on each render —
           re-ran on every slot crossing of a reorder, on top of the FLIP pass. */}
-      <div ref={toolsRef} data-ml-tb="tools" class="flex gap-1 items-center">
+      <div ref={toolsRef} data-ml-tb="tools" class="flex gap-bond items-center">
         {slots.map((t, i) => {
           const face = slotTool(t);
           return (
@@ -811,7 +813,7 @@ function ExpandedToolbar({ onMinimize, drag }: { onMinimize: () => void; drag: D
 
       <ColorChip />
 
-      <BaseToolbar.Group aria-label="History" data-ml-tb="history" className="flex gap-1 items-center">
+      <BaseToolbar.Group aria-label="History" data-ml-tb="history" className="flex gap-bond items-center">
         {HISTORY_ACTIONS.map((a) => (
           <Ctl key={a.id} icon={a.icon} onClick={a.fn} tip={a.tip} shortcut={a.shortcut} />
         ))}
@@ -946,7 +948,7 @@ export function Toolbar() {
           // 4px gutter, which is what makes the 8px control radius concentric
           // with the shell's 12px. Same in both states, so the FLIP between
           // them only has width to animate.
-          'text-(--ds-gray-1000) max-w-[calc(100dvw_-_24px_-_var(--ml-inset-left,0px)_-_var(--ml-inset-right,0px))] w-max p-1',
+          'text-(--ds-gray-1000) max-w-[calc(100dvw_-_24px_-_var(--ml-inset-left,0px)_-_var(--ml-inset-right,0px))] w-max p-bond',
         )}
       >
         {minimized ? (

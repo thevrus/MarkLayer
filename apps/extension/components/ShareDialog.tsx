@@ -47,7 +47,7 @@ function CopyButton({ value, label, onCopy }: { value: string; label: string; on
         onCopy();
       }}
       aria-label={label}
-      class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-meta font-semibold cursor-pointer
+      class="inline-flex items-center gap-bond px-item py-bond rounded-md text-meta font-semibold cursor-pointer
              border border-(--ds-gray-alpha-400) bg-(--ds-gray-alpha-100)
              text-(--ds-gray-1000) hover:text-(--ds-gray-1000) hover:bg-(--ds-gray-alpha-100)
              transition-[color,background-color,border-color] duration-ml-fast"
@@ -124,26 +124,26 @@ export function ShareDialog() {
             geist.surface,
             glass.font,
             'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-2147483647',
-            'w-[420px] max-w-[calc(100vw-32px)] p-4 flex flex-col gap-3 pointer-events-auto',
+            'w-[420px] max-w-[calc(100vw-32px)] p-section flex flex-col gap-group pointer-events-auto',
           )}
         >
           <div class="flex items-center justify-between">
             <Dialog.Title className="text-ui font-semibold text-(--ds-gray-1000) m-0">Share annotations</Dialog.Title>
-            <Dialog.Close aria-label="Close" className={cn(geist.ctlSm, geist.ctlIdle, '-mr-1')}>
+            <Dialog.Close aria-label="Close" className={cn(geist.ctlSm, geist.ctlIdle, '-mr-bond')}>
               <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </Dialog.Close>
           </div>
 
           {/* Share link — only when the page can actually be proxied through marklayer.app */}
           {shareable ? (
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-center gap-1.5 text-meta font-medium text-(--ds-gray-900)">
+            <div class="flex flex-col gap-item">
+              <div class="flex items-center gap-bond text-meta font-medium text-(--ds-gray-900)">
                 <Link2 size={11} aria-hidden="true" />
                 Public link
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-item">
                 <code
-                  class="flex-1 px-2.5 py-1.5 rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
+                  class="flex-1 px-group py-item rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
                          text-meta text-(--ds-gray-1000) font-mono truncate"
                 >
                   {shareUrl}
@@ -152,10 +152,12 @@ export function ShareDialog() {
               </div>
               {embedHostile && (
                 <div
-                  class="flex items-start gap-2 px-2.5 py-2 rounded-md bg-amber-400/10 border border-amber-400/25
+                  class="flex items-start gap-item px-group py-item rounded-md bg-amber-400/10 border border-amber-400/25
                          text-meta text-(--ds-gray-1000) leading-snug"
                 >
-                  <AlertTriangle size={12} class="shrink-0 mt-px text-amber-400/90" aria-hidden="true" />
+                  <span class="h-lh flex items-center shrink-0">
+                    <AlertTriangle size={12} class="text-amber-400/90" aria-hidden="true" />
+                  </span>
                   <span>
                     This site usually blocks embedding, so the public viewer may not load. Annotations still sync to
                     agents via the command below.
@@ -165,10 +167,12 @@ export function ShareDialog() {
             </div>
           ) : (
             <div
-              class="flex items-start gap-2 px-2.5 py-2 rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
+              class="flex items-start gap-item px-group py-item rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
                      text-meta text-(--ds-gray-900) leading-snug"
             >
-              <MonitorOff size={12} class="shrink-0 mt-px" aria-hidden="true" />
+              <span class="h-lh flex items-center shrink-0">
+                <MonitorOff size={12} aria-hidden="true" />
+              </span>
               <span>
                 The public viewer can't reach localhost, so there is no link for local pages. Agents still connect with
                 the command below.
@@ -177,17 +181,17 @@ export function ShareDialog() {
           )}
 
           {/* Connect an AI agent */}
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center gap-1.5 text-meta font-medium text-(--ds-gray-900)">
+          <div class="flex flex-col gap-item">
+            <div class="flex items-center gap-bond text-meta font-medium text-(--ds-gray-900)">
               <Bot size={11} aria-hidden="true" />
               Connect an AI agent
             </div>
             <p class="text-meta text-(--ds-gray-900) leading-snug m-0">
               Your agent reads this page and resolves these annotations live. Run once in your project:
             </p>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-item">
               <code
-                class="flex-1 px-2.5 py-1.5 rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
+                class="flex-1 px-group py-item rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
                        text-meta text-(--ds-gray-1000) font-mono truncate"
               >
                 {claudeCommand}
@@ -199,9 +203,9 @@ export function ShareDialog() {
               />
             </div>
             <PanelSection label="Cursor, Codex, Windsurf…">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-item">
                 <code
-                  class="flex-1 px-2.5 py-1.5 rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
+                  class="flex-1 px-group py-item rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
                          text-meta text-(--ds-gray-1000) font-mono truncate"
                 >
                   {endpoint}
@@ -212,14 +216,14 @@ export function ShareDialog() {
                   onCopy={() => track('mcp_command_copied', { command: 'endpoint' })}
                 />
               </div>
-              <p class="mt-1.5 text-meta text-(--ds-gray-900) leading-snug m-0">
+              <p class="mt-item text-meta text-(--ds-gray-900) leading-snug m-0">
                 Add as an HTTP MCP server named "marklayer". Nothing to install: the link is the server.
               </p>
             </PanelSection>
             <PanelSection label="Local server (npx)">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-item">
                 <code
-                  class="flex-1 px-2.5 py-1.5 rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
+                  class="flex-1 px-group py-item rounded-md bg-(--ds-gray-alpha-100) border border-(--ds-gray-alpha-400)
                          text-meta text-(--ds-gray-1000) font-mono truncate"
                 >
                   {npxCommand}
@@ -230,7 +234,7 @@ export function ShareDialog() {
                   onCopy={() => track('mcp_command_copied', { command: 'npx' })}
                 />
               </div>
-              <p class="mt-1.5 text-meta text-(--ds-gray-900) leading-snug m-0">
+              <p class="mt-item text-meta text-(--ds-gray-900) leading-snug m-0">
                 For a client that cannot reach a remote MCP server yet.
               </p>
             </PanelSection>
