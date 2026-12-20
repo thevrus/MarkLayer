@@ -109,9 +109,34 @@ interactions work, and the targeted metric improves with no regression.)
   `index.html` — mobile median fell 99→95 (128KB HTML delays hero discovery),
   so it was reverted uncommitted.
 
+- Reverted experiment (not kept): cnfast 0.1.0→0.2.0. The 0.2.0 dist is smaller
+  standalone (46KB vs 101KB raw), package tests pass, and a differential run of
+  20,000 class-merges mined from this repo's tokens showed 0 output differences
+  (the removed tagged-template API is unused here). But bundled into the worker
+  app the `style-*.js` chunk grew (152KB→162KB raw, 57.5KB→61.3KB transfer),
+  mobile median stayed 99 and LCP went 1.8s→1.9s. No gain, so reverted.
+- Experiment (no code change): Lighthouse with PostHog requests blocked scored
+  mobile 93 (LCP 3.0s) vs 99 normal. Analytics loads at idle with buffered
+  captures already (`web/analytics.ts`), and blocking it hurts more than it
+  helps — it is not the lever for the last point.
+- Deployed baseline (local Lighthouse against `https://marklayer.app/`, pre-fix
+  build): mobile median 96 (96/96/97, LCP 2.7s, FCP 1.6s), desktop 100. The
+  PageSpeed API itself returned quota-exceeded without an API key, so the
+  post-deploy `strategy=mobile|desktop` check still needs a key or a deploy
+  followed by this same local-against-prod run.
+
 ## Summary
 
 - Scores before: `/` mobile 94 / desktop 99; `/pricing`, `/features`,
   `/guides/how-marklayer-works` mobile 100 / desktop 100 (local production build).
-- Scores after: pending.
-- Open blockers: pending.
+  Deployed `/` before fixes: mobile 96 / desktop 100.
+- Scores after (local production build): `/` mobile 99 / desktop 100; site pages
+  unchanged at 100/100. Design lock green (8/8) after every kept fix; hero URL
+  form verified working. Nothing masked in the design lock.
+- Remaining blocker for mobile 100 on `/`: FCP (1.7s, audit score 0.92) gated by
+  the 97KB render-blocking SPA stylesheet and the critical JS graph
+  (main + cnfast `style` chunk + frame-protocol, all modulepreloaded). Tried and
+  rejected: inlining the stylesheet (95), cnfast 0.2.0 (no gain), blocking
+  analytics (93). Next candidates need a decision: a landing-only CSS split
+  (build change, medium risk), or accept mobile 99 locally and re-check after
+  deploy (production TTFB/compression differ from `wrangler dev`).
