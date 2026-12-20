@@ -1,0 +1,89 @@
+# Performance log — Lighthouse 100 without changing how it looks
+
+Goal: Performance median (3 runs) = 100 on mobile and desktop for every key page,
+against a production build (`turbo run build --filter=@marklayer/worker`, served by
+`wrangler dev --local --port 8787` from `apps/worker`). Accessibility, Best Practices
+and SEO must not drop below baseline. No visible change: fonts, colours, spacing,
+copy, images, animations and features stay as they are.
+
+Key pages: `/` (Worker SPA landing), `/pricing`, `/features`,
+`/guides/how-marklayer-works` (Astro marketing site, embedded in the Worker bundle).
+
+Interactions that must keep working:
+
+- Site: nav/header links, search (`DocsSearch`), copy buttons, article outline scroll-spy.
+- App (`/`): paste-a-URL field (`HeroSource`) submits to the viewer, drawing tools on
+  the live-board hero, nav links.
+
+Design lock: `design-lock.spec.ts` (Playwright, 390x844 + 1440x900, full-page
+screenshots, `maxDiffPixelRatio: 0.001`). Baseline recorded 2026-12-19, re-run
+without `--update-snapshots` passed 8/8 unchanged — nothing masked.
+
+## Baseline (2026-12-19, local production build)
+
+Full-category mobile run + `./lh.sh <url>` (median of 3, performance only):
+
+| Page | Mobile perf (median) | Desktop perf (median) | A11y | Best Practices | SEO |
+|---|---|---|---|---|---|
+| `/pricing` | 100 | 100 | 95 | 100 | 100 |
+| `/features` | 100 | 100 | not run full | — | — |
+| `/guides/how-marklayer-works` | 100 | 100 | not run full | — | — |
+| `/` | 94 (runs 89/94/94) | 99 (98/100/99) | 100 | 100 | 100 |
+
+`/` mobile metrics (median run): LCP 3.0s, FCP 1.7s, TBT 10ms, CLS 0, Speed Index
+~1.7s. LCP element is the hero sky image (`/hero-dusk-sm.webp` on mobile).
+
+Top audits on `/` (mobile, biggest first):
+
+- `render-blocking-insight` — `assets/style-*.css` (18.7KB transfer), FCP +300ms.
+- `image-delivery-insight` — `product-review-wikipedia.webp` 130KB shown at
+  583x364 CSS px (saves ~109KB with responsive sizing); `hero-dusk-sm.webp`
+  65KB, ~29KB of compression waste; `desk-mesa.webp` ~5KB waste.
+- `unused-javascript` — `module-*.js` 130KB (63% unused), `WebSelectionPopover`
+  66KB (76% unused), PostHog recorder via `/_r` relay, `portal` chunk.
+- `lcp-discovery-insight` — LCP image not discoverable in the initial document:
+  the hero `<img>` is rendered by the SPA after the bundle boots, so its fetch
+  starts late even though it carries `fetchpriority="high"`.
+- `legacy-javascript-insight` — signals inside PostHog's recorder/web-vitals
+  bundles (third-party; no metric savings).
+
+Site pages (/pricing etc.) already score 100/100 locally; their only failing
+audit is the same render-blocking CSS insight at 150ms, which does not move the
+rounded score. Local TTFB (~3ms via `wrangler dev`) is far below production
+Cloudflare edge TTFB, so local medians are optimistic — the deployed PageSpeed
+check at the end is the real-world confirmation.
+
+## Stack research
+
+- `apps/site`: Astro 7.4.14, static output (`format: 'file'`, `trailingSlash: 'never'`).
+  No Astro integrations; a few small inline/progressive-enhancement scripts.
+  Fonts are self-hosted Geist woff2 with `font-display: swap` and a preload of the
+  latin face in `BaseHead.astro`.
+  Official guidance: Astro images docs recommend responsive `srcset`/`sizes` and
+  preloading priority images — https://docs.astro.build/en/guides/images/
+- `apps/worker`: Vite 8.4 (`@cloudflare/vite-plugin`), Preact 11 SPA. `/` is a hybrid:
+  Astro prerenders the shell (`apps/site/src/pages/index.astro`) and the marketing
+  copy inside `#app`; Vite processes that shell and injects the hashed JS/CSS;
+  `main.tsx` then replaces the prerendered content with the live app on boot.
+- Turbo 2.11.13 drives builds (`turbo run build --filter=@marklayer/worker` builds
+  site first, then the Worker, embeds the site pages, builds the widget).
+
+Applicable levers, in order: (1) make the LCP hero discoverable/preloaded from the
+initial HTML, (2) responsive/recompressed images at the same displayed size,
+(3) render-blocking CSS, (4) unused/late JS — deferring analytics needs a decision
+(see Constraints).
+
+## Fixes
+
+(One fix at a time; each kept only if the design lock stays green, the listed
+interactions work, and the targeted metric improves with no regression.)
+
+- Baseline committed before any fix: `lh.sh`, `design-lock.spec.ts` + snapshots,
+  this file.
+
+## Summary
+
+- Scores before: `/` mobile 94 / desktop 99; `/pricing`, `/features`,
+  `/guides/how-marklayer-works` mobile 100 / desktop 100 (local production build).
+- Scores after: pending.
+- Open blockers: pending.
