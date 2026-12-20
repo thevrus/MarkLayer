@@ -89,6 +89,13 @@ interactions work, and the targeted metric improves with no regression.)
   URL form verified (submit creates a board). `verify-build.mjs` now excludes
   `<link as="image">` preloads from its internal-link scan (resource hints,
   targets live in `apps/worker/static`).
+- `perf: recompress hero sky images at same dimensions (mobile 97→99, desktop 99→100)`
+  — `hero-dusk-sm.webp` 65KB→29KB and `hero-dusk.webp` 186KB→79KB via
+  `cwebp -q 70 -m 6`, same pixel dimensions. Design lock passes at q70 (no
+  visible banding at `maxDiffPixelRatio: 0.001`). Mobile LCP 2.3s→1.8s,
+  desktop LCP 0.7s→0.5s. Remaining mobile deficit is FCP (score 0.92). Hero
+  is now clean in `image-delivery-insight`; `product-review-wikipedia.webp`
+  (109KB waste) and `desk-mesa.webp` (5KB) remain.
 
 ## Summary
 
