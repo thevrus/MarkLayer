@@ -96,6 +96,14 @@ interactions work, and the targeted metric improves with no regression.)
   desktop LCP 0.7s→0.5s. Remaining mobile deficit is FCP (score 0.92). Hero
   is now clean in `image-delivery-insight`; `product-review-wikipedia.webp`
   (109KB waste) and `desk-mesa.webp` (5KB) remain.
+- `perf: responsive demo screenshot srcset (mobile 99, image waste 109KB→18KB)`
+  — added `product-review-wikipedia-sm.webp` (800w, 39KB, q75) with `srcset`/
+  `sizes` in `DemoWindow.tsx`; the 1440w original stays for large displays.
+  Mobile median unchanged at 99, desktop 100; targeted waste fell 109KB→18KB
+  with no regression. Design lock 8/8 green.
+- Reverted experiment (not kept): inlining the 97KB SPA stylesheet into
+  `index.html` — mobile median fell 99→95 (128KB HTML delays hero discovery),
+  so it was reverted uncommitted.
 
 ## Summary
 

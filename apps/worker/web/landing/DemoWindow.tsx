@@ -103,6 +103,8 @@ export function DemoWindow() {
     <div ref={box} class="relative min-h-0 flex-1 bg-white">
       <img
         src="/product-review-wikipedia.webp"
+        srcSet="/product-review-wikipedia-sm.webp 800w, /product-review-wikipedia.webp 1440w"
+        sizes="(max-width: 640px) 86vw, (max-width: 1100px) 92vw, 1170px"
         width={1440}
         height={900}
         alt={ready.value ? '' : POSTER_ALT}
