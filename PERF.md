@@ -80,6 +80,15 @@ interactions work, and the targeted metric improves with no regression.)
 
 - Baseline committed before any fix: `lh.sh`, `design-lock.spec.ts` + snapshots,
   this file.
+- `perf: preload LCP hero from shell HTML (mobile 94→97)` — added an
+  `imagesrcset`/`imagesizes`/`fetchpriority="high"` image preload for the hero sky
+  in `apps/site/src/pages/index.astro`, mirroring the SPA `<img>` in
+  `Landing.tsx` so it downloads once. `lcp-discovery-insight` now passes
+  (request discoverable in initial document). Mobile LCP 3.0s→2.3s, median
+  94→97; desktop median stayed 99 (LCP 0.8s→0.7s). Design lock 8/8 green; hero
+  URL form verified (submit creates a board). `verify-build.mjs` now excludes
+  `<link as="image">` preloads from its internal-link scan (resource hints,
+  targets live in `apps/worker/static`).
 
 ## Summary
 

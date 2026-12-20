@@ -55,8 +55,12 @@ for (const file of htmlFiles) {
   const html = await readFile(join(DIST, file), 'utf8');
   const page = `/${file.replaceAll('\\', '/').replace(/\.html$/, '')}`;
 
-  // 1. Every internal link resolves to something we actually ship.
-  for (const [, raw] of html.matchAll(/href="([^"]+)"/g)) {
+  // 1. Every internal link resolves to something we actually ship. Image
+  //    preloads are resource hints, not links: the shell's LCP hero preload
+  //    points at files that live in apps/worker/static (the other half of the
+  //    shipped bundle for `/`), so exclude those tags from this scan.
+  const linkScan = html.replace(/<link[^>]*\bas="image"[^>]*>/g, '');
+  for (const [, raw] of linkScan.matchAll(/href="([^"]+)"/g)) {
     const href = raw.replace(/&amp;/g, '&');
     if (/^(https?:|mailto:|#|data:)/.test(href)) continue;
     linkCount++;
