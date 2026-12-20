@@ -8,9 +8,10 @@ import {
 } from '@ext/lib/keymap';
 import { redo, undo } from '@ext/lib/ops';
 import { useSignalEffect } from '@preact/signals';
+import { itemAnchor, stepTarget, visibleAnnotationItems } from '../annotationItems';
 import { refit, stepCanvasZoom, zoomCanvasTo } from '../deviceCamera';
 import { focusedAnnotationId, showAnnotationPanel, showBoard, showCommandPanel, showInfoPanel } from '../ui-state';
-import { setBoardOpen } from '../viewer-actions';
+import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { deviceOverview, isReadonly, stepZoom, viewerZoom } from '../viewer-state';
 import { viewerEscape } from './viewerEscape';
 
@@ -62,14 +63,36 @@ const BINDINGS: KeyBinding[] = [
   { keys: 'Escape', on: viewerEscape },
 ];
 
-export function useViewerKeymap() {
+export function useViewerKeymap({ scrollTo }: { scrollTo: (y: number) => void }) {
   useSignalEffect(() => {
     const unbind = bindKeymap({ scope: window, bindings: BINDINGS });
     // Zoom, panning and the Alt measure readout are navigation, so a read-only viewer keeps them.
     const unbindFigma = bindFigmaKeys({ target: window, guard: editing, viewGuard: (fn) => fn });
+    // J/K walk the panel's list. Gated on the panel: keys pressed in the frame are
+    // replayed here as `ml-key`, and the host page may use J/K itself. Read-only
+    // guests step too — nothing here writes. Bound apart from BINDINGS because the
+    // step scrolls through the viewer's own frame.
+    const step =
+      (delta: 1 | -1): Handler =>
+      (e) => {
+        if (!showAnnotationPanel.value) return;
+        e.preventDefault();
+        const item = stepTarget({ items: visibleAnnotationItems(), focusedId: focusedAnnotationId.value, delta });
+        if (!item) return;
+        openAnnotation(item.op.id);
+        scrollTo(itemAnchor(item).y);
+      };
+    const unbindStep = bindKeymap({
+      scope: window,
+      bindings: [
+        { keys: 'KeyJ', on: step(1) },
+        { keys: 'KeyK', on: step(-1) },
+      ],
+    });
     return () => {
       unbind();
       unbindFigma();
+      unbindStep();
     };
   });
 

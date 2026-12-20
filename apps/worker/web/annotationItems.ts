@@ -1,6 +1,8 @@
 import { areas, getReplies, inspects, operations, rootComments } from '@ext/lib/ops';
+import { getCommentStatus } from '@ext/lib/status-ui';
 import type { AreaOp, CommentOp, InspectOp, SelectionOp, TextOp } from '@ext/lib/types';
 import { type AnnotationOp, opAnchor } from '@marklayer/types/ops';
+import { commentFilter } from './ui-state';
 
 // `opAnchor` lives in packages/types — the MCP server needs the same answer, and
 // two copies of it had already drifted on right-to-left area drags.
@@ -31,6 +33,37 @@ export function collectAnnotationItems(): AnnotationItem[] {
     .map((item) => ({ item, y: itemAnchor(item).y }))
     .sort((a, b) => a.y - b.y)
     .map(({ item }) => item);
+}
+
+/**
+ * The panel's list: every item, with comments narrowed by the status filter the
+ * panel applies (other kinds carry no status filter there and always show).
+ */
+export function visibleAnnotationItems(): AnnotationItem[] {
+  const filter = commentFilter.value;
+  return collectAnnotationItems().filter(
+    (item) => item.kind !== 'comment' || filter === 'all' || getCommentStatus(item.op) === filter,
+  );
+}
+
+/**
+ * The item one step from `focusedId` in `items`, or null at either end — stepping
+ * stops rather than wraps. Nothing focused (or filtered out) starts at the first
+ * item going down and the last going up, so J/K always land somewhere.
+ */
+export function stepTarget({
+  items,
+  focusedId,
+  delta,
+}: {
+  items: AnnotationItem[];
+  focusedId: string | null;
+  delta: 1 | -1;
+}): AnnotationItem | null {
+  const at = items.findIndex((item) => item.op.id === focusedId);
+  if (at === -1) return (delta > 0 ? items.at(0) : items.at(-1)) ?? null;
+  // Index, not `.at()`: a negative `.at()` wraps to the last item instead of stopping.
+  return items[at + delta] ?? null;
 }
 
 /**

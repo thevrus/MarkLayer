@@ -56,6 +56,9 @@ export const commentFilter = signal<CommentStatus | 'all'>('all');
  */
 export const focusedAnnotationId = signal<string | null>(null);
 
+/** A `#c=` deep link still waiting for its op to arrive. */
+export const pendingCommentLink = signal<string | null>(null);
+
 /** Closing the panel drops the detail, so reopening never lands on a stale one. */
 export function wirePanelState() {
   effect(() => {

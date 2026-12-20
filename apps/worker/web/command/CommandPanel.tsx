@@ -139,7 +139,8 @@ function PaletteProvider({ children }: { children: ComponentChildren }) {
           if (!cmd) return;
           showCommandPanel.value = false;
           // Annotation and page ids are room ids, and a room id is its access token.
-          const named = cmd.group === 'tools' || cmd.group === 'actions';
+          // The this-comment rows carry fixed literal ids, so they can be named too.
+          const named = cmd.group === 'tools' || cmd.group === 'actions' || cmd.group === 'comment';
           capture('command_run', { group: cmd.group, command: named ? cmd.id : undefined, via });
           cmd.run();
         },

@@ -8,10 +8,11 @@ import { DEFAULT_WIDTH, sharePath } from '@marklayer/brand/links';
 import { deviceModeSchema } from '@marklayer/types/ops';
 import { effect, type Signal } from '@preact/signals';
 import { capture, setRole } from './analytics';
+import { commentHashSync, parseCommentHash } from './comment-link';
 import { wirePanelInsets } from './DockedPanel';
 import { fromBase64 } from './encoding';
 import { annotationId, currentPageIdx, originalWidth, pageUrl, projectId } from './projects';
-import { wirePanelState } from './ui-state';
+import { focusedAnnotationId, pendingCommentLink, wirePanelState } from './ui-state';
 import {
   compactChrome,
   deviceMode,
@@ -87,6 +88,18 @@ function wireViewerEffects() {
   wirePanelState();
   wirePanelInsets();
 
+  // The focused comment is the URL's `#c=`, so a copied tab link lands on it.
+  // replaceState only: focusing is navigation within the room, not between pages.
+  effect(() => {
+    const sync = commentHashSync({
+      hash: location.hash,
+      focused: focusedAnnotationId.value,
+      pending: pendingCommentLink.peek(),
+    });
+    pendingCommentLink.value = sync.pending;
+    if (sync.write !== null) history.replaceState(null, '', `${location.pathname}${location.search}${sync.write}`);
+  });
+
   // The kernel asks `room-id` which room it is in, and Settings' Join a room answers through
   // it, so the two ids stay one: ours flows down, and a different one there means go to it.
   effect(() => {
@@ -151,6 +164,7 @@ export function bootFromUrl() {
   watchMedia({ query: '(hover: none)', into: hoverless });
 
   if (parseRoomUrl()) isLanding.value = false;
+  pendingCommentLink.value = parseCommentHash(location.hash);
   wireViewerEffects();
 
   // Show friendly error when redirected from proxy. Use the hash (not a query

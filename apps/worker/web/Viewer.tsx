@@ -31,6 +31,7 @@ import { AuthoringChrome } from './viewer/AuthoringChrome';
 import { GuestHint } from './viewer/GuestHint';
 import { PhoneBar } from './viewer/PhoneBar';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
+import { useCommentDeepLink } from './viewer/useCommentDeepLink';
 import { useFrameMessages } from './viewer/useFrameMessages';
 import { useFrameSession } from './viewer/useFrameSession';
 import { usePointerBroadcast } from './viewer/usePointerBroadcast';
@@ -111,7 +112,8 @@ export default function Viewer() {
   useViewerLink(frameRef);
   useFrameScrollerMirror(frameRef);
   useSignalEffect(watchUse);
-  useViewerKeymap();
+  useViewerKeymap({ scrollTo: scrollToAnnotation });
+  useCommentDeepLink({ scrollTo: scrollToAnnotation });
 
   useSignalEffect(() => {
     const u = serverUrl.value;

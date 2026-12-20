@@ -1,8 +1,10 @@
 import { Icon, type IconName } from '@ext/lib/icons';
-import { copyOpenAnnotations, openAnnotationTotal, operations } from '@ext/lib/ops';
+import { copyOpenAnnotations, openAnnotationTotal, operations, setOpPriority, setOpStatus } from '@ext/lib/ops';
 import { nextTheme, theme } from '@ext/lib/prefs';
+import { PRIORITY_LEVELS, PRIORITY_META } from '@ext/lib/priority';
 import { getCommentStatus, STATUS_LABELS } from '@ext/lib/status-ui';
 import { timeAgo } from '@ext/lib/time';
+import { copyText } from '@ext/lib/toasts';
 import { elementToolsUnavailable, selectTool } from '@ext/lib/tool-state';
 import { SHORTCUTS, TOOL_DEFS, TOOLS, toolLabel } from '@ext/lib/tools';
 import { toggleUiHidden, uiHidden } from '@ext/lib/ui-state';
@@ -12,16 +14,18 @@ import { TOOL_CATALOG } from '@marklayer/types/tools';
 import { Expand, MessageSquare, SquareKanban } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { collectAnnotationItems, itemAnchor, itemLabel, opBody } from '../annotationItems';
+import { urlWithComment } from '../comment-link';
 import { currentPageIdx, pageUrl, projectPages, switchPage } from '../projects';
 import { shareRoom } from '../share-room';
 import { openSupportCard } from '../support-ui';
 import { switchTheme, THEMES } from '../theme-ui';
-import { showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
+import { focusedAnnotationId, showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { compactChrome, isReadonly, viewerZoom } from '../viewer-state';
 import type { Searchable } from './search';
 
 export const GROUPS = [
+  { id: 'comment', label: 'This comment' },
   { id: 'annotations', label: 'Annotations' },
   { id: 'tools', label: 'Tools' },
   { id: 'actions', label: 'Actions' },
@@ -198,7 +202,80 @@ function pageCommands(): Command[] {
   });
 }
 
+/**
+ * What can be done to the comment in focus, first in the palette because it is
+ * the one already on screen. A guest keeps only the copy: everything else writes.
+ */
+function focusedCommentCommands(): Command[] {
+  const op = operations.value.find((o) => o.id === focusedAnnotationId.value);
+  if (op?.tool !== 'comment') return [];
+  const writable = !isReadonly.value;
+  const rows: Command[] = [];
+  if (writable) {
+    const status = getCommentStatus(op);
+    const closed = isClosed(status);
+    rows.push({
+      id: 'comment:status',
+      group: 'comment',
+      title: closed ? 'Reopen comment' : 'Resolve comment',
+      keywords: `status ${STATUS_LABELS[status]}`,
+      glyph: glyph('check'),
+      hint: STATUS_LABELS[status],
+      run: () => setOpStatus(op.id, closed ? 'open' : 'resolved'),
+    });
+    // Same set and order as PriorityMenu: none first, then most urgent down.
+    rows.push({
+      id: 'comment:priority:none',
+      group: 'comment',
+      title: 'No priority',
+      keywords: 'priority clear',
+      glyph: glyph('check'),
+      hint: (op.priority ?? null) === null ? '✓' : undefined,
+      run: () => setOpPriority({ opId: op.id, priority: null }),
+    });
+    for (const level of [...PRIORITY_LEVELS].reverse()) {
+      const meta = PRIORITY_META[level];
+      const LevelIcon = meta.Icon;
+      rows.push({
+        id: `comment:priority:${level}`,
+        group: 'comment',
+        title: `Priority: ${meta.label}`,
+        keywords: `priority ${meta.label}`,
+        glyph: <LevelIcon size={16} strokeWidth={1.5} style={{ color: meta.color }} aria-hidden="true" />,
+        hint: op.priority === level ? '✓' : undefined,
+        run: () => setOpPriority({ opId: op.id, priority: level }),
+      });
+    }
+  }
+  rows.push({
+    id: 'comment:copy-link',
+    group: 'comment',
+    title: 'Copy link to comment',
+    keywords: 'deep link share url',
+    glyph: glyph('link'),
+    run: () => copyText(urlWithComment({ href: location.href, id: op.id }), 'Link copied'),
+  });
+  // The shared formatter only carries open comments, so a closed one would copy nothing.
+  if (writable && !isClosed(getCommentStatus(op))) {
+    rows.push({
+      id: 'comment:copy-ai',
+      group: 'comment',
+      title: 'Copy for AI',
+      keywords: 'prompt agent export this comment',
+      glyph: glyph('copy'),
+      run: () => copyOpenAnnotations({ ops: [op], url: pageUrl.peek() }),
+    });
+  }
+  return rows;
+}
+
 /** Every row the panel can show, in the order an empty query lists them. Reads signals, so call it in render. */
 export function buildCommands(scrollTo: (y: number) => void): Command[] {
-  return [...annotationCommands(scrollTo), ...toolCommands(), ...actionCommands(), ...pageCommands()];
+  return [
+    ...focusedCommentCommands(),
+    ...annotationCommands(scrollTo),
+    ...toolCommands(),
+    ...actionCommands(),
+    ...pageCommands(),
+  ];
 }

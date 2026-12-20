@@ -44,7 +44,15 @@ import { useEffect, useRef } from 'preact/hooks';
 import { tinykeys } from 'tinykeys';
 import { AnnotationDetail } from './AnnotationDetail';
 import { capture } from './analytics';
-import { type AnnotationItem, collectAnnotationItems, itemAnchor, itemLabel, opBody, opLabel } from './annotationItems';
+import {
+  type AnnotationItem,
+  collectAnnotationItems,
+  itemAnchor,
+  itemLabel,
+  opBody,
+  opLabel,
+  visibleAnnotationItems,
+} from './annotationItems';
 import { DOCKED_ANNOTATION_WIDTH, DockedPanel, PANEL_SIDEBAR, PANEL_TRANSITION } from './DockedPanel';
 import { buildExportData } from './export-data';
 import { IntroComposerSlot, IntroVideo, introComposerOpen, intros } from './IntroVideo';
@@ -464,16 +472,11 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
     dismissed: 0,
   };
   const everything = collectAnnotationItems();
-  // The status filter narrows comments only; the counts it shows are over all of them.
-  const items: typeof everything = [];
+  // The counts are over all comments; the list below is the filtered one.
   for (const item of everything) {
-    if (item.kind === 'comment') {
-      const s = getCommentStatus(item.op);
-      statusCounts[s]++;
-      if (filter !== 'all' && s !== filter) continue;
-    }
-    items.push(item);
+    if (item.kind === 'comment') statusCounts[getCommentStatus(item.op)]++;
   }
+  const items = visibleAnnotationItems();
 
   // A focused annotation that was deleted, or filtered out from under the view,
   // drops back to the list rather than leaving the panel on a dead detail.
@@ -498,18 +501,16 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
   const stepRef = useRef(step);
   stepRef.current = step;
   useEffect(() => {
+    // Arrows step only from an open detail. J/K live in the viewer keymap instead:
+    // they also work from the list, and they stop at the ends rather than wrap.
     const move = (delta: number) => (e: KeyboardEvent) => {
-      // Bare j/k would shadow a tool shortcut at rest, so they only bind while a
-      // detail is actually open — which is also the only time stepping means anything.
       if (!focusedAnnotationId.peek()) return;
       e.preventDefault();
       stepRef.current(delta);
     };
     return tinykeys(window, {
       ArrowDown: move(1),
-      KeyJ: move(1),
       ArrowUp: move(-1),
-      KeyK: move(-1),
     });
   }, []);
 
@@ -581,6 +582,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
           <h2 class="flex items-baseline gap-bond text-body font-semibold text-(--ds-gray-1000) m-0 tracking-ui">
             Comments
             <span class="text-ui font-normal text-(--ds-gray-900) tabular-nums">{totalCount}</span>
+            <span class="text-mini font-normal text-(--ds-gray-900) max-sm:hidden">J/K browse</span>
           </h2>
           <div class="flex shrink-0 items-center gap-bond">
             <PanelMenu
