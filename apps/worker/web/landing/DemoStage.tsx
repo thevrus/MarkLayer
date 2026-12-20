@@ -24,6 +24,8 @@ export function DemoStage() {
           <div class="lp-desk">
             <img
               src="/desk-mesa.webp"
+              srcSet="/desk-mesa-sm.webp 800w, /desk-mesa.webp 1300w"
+              sizes="(max-width: 640px) 92vw, 900px"
               width={1300}
               height={732}
               alt=""

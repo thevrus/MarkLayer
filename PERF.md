@@ -101,6 +101,10 @@ interactions work, and the targeted metric improves with no regression.)
   `sizes` in `DemoWindow.tsx`; the 1440w original stays for large displays.
   Mobile median unchanged at 99, desktop 100; targeted waste fell 109KB→18KB
   with no regression. Design lock 8/8 green.
+- `perf: responsive desk wallpaper srcset (mobile 99, desk image waste cleared)`
+  — added `desk-mesa-sm.webp` (800w, 5.6KB) with `srcset`/`sizes` in
+  `DemoStage.tsx`. Mobile median unchanged at 99, desktop 100; `desk-mesa.webp`
+  dropped out of `image-delivery-insight` entirely. Design lock 8/8 green.
 - Reverted experiment (not kept): inlining the 97KB SPA stylesheet into
   `index.html` — mobile median fell 99→95 (128KB HTML delays hero discovery),
   so it was reverted uncommitted.
