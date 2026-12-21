@@ -8,7 +8,7 @@ import { scrollOffset } from './scroller';
 export type { FrameworkComponent } from './fiber-bridge';
 // Re-exported so every caller keeps reaching the fingerprint pieces through
 // the selector module; they live in @marklayer/types because the Worker
-// builds the same fingerprint server-side and cannot import this file.
+// normalizes text the same way and cannot import this file.
 export { FINGERPRINT_LEN, normalizeText };
 
 /**

@@ -27,12 +27,7 @@ export function normalizeText(s: string): string {
     .trim();
 }
 
-/**
- * Length of `text` above. Shared because both ends must agree: the client
- * captures the fingerprint and the server builds one for the same element in
- * `page-outline.ts`, and a server fingerprint cut to a different length simply
- * stops resolving.
- */
+/** Length of the `text` fingerprint the client captures and re-anchors against. */
 export const FINGERPRINT_LEN = 50;
 
 const TASK_HEADING = '## Task';

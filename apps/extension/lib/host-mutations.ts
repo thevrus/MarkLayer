@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { bumpAnchorGeneration } from './anchor-generation';
 
-export { anchorGeneration, bumpAnchorGeneration } from './anchor-generation';
+export { bumpAnchorGeneration } from './anchor-generation';
 
 /**
  * Bumped at most once per animation frame on host-page scroll OR resize.

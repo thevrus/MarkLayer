@@ -14,10 +14,10 @@
  * `selectorFor` below is therefore a plainer algorithm than the client's
  * `lib/selector.ts`, which can weigh test ids and filter utility classes against
  * a live DOM. Re-anchoring leans on the shared `text` fingerprint for that
- * reason, so keep the two agreeing on `FINGERPRINT_LEN` rather than on selectors.
+ * reason, not on selectors.
  */
 
-import { FINGERPRINT_LEN, normalizeText } from '@marklayer/types/ops';
+import { normalizeText } from '@marklayer/types/ops';
 
 /** Elements that carry copy worth auditing. Layout containers are skipped. */
 const COPY_TAGS = new Set([
@@ -242,6 +242,3 @@ export async function outlinePage({
     truncated,
   };
 }
-
-/** The `text` an anchor re-resolves against when a selector stops matching. */
-export const fingerprint = (text: string) => text.slice(0, FINGERPRINT_LEN);

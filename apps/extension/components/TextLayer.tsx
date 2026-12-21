@@ -1,51 +1,20 @@
 import { useSignal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
 import { track } from '../lib/analytics';
 import { pushOp } from '../lib/ops';
 import { color, lineWidth } from '../lib/prefs';
 import { toClient, toDoc } from '../lib/scroller';
-import { makeTextOp, TEXT_FONT_STACK, TEXT_LINE_HEIGHT, textFontSize } from '../lib/text-op';
+import { makeTextOp } from '../lib/text-op';
 import { activeTool } from '../lib/tool-state';
+import { TextInput } from './TextInput';
 
 function TextInputOverlay({ x, y, onCommit }: { x: number; y: number; onCommit: (text: string) => void }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const fontSize = textFontSize(lineWidth.value);
-
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-
   const { x: left, y: top } = toClient({ x, y });
-
   return (
-    <textarea
-      ref={ref}
+    <TextInput
       class="fixed bg-transparent border-none outline-none resize-none p-0 m-0 z-2147483647"
-      style={{
-        left,
-        top,
-        fontSize: `${fontSize}px`,
-        lineHeight: TEXT_LINE_HEIGHT,
-        color: color.value,
-        fontFamily: TEXT_FONT_STACK,
-        minWidth: '40px',
-        minHeight: `${fontSize * TEXT_LINE_HEIGHT}px`,
-        caretColor: color.value,
-        fieldSizing: 'content',
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          onCommit(e.currentTarget.value.trim());
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          onCommit('');
-        }
-      }}
-      onBlur={(e) => {
-        onCommit(e.currentTarget.value.trim());
-      }}
-      placeholder="Type here…"
+      left={left}
+      top={top}
+      onCommit={onCommit}
     />
   );
 }

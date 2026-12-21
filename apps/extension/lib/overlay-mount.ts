@@ -3,7 +3,7 @@ import { scrollTick } from './host-mutations';
 import { OVERLAY_TAG } from './overlay-tags';
 import { portalContainer } from './portal';
 
-export { FEEDBACK_TAG, HOST_TAGS, isInsideMarkLayer, OVERLAY_TAG } from './overlay-tags';
+export { isInsideMarkLayer, OVERLAY_TAG } from './overlay-tags';
 
 export const overlayHost = (): Element | null => document.querySelector(OVERLAY_TAG);
 

@@ -26,11 +26,6 @@ export const hasFrameMarker = (
   doc?.documentElement?.dataset[MARKLAYER_MARKER] === MARKLAYER_MARKER_VALUE ||
   (doc?.defaultView != null && Reflect.get(doc.defaultView, MARKLAYER_WINDOW_MARKER) === MARKLAYER_MARKER_VALUE);
 
-/** doc.html's stamp: a PDF or an image, with no element tree to inspect and no responsive layout to resize. */
-export const isDocumentFrame = (
-  doc: { documentElement?: { dataset: Record<string, string | undefined> } | null } | null | undefined,
-): boolean => doc?.documentElement?.dataset.doc === '1';
-
 export const FRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms';
 /** DeviceOverview's previews are looked at, never submitted to or opened from. */
 export const FRAME_SANDBOX_PREVIEW = 'allow-scripts allow-same-origin';

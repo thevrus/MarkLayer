@@ -1,11 +1,9 @@
+import { TextInput } from '@ext/components/TextInput';
 import { geist } from '@ext/lib/geist';
-import { color, lineWidth } from '@ext/lib/prefs';
-import { TEXT_FONT_STACK, TEXT_LINE_HEIGHT, textFontSize } from '@ext/lib/text-op';
 import type { DeviceMode } from '@ext/lib/types';
 import { MARK_PATHS, MARK_TRANSFORM } from '@marklayer/brand/mark';
 import { cn } from '@marklayer/ui/cn';
 import { Check, Copy, Loader2, Monitor, Smartphone, Tablet } from 'lucide-preact';
-import { useEffect, useRef } from 'preact/hooks';
 import { siGithub } from 'simple-icons';
 
 /** Item of a panel's Base UI menu. */
@@ -145,44 +143,14 @@ export function TextInputOverlay({
   scrollY: number;
   onCommit: (text: string) => void;
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const fontSize = textFontSize(lineWidth.value);
-
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-
   return (
-    <textarea
+    <TextInput
       name="textAnnotation"
-      ref={ref}
       class="absolute bg-transparent border-none outline-none resize-none p-0 m-0"
-      style={{
-        left: x,
-        top: y - scrollY,
-        fontSize: `${fontSize}px`,
-        lineHeight: TEXT_LINE_HEIGHT,
-        color: color.value,
-        fontFamily: TEXT_FONT_STACK,
-        minWidth: '40px',
-        minHeight: `${fontSize * TEXT_LINE_HEIGHT}px`,
-        caretColor: color.value,
-        fieldSizing: 'content',
-        zIndex: 2147483646,
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          onCommit(e.currentTarget.value.trim());
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          onCommit('');
-        }
-      }}
-      onBlur={(e) => {
-        onCommit(e.currentTarget.value.trim());
-      }}
-      placeholder="Type here…"
+      left={x}
+      top={y - scrollY}
+      zIndex={2147483646}
+      onCommit={onCommit}
     />
   );
 }
