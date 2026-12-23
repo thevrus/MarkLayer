@@ -1,6 +1,6 @@
 import { CommentPopover, CommentSheet } from '@ext/components/CommentPopover';
 import { PanLayer } from '@ext/components/PanLayer';
-import { redacts } from '@ext/lib/ops';
+import { operations, redacts } from '@ext/lib/ops';
 import { snapshotPin } from '@ext/lib/pin-shot';
 import { color, lineWidth } from '@ext/lib/prefs';
 import { fileUrl, transcribeFile, uploadFile } from '@ext/lib/share';
@@ -40,6 +40,7 @@ import {
   iframeScrollY,
   isReadonly,
   isStillFrame,
+  opMatchesDevice,
   panelsDocked,
   pushDeviceOp,
 } from './viewer-state';
@@ -450,6 +451,8 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
       height: reported?.height || root?.clientHeight || 0,
     },
     color: color.value,
+    // `at` is already in the frame's document px, so the marks need no offset.
+    marks: { ops: operations.peek().filter(opMatchesDevice), origin: { x: 0, y: 0 } },
     // The crop is in the frame's document px, as the stored boxes are.
     redactions: () => {
       return redactionBoxes({

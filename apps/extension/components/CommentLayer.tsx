@@ -6,12 +6,12 @@ import { applyAnchorDelta } from '../lib/anchor';
 import { checkRequest, flashAnnotation } from '../lib/checkFix';
 import { host } from '../lib/host-config';
 import { hostMutationTick, scrollTick } from '../lib/host-mutations';
-import { pushOp, rootComments } from '../lib/ops';
+import { operations, pushOp, rootComments } from '../lib/ops';
 import { snapshotPin } from '../lib/pin-shot';
 import { MARKER_LAYER } from '../lib/popover';
 import { color } from '../lib/prefs';
 import { viewportRedactions } from '../lib/redact';
-import { scrollPageTo, toClient, toDoc } from '../lib/scroller';
+import { scrollOffset, scrollPageTo, toClient, toDoc } from '../lib/scroller';
 import { captureTarget, pickElementAtPoint } from '../lib/selector';
 import { fileUrl, transcribeFile, uploadFile } from '../lib/share';
 import { activeTool } from '../lib/tool-state';
@@ -51,6 +51,8 @@ export function CommentLayer() {
     const target = el ? captureTarget({ el, anchor: { x, y } }) : undefined;
     const captureViewport = { width: innerWidth, height: innerHeight };
     const shoot = host.capabilities.capture;
+    // Read at the click: the page can scroll before the async capture lands.
+    const marks = { ops: operations.peek(), origin: scrollOffset(window) };
     const snapshot = shoot
       ? snapshotPin({
           shoot,
@@ -58,6 +60,7 @@ export function CommentLayer() {
           viewport: { x: 0, y: 0, width: innerWidth, height: innerHeight },
           color: color.value,
           redactions: viewportRedactions,
+          marks,
         })
       : Promise.resolve(null);
     setPopover({ x, y, target, captureViewport, snapshot });

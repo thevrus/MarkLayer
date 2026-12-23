@@ -1,4 +1,6 @@
 import { paintRedactions, shootRedacted } from './redact';
+import { inView, opBounds, renderOp } from './renderer';
+import type { DrawOp } from './types';
 
 /**
  * The screenshot every new comment carries: the page around its pin, as an ordinary
@@ -97,6 +99,7 @@ export function snapshotPin({
   viewport,
   color,
   redactions,
+  marks,
   timeoutMs,
 }: {
   /** The pixels of `crop` with no MarkLayer UI in them, at whatever density the platform gives. */
@@ -107,9 +110,32 @@ export function snapshotPin({
   color: string;
   /** Redaction boxes in `pin`'s coordinates; a throw here drops the shot rather than keeping it bare. */
   redactions: () => Box[];
+  /** Drawings to paint back on, since `shoot` leaves them out. In document px; `origin` is where `pin`'s space starts there. */
+  marks: { ops: readonly DrawOp[]; origin: { x: number; y: number } };
   timeoutMs?: number;
 }): Promise<Blob | null> {
   const crop = pinCrop({ pin, viewport });
+  // Marks go on their own transparent canvas first: an eraser stroke is
+  // `destination-out`, and on the shot itself it would cut holes in the page.
+  const drawMarks = (ctx: CanvasRenderingContext2D, perCssPx: number) => {
+    const docX = crop.x + marks.origin.x;
+    const docY = crop.y + marks.origin.y;
+    const visible = marks.ops.filter((op) => {
+      const bounds = opBounds(op);
+      // DOM ops have no bounds and paint nothing; text is the one boundless op the canvas draws.
+      return bounds ? inView(bounds, docX, docY, crop.width, crop.height) : op.tool === 'text';
+    });
+    if (!visible.length) return;
+    const layer = document.createElement('canvas');
+    layer.width = ctx.canvas.width;
+    layer.height = ctx.canvas.height;
+    const layerCtx = layer.getContext('2d');
+    if (!layerCtx) return;
+    for (const op of visible) renderOp(layerCtx, op, docX * perCssPx, docY * perCssPx, perCssPx);
+    ctx.drawImage(layer, 0, 0);
+    // Frees the pixels now: iOS Safari caps canvas memory.
+    layer.width = 0;
+  };
   const drawPin = (ctx: CanvasRenderingContext2D, perCssPx: number) => {
     ctx.beginPath();
     ctx.arc((pin.x - crop.x) * perCssPx, (pin.y - crop.y) * perCssPx, MARKER_RADIUS * perCssPx, 0, Math.PI * 2);
@@ -122,7 +148,16 @@ export function snapshotPin({
   const run = async (): Promise<Blob | null> => {
     if (crop.width < 1 || crop.height < 1) return null;
     const { image, boxes } = await shootRedacted({ shoot: () => shoot(crop), redactions });
-    return encodeShot({ image, crop, draw: drawPin, redactions: boxes });
+    // Page, then marks, then the pin; encodeShot paints redactions over all of it.
+    return encodeShot({
+      image,
+      crop,
+      draw: (ctx, perCssPx) => {
+        drawMarks(ctx, perCssPx);
+        drawPin(ctx, perCssPx);
+      },
+      redactions: boxes,
+    });
   };
   return settleWithin({ run, timeoutMs });
 }

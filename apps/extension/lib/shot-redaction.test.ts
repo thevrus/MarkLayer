@@ -41,7 +41,12 @@ const failingSecondRead = () => {
 };
 
 describe('snapshotPin', () => {
-  const base = { pin: { x: 10, y: 1010 }, viewport: { x: 0, y: 1000, width: 1280, height: 720 }, color: '#f43f5e' };
+  const base = {
+    pin: { x: 10, y: 1010 },
+    viewport: { x: 0, y: 1000, width: 1280, height: 720 },
+    color: '#f43f5e',
+    marks: { ops: [], origin: { x: 0, y: 0 } },
+  };
 
   // The pixels under the box are what is uploaded if this misses, and nothing on screen would show it.
   test('fills each redaction over the shot at device px before handing it on', async () => {
