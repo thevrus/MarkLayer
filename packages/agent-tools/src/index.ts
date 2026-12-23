@@ -1,7 +1,7 @@
-import { mcpEndpoint, parseRoomRef as roomIdIn, uploadPath } from '@marklayer/brand/links';
+import { mcpEndpoint, parseRoomRef as roomIdIn } from '@marklayer/brand/links';
 import type { AnnotationOp, CommentStatus, DrawOp, QuestionOp, StepOp } from '@marklayer/types/ops';
 import { isRootAnnotation, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
-import { formatStyleEdit, noteOf, oneLine } from './prompt';
+import { attachmentUrl, attachmentUrls, formatStyleEdit, noteOf, oneLine } from './prompt';
 import type { PreviewCreated, RoomOps, WatchEvent } from './room-core';
 import {
   CompleteStepInput,
@@ -50,11 +50,6 @@ function targetFromParts({
   return selector && tag && markdown ? { selector, tag, markdown } : undefined;
 }
 
-/** An attachment's upload id, resolved to a URL an agent can fetch on its own. */
-function attachmentUrls(ids: string[] | undefined, apiBase: string): string[] {
-  return (ids ?? []).map((id) => `${apiBase}${uploadPath(id)}`);
-}
-
 /**
  * Project an annotation op down to the agent-facing JSON shape. Each kind keeps
  * its own discriminator and surfaces the `target` element context (selector +
@@ -92,12 +87,12 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       // On an uploaded image or PDF: the page and the mark as fractions of its width and height.
       // `position` is in viewer pixels, so this is the only zoom-independent way back to the file.
       pageAnchor: op.pdf ?? null,
-      attachments: attachmentUrls(op.attachments, apiBase),
+      attachments: attachmentUrls({ ids: op.attachments, apiBase }),
       // The recording behind `text`, which is its transcript and may be empty if transcription failed.
-      voice: op.voice ? attachmentUrls([op.voice], apiBase)[0] : null,
+      voice: op.voice ? attachmentUrl({ id: op.voice, apiBase }) : null,
       // A recorded camera or screen clip. Like `voice`, its narration is transcribed into `text`;
       // a silent clip leaves `text` as only what was typed beside it.
-      video: op.video ? attachmentUrls([op.video], apiBase)[0] : null,
+      video: op.video ? attachmentUrl({ id: op.video, apiBase }) : null,
     };
   }
   if (op.tool === 'area') {
@@ -108,7 +103,7 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       target: op.target ?? null,
       pageAnchor: op.pdf ?? null,
       // The marked-up screenshot of the area, when the reviewer drew on it.
-      attachments: attachmentUrls(op.attachments, apiBase),
+      attachments: attachmentUrls({ ids: op.attachments, apiBase }),
     };
   }
   if (op.tool === 'selection') {
@@ -352,7 +347,7 @@ async function workRoom({
           text: r.text,
           author: r.author ?? null,
           ts: r.ts,
-          attachments: attachmentUrls(r.attachments, apiBase),
+          attachments: attachmentUrls({ ids: r.attachments, apiBase }),
         })),
       });
     }

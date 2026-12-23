@@ -134,7 +134,7 @@ export function applyChange(change: OpChange, { origin }: { origin: 'local' | 'r
 export const openAnnotationTotal = computed(() => openAnnotationCount(operations.value));
 
 export function copyOpenAnnotations({ ops, url }: { ops: DrawOp[]; url?: string }) {
-  const prompt = buildAnnotationsPrompt({ url, ops });
+  const prompt = buildAnnotationsPrompt({ url, ops, apiBase: host.origin });
   if (!prompt) {
     toast('No open annotations to copy');
     return;

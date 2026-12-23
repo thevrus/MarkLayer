@@ -82,4 +82,39 @@ describe('buildAnnotationsPrompt', () => {
   test('null when nothing is open', () => {
     expect(buildAnnotationsPrompt({ ops: [comment({ status: 'dismissed' })] })).toBeNull();
   });
+
+  // An untranscribed recording or a screenshot the agent cannot see is lost
+  // work: the prompt must carry a fetchable link for each, or say nothing.
+  test('links attachments, voice and video when the room origin is given', () => {
+    const apiBase = 'https://marklayer.example';
+    const image = 'a'.repeat(21);
+    const voice = 'b'.repeat(21);
+    const video = 'c'.repeat(21);
+    const out = buildAnnotationsPrompt({
+      apiBase,
+      ops: [comment({ id: 'm', text: 'see the note', attachments: [image], voice, video })],
+    });
+    expect(out).toContain(`   - Image: ${apiBase}/f/${image}`);
+    expect(out).toContain(`   - Voice note: ${apiBase}/f/${voice}`);
+    expect(out).toContain(`   - Video note: ${apiBase}/f/${video}`);
+  });
+
+  test('omits media links when no room origin is given', () => {
+    const out = buildAnnotationsPrompt({
+      ops: [comment({ id: 'm', text: '', voice: 'b'.repeat(21), attachments: ['a'.repeat(21)] })],
+    });
+    expect(out).toContain('1. (voice note)');
+    expect(out).not.toContain('/f/');
+  });
+
+  test('links a reply’s media nested under the reply, not as a bare reply', () => {
+    const apiBase = 'https://marklayer.example';
+    const voice = 'd'.repeat(21);
+    const out = buildAnnotationsPrompt({
+      apiBase,
+      ops: [comment({ id: 'a', text: 'fix me' }), comment({ id: 'r', parentId: 'a', text: '', author: 'Sam', voice })],
+    });
+    expect(out).toContain('Reply (Sam): (voice note)');
+    expect(out).toContain(`     - Voice note: ${apiBase}/f/${voice}`);
+  });
 });
