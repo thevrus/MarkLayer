@@ -10,6 +10,7 @@ import { pointAt, siteJobId } from './anchor-jobs';
 import { cardFlip } from './iframeOverlay';
 import type { SiteComment } from './pageMatch';
 import { projectPages, siteComments, switchPage } from './projects';
+import { PlacedMarks } from './ScrollPlane';
 import { viewerLink } from './viewer/viewerLink';
 import { openAnnotation } from './viewer-actions';
 import { compactChrome, cssScale, hoverless, opMatchesDevice } from './viewer-state';
@@ -122,12 +123,12 @@ function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number 
 }
 
 /** Every site-wide comment the project's other pages left for the one on screen. */
-export function WebSitePins({ scrollY }: { scrollY: number }) {
+export function WebSitePins() {
   return (
-    <>
-      {deviceSiteComments.value.map((mirror) => (
-        <WebSitePin key={mirror.op.id} mirror={mirror} scrollY={scrollY} />
-      ))}
-    </>
+    <PlacedMarks
+      items={deviceSiteComments.value}
+      jobId={(mirror) => siteJobId(mirror.op.id)}
+      render={(mirror, scrollY) => <WebSitePin mirror={mirror} scrollY={scrollY} />}
+    />
   );
 }

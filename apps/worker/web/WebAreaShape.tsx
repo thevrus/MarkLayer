@@ -44,6 +44,7 @@ export function WebAreaShape({ op, scrollY }: Props) {
       />
       <div
         class="absolute pointer-events-auto"
+        data-marker
         style={{
           left: x - 6,
           top: y - scrollY - 6,

@@ -24,6 +24,7 @@ import { shootFrame } from './frameShot';
 import { frameViewport, useFrameMarkPointer, useFrameRectTracker, wheelUnit } from './iframeOverlay';
 import { annotationId, originalWidth, pageUrl, transcribeVideo, uploadVideo } from './projects';
 import { redactionBoxes } from './redactions';
+import { PlacedMarks, ScrollPlane } from './ScrollPlane';
 import { HOME_LINK_PROPS, Logo, TextInputOverlay } from './shared';
 import { annotationPanelOpen, commentPopover, selectionPopover, showAnnotationPanel, textInput } from './ui-state';
 import { DockedInfoPanel, InfoPanel } from './ViewerInfoPanel';
@@ -265,26 +266,33 @@ function ProxiedPage() {
   );
 }
 
+const opId = (op: { id: string }) => op.id;
+
 /** Anchored annotations that render as DOM rather than into the canvas. */
 function AnchoredOps() {
-  const scrollY = iframeScrollY.value;
   useFrameMarkPointer(useViewerFrame().meta.frameRef);
   return (
     <>
-      <div class="absolute inset-0 pointer-events-none overflow-hidden">
-        {deviceSelections.value.map((op) => (
-          <WebSelectionHighlight key={op.id} op={op} scrollY={scrollY} />
-        ))}
+      <div class="absolute inset-0 pointer-events-none overflow-clip">
+        <PlacedMarks
+          items={deviceSelections.value}
+          jobId={opId}
+          render={(op, scrollY) => <WebSelectionHighlight op={op} scrollY={scrollY} />}
+        />
       </div>
-      <div class="absolute inset-0 pointer-events-none overflow-hidden">
-        {deviceAreas.value.map((op) => (
-          <WebAreaShape key={op.id} op={op} scrollY={scrollY} />
-        ))}
+      <div class="absolute inset-0 pointer-events-none overflow-clip">
+        <PlacedMarks
+          items={deviceAreas.value}
+          jobId={opId}
+          render={(op, scrollY) => <WebAreaShape op={op} scrollY={scrollY} />}
+        />
       </div>
-      <div class="absolute inset-0 pointer-events-none overflow-hidden">
-        {redacts.value.map((op) => (
-          <WebRedactShape key={op.id} op={op} scrollY={scrollY} />
-        ))}
+      <div class="absolute inset-0 pointer-events-none overflow-clip">
+        <PlacedMarks
+          items={redacts.value}
+          jobId={opId}
+          render={(op, scrollY) => <WebRedactShape op={op} scrollY={scrollY} />}
+        />
       </div>
     </>
   );
@@ -375,17 +383,21 @@ function PageSurface() {
       <PageStatus />
       <ProxiedPage />
 
-      <canvas
-        ref={canvasRef}
-        onPointerDown={startDrawing}
-        class="absolute inset-0"
-        style={{
-          pointerEvents: modes.canvas ? 'auto' : 'none',
-          cursor: modes.canvas ? 'crosshair' : 'default',
-          // Without it iPad Safari claims a finger or Pencil drag as a scroll and cancels the stroke.
-          touchAction: 'none',
-        }}
-      />
+      <div class="absolute inset-0 pointer-events-none overflow-clip">
+        <ScrollPlane>
+          <canvas
+            ref={canvasRef}
+            onPointerDown={startDrawing}
+            class="absolute left-0"
+            style={{
+              pointerEvents: modes.canvas ? 'auto' : 'none',
+              cursor: modes.canvas ? 'crosshair' : 'default',
+              // Without it iPad Safari claims a finger or Pencil drag as a scroll and cancels the stroke.
+              touchAction: 'none',
+            }}
+          />
+        </ScrollPlane>
+      </div>
 
       <div
         class="absolute inset-0"
@@ -402,10 +414,12 @@ function PageSurface() {
           commentPopover.value = { ...at, snapshot: shootPin({ frame: frameRef.current, at }) };
         }}
       >
-        {deviceComments.value.map((c) => (
-          <WebCommentPin key={c.id} op={c} scrollY={iframeScrollY.value} movable />
-        ))}
-        <WebSitePins scrollY={iframeScrollY.value} />
+        <PlacedMarks
+          items={deviceComments.value}
+          jobId={opId}
+          render={(op, scrollY) => <WebCommentPin op={op} scrollY={scrollY} movable />}
+        />
+        <WebSitePins />
       </div>
 
       <AnchoredOps />

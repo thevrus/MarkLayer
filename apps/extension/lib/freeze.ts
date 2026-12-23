@@ -22,9 +22,13 @@ import { isInsideMarkLayer } from './overlay-mount';
 
 export const animationsFrozen = signal(false);
 
+/** Marks a layer whose animation is how it follows the page's scroll: paused, its marks would drift off the page. */
+export const SCROLL_PLANE_ATTR = 'data-scroll-plane';
+
 function isExtensionAnimation(anim: Animation): boolean {
   const target = (anim.effect as KeyframeEffect | null)?.target;
   if (!(target instanceof Element)) return false;
+  if (target.hasAttribute(SCROLL_PLANE_ATTR)) return true;
   const root = target.getRootNode();
   if (root instanceof ShadowRoot && isInsideMarkLayer(root.host)) return true;
   return isInsideMarkLayer(target);

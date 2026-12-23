@@ -13,6 +13,7 @@ import {
   proxyFrameOrigin,
   tellFrameAgent,
 } from '../../shared/frame-protocol';
+import { syncPageTimeline } from '../ScrollPlane';
 import { follow, followAcross, followingPeer, onFollowScroll, presenting } from '../ui-state';
 import { cssScale, iframeScrollY, isStillFrame } from '../viewer-state';
 
@@ -83,6 +84,8 @@ export function useFrameSession({ frameRef }: { frameRef: { current: HTMLIFrameE
       handler: ({ message }) => {
         switch (message.type) {
           case FRAME_MESSAGE.agentState:
+            if (message.scrollY !== undefined) iframeScrollY.value = message.scrollY;
+            syncPageTimeline(frameRef.current);
             // Each state is a page that may not have heard the room's settings yet; `still` is idempotent.
             if (isStillFrame.peek()) tell({ type: AGENT_COMMAND.still });
             if (message.readyState === 'complete' && animationsFrozen.peek())
@@ -90,6 +93,7 @@ export function useFrameSession({ frameRef }: { frameRef: { current: HTMLIFrameE
             break;
           case FRAME_MESSAGE.agentScroll:
             onScroll(message);
+            syncPageTimeline(frameRef.current);
             break;
           case FRAME_MESSAGE.agentPointer:
             onPointer(message);

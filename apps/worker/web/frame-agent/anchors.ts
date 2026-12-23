@@ -6,6 +6,7 @@ import { quoteRects } from '@ext/lib/text-quote';
 import { FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AnchorJob, AnchorResult, FrameMessage, FrameViewport } from '../../shared/frame-protocol';
 import { capturePageAnchorIn, isPagedDocument, resolvePageAnchor } from '../docAnchor';
+import { heldTracker } from './held';
 
 /** A page anchor first, since it names its page; otherwise the element, falling back to the stored point. */
 export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): AnchorResult {
@@ -56,6 +57,7 @@ export function anchorKeeper({
 }) {
   let jobs: AnchorJob[] = [];
   let last = '';
+  const heldAt = heldTracker();
 
   const viewport = (): FrameViewport => ({
     width: window.innerWidth,
@@ -65,7 +67,14 @@ export function anchorKeeper({
 
   const push = () => {
     const results = jobs.map((job) => resolveJob({ job, doc }));
-    const message: FrameMessage = { type: FRAME_MESSAGE.anchorsResolved, doc: docId, results, viewport: viewport() };
+    const held = heldAt({ results, scrollY: scrollOffset(window).y });
+    const message: FrameMessage = {
+      type: FRAME_MESSAGE.anchorsResolved,
+      doc: docId,
+      results,
+      viewport: viewport(),
+      held,
+    };
     const key = JSON.stringify(message);
     if (key === last) return;
     last = key;

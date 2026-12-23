@@ -9,6 +9,7 @@ import {
   FRAME_MESSAGE,
   type FrameMessage,
   type FrameViewport,
+  type HeldAnchors,
   onFrameMessage,
   proxyFrameOrigin,
   tellFrameAgent,
@@ -34,6 +35,7 @@ type Reply =
 export function createFrameLink({ send }: { send: (command: AgentCommand) => void }) {
   const resolved = signal<ReadonlyMap<string, AnchorResult>>(new Map());
   const viewport = signal<FrameViewport | null>(null);
+  const held = signal<HeldAnchors | null>(null);
   /** The document in the frame, by the id its agent stamps on everything it says. */
   let doc: string | null = null;
   /** Documents the frame has moved on from: a late word from one of them describes nothing on screen. */
@@ -52,6 +54,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
     doc = id;
     // Site-wide marks share ids across pages; the last page's spots would show until this one answers.
     resolved.value = new Map([...resolved.peek()].filter(([key]) => !key.startsWith('site:')));
+    held.value = null;
     // A new page knows none of the anchors yet; the old one's positions stay up until it answers.
     send({ type: AGENT_COMMAND.anchors, jobs });
     return true;
@@ -66,6 +69,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         if (!follow(message.doc)) return;
         resolved.value = new Map(message.results.map((r) => [r.id, r]));
         viewport.value = message.viewport;
+        held.value = message.held ?? null;
         break;
       case FRAME_MESSAGE.picked: {
         const reply = pending.get(message.req);
@@ -111,6 +115,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
   return {
     resolved,
     viewport,
+    held,
     receive,
     setJobs: (next: AnchorJob[]) => {
       jobs = next;

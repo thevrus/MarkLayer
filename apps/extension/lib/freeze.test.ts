@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { animationsFrozen, freezeDocument, thawDocument, toggleAnimationsFrozen } from './freeze';
+import { animationsFrozen, freezeDocument, SCROLL_PLANE_ATTR, thawDocument, toggleAnimationsFrozen } from './freeze';
 
 /**
  * happy-dom implements neither `getAnimations` nor WAAPI, so the animations are
@@ -92,6 +92,15 @@ describe('freezeDocument', () => {
     stubAnimations(document, [host]);
     freezeDocument(document);
     expect(host.paused).toBe(0);
+  });
+
+  test('leaves the layer that follows the page scroll running', () => {
+    const plane = document.createElement('div');
+    plane.setAttribute(SCROLL_PLANE_ATTR, '');
+    const follow = animation({ target: plane });
+    stubAnimations(document, [follow]);
+    freezeDocument(document);
+    expect(follow.paused).toBe(0);
   });
 
   test('never wakes an animation that was already idle', () => {

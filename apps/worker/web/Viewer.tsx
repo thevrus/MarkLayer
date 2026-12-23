@@ -20,6 +20,7 @@ import { placeRedaction } from './anchor-jobs';
 import { useFrameScrollerMirror } from './iframeOverlay';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
+import { usePageTimeline } from './ScrollPlane';
 import { watchUse } from './support-ui';
 import { showCommandPanel } from './ui-state';
 import { useCheckFix } from './useCheckFix';
@@ -111,6 +112,7 @@ export default function Viewer() {
   useFrameSession({ frameRef });
   useViewerLink(frameRef);
   useFrameScrollerMirror(frameRef);
+  usePageTimeline(frameRef);
   useSignalEffect(watchUse);
   useViewerKeymap({ scrollTo: scrollToAnnotation });
   useCommentDeepLink({ scrollTo: scrollToAnnotation });

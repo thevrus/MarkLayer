@@ -80,6 +80,10 @@ export const anchorResultSchema = z.object({
 });
 export type AnchorResult = z.infer<typeof anchorResultSchema>;
 
+/** Anchors staying put on screen as the page scrolls, and the scroll their positions were read at: a newer one flickers. */
+export const heldAnchorsSchema = z.object({ ids: z.array(z.string()), scrollY: z.number() });
+export type HeldAnchors = z.infer<typeof heldAnchorsSchema>;
+
 /** The framed page's own viewport: `clientWidth` stops short of a scrollbar, `width` does not. */
 export const frameViewportSchema = z.object({ width: z.number(), height: z.number(), clientWidth: z.number() });
 export type FrameViewport = z.infer<typeof frameViewportSchema>;
@@ -110,6 +114,8 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     hasBody: z.boolean(),
     /** doc.html's PDF or image, with no element tree for the element tools. */
     isDocument: z.boolean(),
+    /** A fresh document otherwise says where it is only by scrolling. Absent from pages rendered before it was sent. */
+    scrollY: z.optional(z.number()),
   }),
   z.object({ type: z.literal(FRAME_MESSAGE.agentScroll), x: z.number(), y: z.number(), innerHeight: z.number() }),
   z.object({
@@ -129,6 +135,7 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     doc: z.string(),
     results: z.array(anchorResultSchema),
     viewport: frameViewportSchema,
+    held: z.optional(heldAnchorsSchema),
   }),
   z.object({
     type: z.literal(FRAME_MESSAGE.picked),

@@ -86,6 +86,14 @@ export function scrollOffset(win: Window): { x: number; y: number } {
   };
 }
 
+/** The one element whose `scrollTop` is the page's scroll. */
+export function pageScrollSource(doc: Document): Element | null {
+  const el = SCROLLERS.get(doc);
+  if (!el) return doc.scrollingElement;
+  const inner = frameWindow(el);
+  return inner ? inner.document.scrollingElement : el;
+}
+
 /** The page's scroller when it is an iframe: nothing outside that frame moves when the page scrolls. */
 export function frameScroller(doc: Document): Element | null {
   const el = SCROLLERS.get(doc);

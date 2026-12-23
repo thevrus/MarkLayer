@@ -48,6 +48,7 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
       readyState: doc.readyState,
       hasBody: reportedBody,
       isDocument: doc.documentElement?.dataset.doc === '1',
+      scrollY: scrollOffset(window).y,
     });
   };
   const anchors = anchorKeeper({ doc, docId, post });

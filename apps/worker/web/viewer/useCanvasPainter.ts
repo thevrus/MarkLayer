@@ -1,7 +1,9 @@
 import { operations, undoRedoFlash } from '@ext/lib/ops';
 import { inView, opBounds, renderOp } from '@ext/lib/renderer';
-import { useSignalEffect } from '@preact/signals';
-import { useCallback } from 'preact/hooks';
+import { activeTool, isDrawingActive } from '@ext/lib/tool-state';
+import { toolPaintsCanvas } from '@ext/lib/tools';
+import { untracked, useSignalEffect } from '@preact/signals';
+import { useCallback, useRef } from 'preact/hooks';
 import { dockedPanelsWidth } from '../DockedPanel';
 import { originalWidth } from '../projects';
 import {
@@ -29,6 +31,9 @@ export function useCanvasPainter({
   /** A stroke in progress has to take the repainted marks as its new background. */
   repainted: () => void;
 }) {
+  /** What the canvas holds: document px from `top`, reaching `overscan` past the frame above and below. */
+  const painted = useRef({ top: 0, overscan: 0 });
+
   const renderAll = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -58,19 +63,26 @@ export function useCanvasPainter({
     const cs = !refW || !availW ? 1 : z === 'auto' ? Math.min(ceiling, availW / refW) : z;
     if (cssScale.value !== cs) cssScale.value = cs;
     const canvasW = refW;
-    const canvasH = Math.round(viewerH / cs);
+    const frameH = Math.round(viewerH / cs);
+    // A frame each way, so a hard fling reveals marks already painted; half that left gaps. None while
+    // drawing: script does the scrolling then, and every pointer move copies the whole canvas.
+    const drawing = toolPaintsCanvas(activeTool.value) || isDrawingActive.value;
+    const overscan = drawing ? 0 : frameH;
+    const canvasH = frameH + overscan * 2;
     if (canvas.width !== canvasW) canvas.width = canvasW;
     if (canvas.height !== canvasH) canvas.height = canvasH;
+    canvas.style.top = `${-overscan}px`;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvasW, canvasH);
     ctx.save();
-    const scrollY = iframeScrollY.value;
-    ctx.translate(0, -scrollY);
+    const top = iframeScrollY.peek() - overscan;
+    painted.current = { top, overscan };
+    ctx.translate(0, -top);
     for (const op of operations.value) {
       if (op.tool === 'comment' || op.tool === 'selection') continue;
       if (!opMatchesDevice(op)) continue;
-      if (!inView(opBounds(op), 0, scrollY, canvasW, canvasH)) continue;
+      if (!inView(opBounds(op), 0, top, canvasW, canvasH)) continue;
       renderOp(ctx, op, 0, 0);
     }
     ctx.restore();
@@ -79,8 +91,16 @@ export function useCanvasPainter({
 
   useSignalEffect(() => {
     operations.value;
-    iframeScrollY.value;
     renderAll();
+  });
+
+  // A scroll only slides the canvas along until a quarter of its spare is used up.
+  useSignalEffect(() => {
+    const scrollY = iframeScrollY.value;
+    const { top, overscan } = painted.current;
+    const slid = scrollY - overscan - top;
+    if (canvasRef.current && Math.abs(slid) < overscan / 4) canvasRef.current.style.top = `${-overscan - slid}px`;
+    else untracked(renderAll);
   });
 
   // A device switch lands before the layout it causes, so refit once the boxes `renderAll` measures settle.
