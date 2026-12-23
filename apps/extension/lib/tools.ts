@@ -51,6 +51,9 @@ export const TOOL_DEFS: Record<Tool, ToolBehaviour> = {
 
 export const toolLabel = (t: Tool): string => TOOL_DEFS[t].label ?? TOOL_CATALOG[t].label;
 
+/** The dwell line under a tool's tooltip, for tools whose name doesn't explain them. */
+export const toolHint = (t: Tool): string | undefined => TOOL_CATALOG[t].hint;
+
 export const FREEHAND = {
   has: (t: string): t is FreehandTool => t === 'pen' || t === 'eraser' || t === 'highlight',
 };

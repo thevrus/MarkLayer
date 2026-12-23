@@ -15,7 +15,7 @@ MarkLayer is designed for designers, developers, QA engineers, product managers,
 ## Core Features
 
 ### Drawing Tools
-Sixteen tools, each bound to a single key so the muscle memory carries over from Figma where Figma has an equivalent: move (V), pen (P), highlight (Shift+H), line (L), arrow (A or Shift+L), rectangle (R), circle (O), text label (T), comment (C), text selection (S), area (G or F), eraser (E), inspector (I), multi-select (X), measure (M), ruler guide (U). Stroke colors and widths are customizable. Undo is Cmd-Z, redo Cmd-Shift-Z, and Clear all empties the page. The floating toolbar drags anywhere on screen, reorders by dragging a tool, and collapses to a fan.
+Seventeen tools, each bound to a single key so the muscle memory carries over from Figma where Figma has an equivalent: move (V), pen (P), highlight (Shift+H), line (L), arrow (A or Shift+L), rectangle (R), circle (O), text label (T), comment (C), text selection (S), area (G or F), redact (B), eraser (E), inspector (I), multi-select (X), measure (M), ruler guide (U). Stroke colors and widths are customizable. Undo is Cmd-Z, redo Cmd-Shift-Z, and Clear all empties the page. The floating toolbar drags anywhere on screen, reorders by dragging a tool, and collapses to a fan.
 
 ### Ruler Guides
 Drag out horizontal and vertical guides to check alignment, the way a design tool does. A guide is an operation in the same stream as every drawing, which is why it appears on everyone else's screen rather than staying a private overlay on yours.

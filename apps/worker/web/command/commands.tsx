@@ -90,7 +90,7 @@ function toolCommands(): Command[] {
     id: `tool:${tool}`,
     group: 'tools',
     title: toolLabel(tool),
-    keywords: `${TOOL_CATALOG[tool].label} tool`,
+    keywords: `${TOOL_CATALOG[tool].label} ${toolLabel(tool)} tool ${TOOL_CATALOG[tool].aliases ?? ''}`,
     glyph: glyph(tool),
     hint: SHORTCUTS[tool],
     run: () => selectTool({ tool, via: 'palette' }),

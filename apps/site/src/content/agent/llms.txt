@@ -25,7 +25,7 @@ There is one optional, voluntary, one-off tip jar at https://marklayer.app/suppo
 
 Full list with keyboard shortcuts: https://marklayer.app/features
 
-- Sixteen annotation tools, each on a single-key shortcut: move (V), pen (P), highlight (Shift+H), line (L), arrow (A), rectangle (R), circle (O), text label (T), comment (C), text selection (S), area (G), eraser (E), inspector (I), multi-select (X), measure (M), ruler guide (U)
+- Seventeen annotation tools, each on a single-key shortcut: move (V), pen (P), highlight (Shift+H), line (L), arrow (A), rectangle (R), circle (O), text label (T), comment (C), text selection (S), area (G), redact (B), eraser (E), inspector (I), multi-select (X), measure (M), ruler guide (U)
 - Threaded comments: Pin comments to any spot on the page. Each carries one of five statuses (open, in_progress, resolved, approved, dismissed), one of four priorities (low, medium, high, urgent), an assignee (a person or an AI agent), @mentions of anyone already working on the page, up to 4 image attachments, and the browser, OS and viewport it was written on
 - Suggested edits: select real text on the page and write the exact replacement. It renders as a diff for the human, in the Markdown export, and in an agent's view of the thread
 - Inspector: Point at any element to capture its CSS selector, computed styles, a text fingerprint, the React or Vue component behind it, and an AI-ready prompt for handoff to coding agents

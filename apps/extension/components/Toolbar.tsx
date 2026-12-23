@@ -38,6 +38,7 @@ import {
   TOOL_GROUPS,
   type ToolGroup,
   type ToolSlot,
+  toolHint,
   toolLabel,
 } from '../lib/tools';
 import type { Tool } from '../lib/types';
@@ -109,6 +110,7 @@ function ToolToggle({
   slot,
   tip,
   shortcut,
+  hint,
   reorderIndex,
   onReorderPointerDown,
   onSelect,
@@ -117,6 +119,7 @@ function ToolToggle({
   slot: ToolSlot;
   tip: string;
   shortcut?: string;
+  hint?: string;
   reorderIndex: number;
   onReorderPointerDown: (e: PointerEvent, slot: ToolSlot, index: number) => void;
   onSelect: (tool: Tool) => void;
@@ -148,7 +151,7 @@ function ToolToggle({
       <Icon name={tool} {...GLYPH} />
       {/* Disabled, not unmounted: tearing every tooltip out of the tree at the
           moment a reorder starts costs a hitch on the first frame of the drag. */}
-      <Tooltip text={tip} shortcut={shortcut} disabled={draggingSlot !== null} />
+      <Tooltip text={tip} shortcut={shortcut} hint={hint} disabled={draggingSlot !== null} />
     </Toggle>
   );
 }
@@ -794,6 +797,7 @@ function ExpandedToolbar({ onMinimize, drag }: { onMinimize: () => void; drag: D
                 slot={t}
                 tip={lbl(face)}
                 shortcut={SHORTCUTS[face]}
+                hint={toolHint(face)}
                 reorderIndex={i}
                 onReorderPointerDown={reorder.onPointerDown}
                 // The click that lands a reorder must not also switch tools.
