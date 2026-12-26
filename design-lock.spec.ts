@@ -21,9 +21,13 @@ for (const path of PAGES) {
         window.scrollTo(0, 0);
         await document.fonts.ready;
         await Promise.all(
-          [...document.images].map((i) => (i.complete ? 0 : new Promise((r) => {
-            i.onload = i.onerror = r;
-          }))),
+          [...document.images].map((i) =>
+            i.complete
+              ? 0
+              : new Promise((r) => {
+                  i.onload = i.onerror = r;
+                }),
+          ),
         );
       });
       await expect(page).toHaveScreenshot({ fullPage: true, animations: 'disabled', maxDiffPixelRatio: 0.001 });
