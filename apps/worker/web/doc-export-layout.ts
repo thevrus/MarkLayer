@@ -1,15 +1,7 @@
 import { hexToRgba, inView, opBounds, renderOp } from '@ext/lib/renderer';
 import type { AreaOp, CommentOp, DrawOp, SelectionOp } from '@ext/lib/types';
 import { canReply, type PageAnchor, REDACT_FILL } from '@marklayer/types/ops';
-import { fromPageFraction } from './docAnchor';
-
-/** A page's box in the framed document's coordinates, the space every mark is stored in. */
-export interface PageBox {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
+import { fromPageFraction, type PageBox } from './docAnchor';
 
 /** The affine map from document space onto one page's output pixels, as `setTransform(a, 0, 0, d, e, f)` takes it. */
 export function pageTransform({ box, out }: { box: PageBox; out: { width: number; height: number } }) {

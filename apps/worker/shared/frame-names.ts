@@ -16,6 +16,7 @@ export const FRAME_MESSAGE = {
   anchorsResolved: 'ml-agent-anchors-resolved',
   picked: 'ml-agent-picked',
   resolved: 'ml-agent-resolved',
+  docPages: 'ml-doc-pages',
 } as const;
 
 export const PARENT_MESSAGE = { scrollSync: 'ml-scroll-sync', scrollTo: 'ml-scroll-to' } as const;

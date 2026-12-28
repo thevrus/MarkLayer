@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { DrawOp } from '@ext/lib/types';
-import { type PageBox, pageTransform, paintPageMarks, pinPoint } from './doc-export-layout';
+import { pageTransform, paintPageMarks, pinPoint } from './doc-export-layout';
+import type { PageBox } from './docAnchor';
 
 // doc.html stacks pages in a flex column with 12px margins, so 24px gutters that do not collapse.
 const stack = ({ count, width, height, left }: { count: number; width: number; height: number; left: number }) =>

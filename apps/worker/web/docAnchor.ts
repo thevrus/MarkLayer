@@ -43,7 +43,8 @@ function pageAt({ doc, clientX, clientY }: { doc: Document; clientX: number; cli
   return best?.el;
 }
 
-interface Box {
+/** A page's box: in client px where a point is being placed, in document px from `measurePages`. */
+export interface PageBox {
   left: number;
   top: number;
   width: number;
@@ -55,12 +56,34 @@ interface Box {
  * silently misplaces every mark when it is wrong — the scroll offset's sign, the
  * normalisation — is testable on plain numbers.
  */
-export function toPageFraction({ box, clientX, clientY }: { box: Box; clientX: number; clientY: number }) {
+export function toPageFraction({ box, clientX, clientY }: { box: PageBox; clientX: number; clientY: number }) {
   return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
 }
 
-export function fromPageFraction({ box, anchor }: { box: Box; anchor: PageAnchor }) {
+export function fromPageFraction({ box, anchor }: { box: PageBox; anchor: PageAnchor }) {
   return { x: box.left + anchor.x * box.width, y: box.top + anchor.y * box.height };
+}
+
+/**
+ * Every page box in a paginated document, by page number, in document px. Measured rather than
+ * recomputed from the viewer's fit-to-width rule, so it matches what the reader sees, gutters
+ * and floored page sizes included.
+ */
+export function measurePages(doc: Document): Map<number, PageBox> {
+  const win = doc.defaultView;
+  const pages = new Map<number, PageBox>();
+  for (const el of doc.querySelectorAll(PAGE_SELECTOR)) {
+    const page = pageNumber(el);
+    const r = el.getBoundingClientRect();
+    if (page === undefined || r.width === 0 || r.height === 0) continue;
+    pages.set(page, {
+      left: r.left + (win?.scrollX ?? 0),
+      top: r.top + (win?.scrollY ?? 0),
+      width: r.width,
+      height: r.height,
+    });
+  }
+  return pages;
 }
 
 /** Bind a point in the framed document's space to the page under it. */

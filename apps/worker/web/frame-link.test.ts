@@ -53,6 +53,17 @@ describe('the frame link', () => {
     expect(l.resolved.value.get('pin')?.y).toBe(100);
   });
 
+  test("a document's pages go with it, and a late report does not bring them back", () => {
+    const { l, state } = link();
+    const report = (doc: string) => l.receive({ type: FRAME_MESSAGE.docPages, doc, pages: [{ top: 12, height: 900 }] });
+    state('a');
+    report('a');
+    expect(l.pages.value?.doc).toBe('a');
+    state('b');
+    report('a');
+    expect(l.pages.value).toBeNull();
+  });
+
   test('a new page is sent the jobs it has not heard', () => {
     const { l, sent, state } = link();
     l.setJobs([{ id: 'pin', docX: 1, docY: 2 }]);

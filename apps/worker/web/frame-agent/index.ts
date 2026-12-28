@@ -19,9 +19,10 @@ const NO_SCROLLBARS_STYLE_ID = 'ml-no-scrollbars';
  * The viewer's hands inside the framed page: it reports load state, scroll, pointer and
  * mutations, and carries out freeze, still, scroll and anchors, all over `postMessage`, so the
  * viewer never has to touch this document and keeps working once the page has its own origin.
+ * Returns the id it stamps on this document's messages, or null when nothing frames the page.
  */
-export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
-  if (window.parent === window) return;
+export function startFrameAgent({ appOrigin }: { appOrigin: string }): string | null {
+  if (window.parent === window) return null;
   const doc = document;
   const post = (message: FrameMessage) => window.parent.postMessage(message, appOrigin);
 
@@ -123,6 +124,7 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): void {
 
   listenForCommands({ win: window, appOrigin, run: (command) => obey({ command, doc, docId, anchors, post }) });
   sendState();
+  return docId;
 }
 
 /** A body holding elements or mere text (`<body>OK</body>`): either is a page worth revealing. */

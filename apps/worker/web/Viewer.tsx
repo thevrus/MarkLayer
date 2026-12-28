@@ -30,6 +30,7 @@ import { AudioUnblockPrompt, FollowIndicator, VideoBubbles, ViewOnlyBadge, Voice
 import { ViewerStage } from './ViewerStage';
 import { AuthoringChrome } from './viewer/AuthoringChrome';
 import { GuestHint } from './viewer/GuestHint';
+import { PageNav } from './viewer/PageNav';
 import { PhoneBar } from './viewer/PhoneBar';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
 import { useCommentDeepLink } from './viewer/useCommentDeepLink';
@@ -225,6 +226,7 @@ export default function Viewer() {
             <CommandPanel />
           </Suspense>
         )}
+        {!chromeHidden && !isStillFrame.value && <PageNav />}
         {/* One bar at the bottom: the phone's, or the desktop toolbar (a guest's badge in its place). */}
         {!chromeHidden && (compactChrome.value ? <PhoneBar /> : readonly ? <ViewOnlyBadge /> : <Toolbar />)}
         {!chromeHidden && !readonly && <AuthoringChrome />}

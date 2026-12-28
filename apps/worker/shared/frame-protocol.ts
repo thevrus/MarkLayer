@@ -84,6 +84,10 @@ export type AnchorResult = z.infer<typeof anchorResultSchema>;
 export const heldAnchorsSchema = z.object({ ids: z.array(z.string()), scrollY: z.number() });
 export type HeldAnchors = z.infer<typeof heldAnchorsSchema>;
 
+/** Where one page of a paginated document sits, in the frame's document px. */
+export const pageSpanSchema = z.object({ top: z.number(), height: z.number() });
+export type PageSpan = z.infer<typeof pageSpanSchema>;
+
 /** The framed page's own viewport: `clientWidth` stops short of a scrollbar, `width` does not. */
 export const frameViewportSchema = z.object({ width: z.number(), height: z.number(), clientWidth: z.number() });
 export type FrameViewport = z.infer<typeof frameViewportSchema>;
@@ -145,6 +149,8 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     pdf: z.optional(pageAnchorSchema),
   }),
   z.object({ type: z.literal(FRAME_MESSAGE.resolved), req: z.number(), doc: z.string(), result: anchorResultSchema }),
+  // doc.html's pages in order, once they are laid out and again whenever that layout can move.
+  z.object({ type: z.literal(FRAME_MESSAGE.docPages), doc: z.string(), pages: z.array(pageSpanSchema) }),
 ]);
 
 export type FrameMessage = z.infer<typeof frameMessageSchema>;

@@ -8,7 +8,7 @@
 // is in it, and the proxy has already settled the question for a remote one.
 
 import { FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
-import { DOC_PAGE_ATTR } from './docAnchor';
+import { DOC_PAGE_ATTR, measurePages } from './docAnchor';
 import { bytesUrl, parseUrl } from './docSource';
 import { startFrameAgent } from './frame-agent';
 
@@ -106,11 +106,31 @@ function speakFrameProtocol() {
   window.addEventListener('keydown', forward('keydown'));
   window.addEventListener('keyup', forward('keyup'));
   post({ type: FRAME_MESSAGE.ready });
-  startFrameAgent({ appOrigin: origin });
+  return { post, doc: startFrameAgent({ appOrigin: origin }) };
 }
 
-speakFrameProtocol();
+/** Tells the viewer where the pages are, for its page control. */
+function reportPages({ post, doc }: { post: (message: FrameMessage) => void; doc: string }) {
+  const firstPage = document.querySelector(`[${DOC_PAGE_ATTR}]`);
+  let sentTop: number | null = null;
+  const send = () => {
+    // Pages keep their size, so a resize only ever shifts the whole stack, when a short one re-centres.
+    const top = firstPage ? firstPage.getBoundingClientRect().top + window.scrollY : null;
+    if (top === sentTop) return;
+    sentTop = top;
+    const pages = Array.from(measurePages(document).values(), ({ top, height }) => ({ top, height }));
+    post({ type: FRAME_MESSAGE.docPages, doc, pages });
+  };
+  send();
+  window.addEventListener('resize', send);
+}
 
-main().catch((error: unknown) => {
-  renderError(`Could not load this file: ${describeError(error)}`);
-});
+const { post, doc } = speakFrameProtocol();
+
+main()
+  .then(() => {
+    if (doc) reportPages({ post, doc });
+  })
+  .catch((error: unknown) => {
+    renderError(`Could not load this file: ${describeError(error)}`);
+  });

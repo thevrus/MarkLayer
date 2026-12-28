@@ -1,6 +1,6 @@
 import type { DrawOp } from '@ext/lib/types';
-import { type PageBox, paintPageMarks } from './doc-export-layout';
-import { DOC_PAGE_ATTR } from './docAnchor';
+import { paintPageMarks } from './doc-export-layout';
+import { measurePages, type PageBox } from './docAnchor';
 import { bytesUrl } from './docSource';
 import type { ImagePage } from './pdf-writer';
 
@@ -8,28 +8,6 @@ import type { ImagePage } from './pdf-writer';
 const PDF_SCALE = 2;
 const MAX_PAGE_PIXELS = 6_000_000;
 const JPEG_QUALITY = 0.92;
-
-/**
- * Every page box in the live viewer, in document space. Measured rather than
- * recomputed from the viewer's fit-to-width rule, so the marks land wherever
- * the reader saw them, gutters and floored page sizes included.
- */
-function measurePages(doc: Document): Map<number, PageBox> {
-  const win = doc.defaultView;
-  const pages = new Map<number, PageBox>();
-  for (const el of doc.querySelectorAll(`[${DOC_PAGE_ATTR}]`)) {
-    const page = Number.parseInt(el.getAttribute(DOC_PAGE_ATTR) ?? '', 10);
-    const r = el.getBoundingClientRect();
-    if (!(page > 0) || r.width === 0 || r.height === 0) continue;
-    pages.set(page, {
-      left: r.left + (win?.scrollX ?? 0),
-      top: r.top + (win?.scrollY ?? 0),
-      width: r.width,
-      height: r.height,
-    });
-  }
-  return pages;
-}
 
 export function canvasBlob({ canvas, type, quality }: { canvas: HTMLCanvasElement; type: string; quality?: number }) {
   return new Promise<Blob>((resolve, reject) =>
