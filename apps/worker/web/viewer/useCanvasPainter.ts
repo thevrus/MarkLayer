@@ -54,7 +54,8 @@ export function useCanvasPainter({
     // the container alone scales the frame under whichever panel is open. The
     // floor keeps a narrow window from fitting the frame down to a sliver; past
     // it the frame keeps its size and the row scrolls.
-    const availW = dev === 'desktop' ? containerW : Math.max(MIN_DEVICE_FIT_WIDTH, containerW - dockedPanelsWidth());
+    const besidePanels = containerW - dockedPanelsWidth();
+    const availW = dev === 'desktop' ? besidePanels : Math.max(MIN_DEVICE_FIT_WIDTH, besidePanels);
     const refW = dev === 'desktop' ? originalWidth.value || availW : DEVICE_WIDTHS[dev];
     const z = viewerZoom.value;
     // The landing's embedded room fills a desk as wide as the screen; upscaling a

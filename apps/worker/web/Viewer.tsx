@@ -17,6 +17,7 @@ import { AGENT_COMMAND, FRAME_MESSAGE, tellFrameAgent } from '../shared/frame-pr
 import type { Firewall } from '../shared/proxy-errors';
 import { isRestrictedUrl } from '../shared/restricted-hosts';
 import { placeRedaction } from './anchor-jobs';
+import { publishPanelInsets } from './DockedPanel';
 import { useFrameScrollerMirror } from './iframeOverlay';
 import { ProjectTabs } from './ProjectTabs';
 import { annotationId, openProject, originalWidth, pageUrl, projectId } from './projects';
@@ -114,6 +115,7 @@ export default function Viewer() {
   useViewerLink(frameRef);
   useFrameScrollerMirror(frameRef);
   usePageTimeline(frameRef);
+  useSignalEffect(publishPanelInsets);
   useSignalEffect(watchUse);
   useViewerKeymap({ scrollTo: scrollToAnnotation });
   useCommentDeepLink({ scrollTo: scrollToAnnotation });

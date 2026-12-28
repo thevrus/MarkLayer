@@ -17,6 +17,7 @@ export const FRAME_MESSAGE = {
   picked: 'ml-agent-picked',
   resolved: 'ml-agent-resolved',
   docPages: 'ml-doc-pages',
+  docThumb: 'ml-doc-thumb',
 } as const;
 
 export const PARENT_MESSAGE = { scrollSync: 'ml-scroll-sync', scrollTo: 'ml-scroll-to' } as const;
@@ -31,3 +32,6 @@ export const AGENT_COMMAND = {
   pick: 'ml-agent-pick',
   resolve: 'ml-agent-resolve',
 } as const;
+
+/** What the viewer asks of doc.html itself, which the agent in every proxied page knows nothing about. */
+export const DOC_COMMAND = { thumbs: 'ml-doc-thumbs' } as const;

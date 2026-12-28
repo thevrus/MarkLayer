@@ -9,7 +9,6 @@ import { deviceModeSchema } from '@marklayer/types/ops';
 import { effect, type Signal } from '@preact/signals';
 import { capture, setRole } from './analytics';
 import { commentHashSync, parseCommentHash } from './comment-link';
-import { wirePanelInsets } from './DockedPanel';
 import { fromBase64 } from './encoding';
 import { annotationId, currentPageIdx, originalWidth, pageUrl, projectId } from './projects';
 import { focusedAnnotationId, pendingCommentLink, wirePanelState } from './ui-state';
@@ -86,7 +85,6 @@ function readStoredZoom(): number | 'auto' {
 
 function wireViewerEffects() {
   wirePanelState();
-  wirePanelInsets();
 
   // The focused comment is the URL's `#c=`, so a copied tab link lands on it.
   // replaceState only: focusing is navigation within the room, not between pages.

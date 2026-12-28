@@ -28,6 +28,7 @@ import { PlacedMarks, ScrollPlane } from './ScrollPlane';
 import { HOME_LINK_PROPS, Logo, TextInputOverlay } from './shared';
 import { annotationPanelOpen, commentPopover, selectionPopover, showAnnotationPanel, textInput } from './ui-state';
 import { DockedInfoPanel, InfoPanel } from './ViewerInfoPanel';
+import { PagesPanel } from './viewer/PagesPanel';
 import { viewerLink } from './viewer/viewerLink';
 import {
   compactChrome,
@@ -568,6 +569,7 @@ export function ViewerStage() {
         )}
       >
         {docked && <DockedInfoPanel />}
+        <PagesPanel />
         <DeviceFrame />
         {docked && <DockedAnnotationPanel {...panels} />}
       </div>

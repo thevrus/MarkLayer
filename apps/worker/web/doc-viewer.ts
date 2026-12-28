@@ -7,10 +7,11 @@
 // url: an upload is served from `/f/{id}`, a path that says nothing about what
 // is in it, and the proxy has already settled the question for a remote one.
 
-import { FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
+import { docCommandSchema, FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
 import { DOC_PAGE_ATTR, measurePages } from './docAnchor';
 import { bytesUrl, parseUrl } from './docSource';
 import { startFrameAgent } from './frame-agent';
+import type { RenderThumb } from './pdf-render';
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -61,7 +62,8 @@ async function renderImage({ blob, root }: { blob: Blob; root: HTMLElement }): P
   root.appendChild(container);
 }
 
-async function main(): Promise<void> {
+/** Puts the document on the page. A PDF hands back the way to draw its thumbnails. */
+async function main(): Promise<RenderThumb | null> {
   const url = new URLSearchParams(location.search).get('url');
   if (!url) throw new Error('Missing "url" query parameter.');
 
@@ -74,12 +76,12 @@ async function main(): Promise<void> {
 
   if (contentType.startsWith('image/')) {
     await renderImage({ blob: await response.blob(), root });
-    return;
+    return null;
   }
 
   // pdf.js and its worker are ~1MB, and an image never needs a byte of it.
   const { renderPdf } = await import('./pdf-render');
-  await renderPdf({ bytes: await response.arrayBuffer(), root });
+  return renderPdf({ bytes: await response.arrayBuffer(), root });
 }
 
 /**
@@ -106,7 +108,7 @@ function speakFrameProtocol() {
   window.addEventListener('keydown', forward('keydown'));
   window.addEventListener('keyup', forward('keyup'));
   post({ type: FRAME_MESSAGE.ready });
-  return { post, doc: startFrameAgent({ appOrigin: origin }) };
+  return { post, origin, doc: startFrameAgent({ appOrigin: origin }) };
 }
 
 /** Tells the viewer where the pages are, for its page control. */
@@ -118,18 +120,60 @@ function reportPages({ post, doc }: { post: (message: FrameMessage) => void; doc
     const top = firstPage ? firstPage.getBoundingClientRect().top + window.scrollY : null;
     if (top === sentTop) return;
     sentTop = top;
-    const pages = Array.from(measurePages(document).values(), ({ top, height }) => ({ top, height }));
+    const pages = Array.from(measurePages(document).values(), ({ top, width, height }) => ({ top, width, height }));
     post({ type: FRAME_MESSAGE.docPages, doc, pages });
   };
   send();
   window.addEventListener('resize', send);
 }
 
-const { post, doc } = speakFrameProtocol();
+/** Draws the thumbnails the viewer asks for, one at a time so the page being read keeps the worker's attention. */
+function serveThumbs({
+  render,
+  post,
+  origin,
+  doc,
+}: {
+  render: RenderThumb;
+  post: (message: FrameMessage) => void;
+  origin: string;
+  doc: string;
+}) {
+  const started = new Set<number>();
+  let wanted: number[] = [];
+  let drawing = false;
+  const draw = async () => {
+    if (drawing) return;
+    drawing = true;
+    for (let page = wanted.shift(); page !== undefined; page = wanted.shift()) {
+      if (started.has(page)) continue;
+      started.add(page);
+      try {
+        const src = await render(page);
+        if (src) post({ type: FRAME_MESSAGE.docThumb, doc, page, src });
+      } catch (error) {
+        console.error('failed to render PDF thumbnail', error);
+      }
+    }
+    drawing = false;
+  };
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== origin) return;
+    const command = docCommandSchema.safeParse(e.data);
+    if (!command.success || command.data.doc !== doc) return;
+    wanted = [...command.data.pages];
+    void draw();
+  });
+}
+
+const { post, origin, doc } = speakFrameProtocol();
 
 main()
-  .then(() => {
-    if (doc) reportPages({ post, doc });
+  .then((render) => {
+    if (!doc) return;
+    // Listening before the pages are announced, which is what makes the viewer ask.
+    if (render) serveThumbs({ render, post, origin, doc });
+    reportPages({ post, doc });
   })
   .catch((error: unknown) => {
     renderError(`Could not load this file: ${describeError(error)}`);

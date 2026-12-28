@@ -123,7 +123,30 @@ export function loadPdf(bytes: ArrayBuffer): Promise<PDFDocumentProxy> {
   return getDocument({ data: bytes }).promise;
 }
 
-export async function renderPdf({ bytes, root }: { bytes: ArrayBuffer; root: HTMLElement }): Promise<void> {
+/** Twice the width the page list shows one at, for a dense screen. */
+const THUMB_WIDTH = 240;
+
+/** Draws one page in miniature, as a data URL: a blob URL would die with this frame. */
+export type RenderThumb = (page: number) => Promise<string | null>;
+
+function thumbRenderer(entries: PageEntry[]): RenderThumb {
+  return async (pageNumber) => {
+    const page = entries[pageNumber - 1]?.page;
+    if (!page) return null;
+    const viewport = page.getViewport({ scale: THUMB_WIDTH / page.getViewport({ scale: 1 }).width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    await page.render({ canvas, viewport }).promise;
+    const src = canvas.toDataURL('image/jpeg', 0.8);
+    canvas.width = 0;
+    // Drops the decoded page, or scrolling the list would keep every one of them.
+    page.cleanup();
+    return src;
+  };
+}
+
+export async function renderPdf({ bytes, root }: { bytes: ArrayBuffer; root: HTMLElement }): Promise<RenderThumb> {
   const pdf = await loadPdf(bytes);
 
   const entries = await loadPages({ pdf, root });
@@ -134,4 +157,5 @@ export async function renderPdf({ bytes, root }: { bytes: ArrayBuffer; root: HTM
   // the width computed at load time. Not required for v1.
   observeForLazyPaint(entries);
   await paintPage(firstEntry);
+  return thumbRenderer(entries);
 }

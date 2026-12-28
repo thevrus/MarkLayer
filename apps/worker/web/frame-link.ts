@@ -39,6 +39,8 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
   const held = signal<HeldAnchors | null>(null);
   /** The pages of the PDF or image in the frame, in order; null for a web page, or before they are laid out. */
   const pages = signal<{ doc: string; spans: PageSpan[] } | null>(null);
+  /** Thumbnails of those pages drawn so far, by page number. */
+  const thumbs = signal<ReadonlyMap<number, string>>(new Map());
   /** The document in the frame, by the id its agent stamps on everything it says. */
   let doc: string | null = null;
   /** Documents the frame has moved on from: a late word from one of them describes nothing on screen. */
@@ -49,6 +51,11 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
   /** The newest pick per caller key, so an answer to one it has since replaced is dropped. */
   const latestPick = new Map<string, number>();
 
+  const clearPages = () => {
+    pages.value = null;
+    thumbs.value = new Map();
+  };
+
   /** Follows the frame onto a document it has not seen; false for one it already left. */
   const follow = (id: string): boolean => {
     if (left.has(id)) return false;
@@ -58,7 +65,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
     // Site-wide marks share ids across pages; the last page's spots would show until this one answers.
     resolved.value = new Map([...resolved.peek()].filter(([key]) => !key.startsWith('site:')));
     held.value = null;
-    pages.value = null;
+    clearPages();
     // A new page knows none of the anchors yet; the old one's positions stay up until it answers.
     send({ type: AGENT_COMMAND.anchors, jobs });
     return true;
@@ -77,6 +84,9 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         break;
       case FRAME_MESSAGE.docPages:
         if (follow(message.doc)) pages.value = { doc: message.doc, spans: message.pages };
+        break;
+      case FRAME_MESSAGE.docThumb:
+        if (follow(message.doc)) thumbs.value = new Map(thumbs.peek()).set(message.page, message.src);
         break;
       case FRAME_MESSAGE.picked: {
         const reply = pending.get(message.req);
@@ -124,6 +134,8 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
     viewport,
     held,
     pages,
+    thumbs,
+    clearPages,
     receive,
     setJobs: (next: AnchorJob[]) => {
       jobs = next;

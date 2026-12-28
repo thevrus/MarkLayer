@@ -2,11 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import { currentPage, pageScrollTop, parsePageInput } from './doc-pages';
 
 const stack = ({ count, height }: { count: number; height: number }) =>
-  Array.from({ length: count }, (_, i) => ({ top: 12 + i * (height + 24), height }));
+  Array.from({ length: count }, (_, i) => ({ top: 12 + i * (height + 24), width: 1000, height }));
 
 /** Where the browser stops, so a jump near the end lands short of the page's top. */
 const land = ({ pages, page, viewHeight }: { pages: ReturnType<typeof stack>; page: number; viewHeight: number }) => {
-  const last = pages[pages.length - 1] ?? { top: 0, height: 0 };
+  const last = pages[pages.length - 1] ?? { top: 0, width: 0, height: 0 };
   return Math.min(pageScrollTop({ pages, page }) ?? 0, Math.max(0, last.top + last.height + 12 - viewHeight));
 };
 

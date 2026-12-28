@@ -55,13 +55,20 @@ describe('the frame link', () => {
 
   test("a document's pages go with it, and a late report does not bring them back", () => {
     const { l, state } = link();
-    const report = (doc: string) => l.receive({ type: FRAME_MESSAGE.docPages, doc, pages: [{ top: 12, height: 900 }] });
+    const report = (doc: string) =>
+      l.receive({ type: FRAME_MESSAGE.docPages, doc, pages: [{ top: 12, width: 700, height: 900 }] });
+    const draw = (doc: string) =>
+      l.receive({ type: FRAME_MESSAGE.docThumb, doc, page: 1, src: 'data:image/jpeg;base64,AA' });
     state('a');
     report('a');
+    draw('a');
     expect(l.pages.value?.doc).toBe('a');
+    expect(l.thumbs.value.size).toBe(1);
     state('b');
     report('a');
+    draw('a');
     expect(l.pages.value).toBeNull();
+    expect(l.thumbs.value.size).toBe(0);
   });
 
   test('a new page is sent the jobs it has not heard', () => {

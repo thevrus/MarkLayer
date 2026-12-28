@@ -13,6 +13,7 @@ import { refit, stepCanvasZoom, zoomCanvasTo } from '../deviceCamera';
 import { focusedAnnotationId, showAnnotationPanel, showBoard, showCommandPanel, showInfoPanel } from '../ui-state';
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { deviceOverview, isReadonly, stepZoom, viewerZoom } from '../viewer-state';
+import { documentPages, goToPage, pageOnScreen } from './documentPages';
 import { viewerEscape } from './viewerEscape';
 
 type Handler = (e: KeyboardEvent) => void;
@@ -32,6 +33,20 @@ const inOverview =
   (fn: () => void): Handler =>
   (e) => {
     if (deviceOverview.value) pd(fn)(e);
+  };
+
+/** Controls with their own use for the arrows, Home and End: a field, the zoom slider, a menu, a media scrubber. */
+const OWNS_ARROWS =
+  'input, textarea, select, video, audio, [contenteditable], [role="menu"], [role="listbox"], [role="tablist"], [role="slider"], [role="dialog"]';
+
+/** Turns the page of a PDF. A web page keeps these keys, as does whatever is focused or open over the document. */
+const turnPage =
+  (to: () => number): Handler =>
+  (e) => {
+    if (e.defaultPrevented || !documentPages.value.length || showBoard.value || deviceOverview.value) return;
+    if (e.target instanceof Element && e.target.closest(OWNS_ARROWS)) return;
+    e.preventDefault();
+    goToPage(to());
   };
 
 const BINDINGS: KeyBinding[] = [
@@ -60,6 +75,10 @@ const BINDINGS: KeyBinding[] = [
   },
   { keys: 'Shift+Digit1', on: inOverview(refit) },
   { keys: 'Shift+Digit0', on: inOverview(() => zoomCanvasTo(1)) },
+  { keys: 'ArrowLeft', on: turnPage(() => pageOnScreen.value - 1) },
+  { keys: 'ArrowRight', on: turnPage(() => pageOnScreen.value + 1) },
+  { keys: 'Home', on: turnPage(() => 1) },
+  { keys: 'End', on: turnPage(() => documentPages.value.length) },
   { keys: 'Escape', on: viewerEscape },
 ];
 

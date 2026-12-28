@@ -42,6 +42,9 @@ export const showInfoPanel = signal(false);
 /** What the info panel actually renders on — ⌘/ closes it without forgetting it was open. */
 export const infoPanelOpen = computed(() => showInfoPanel.value && !uiHidden.value);
 
+/** Page thumbnails were asked for; `pagesPanelOpen` is whether there is a PDF, and room, to show them. */
+export const showPagesPanel = signal(false);
+
 export const showAnnotationPanel = signal(false);
 
 /** What the panel actually renders on — hiding the UI closes it without forgetting it was open. */
