@@ -59,8 +59,7 @@ function PageList() {
           if (isIntersecting) near.add(page);
           else near.delete(page);
         }
-        const have = viewerLink.thumbs.peek();
-        const pages = [...near].filter((page) => !have.has(page)).sort((a, b) => a - b);
+        const pages = [...near].sort((a, b) => a - b);
         tellViewerFrame({ type: DOC_COMMAND.thumbs, doc, pages });
       },
       { root: list, rootMargin: '50% 0px' },

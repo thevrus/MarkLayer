@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { buildFrameAgent, GENERATED_PATH } from '../../../scripts/build-frame-agent';
 import { AGENT_COMMAND, type AgentCommand } from '../../../shared/frame-protocol';
-import { listenForCommands } from '../../../web/frame-agent/commands';
+import { listenForCommands, parseAgentCommand } from '../../../web/frame-agent/commands';
 
 GlobalRegistrator.register({ url: 'https://marklayer.test/proxied' });
 const { hasBody } = await import('../../../web/frame-agent/index');
@@ -35,7 +35,7 @@ describe('the frame agent', () => {
     const parent = { name: 'the viewer' };
     const win = Object.assign(new EventTarget(), { parent });
     const obeyed: AgentCommand[] = [];
-    listenForCommands({ win, appOrigin: APP, run: (command) => obeyed.push(command) });
+    listenForCommands({ win, appOrigin: APP, parse: parseAgentCommand, run: (command) => obeyed.push(command) });
     const send = ({ source, origin }: { source: object; origin: string }) => {
       const event = new MessageEvent('message', { data: { type: AGENT_COMMAND.still }, origin });
       Object.defineProperty(event, 'source', { value: source });

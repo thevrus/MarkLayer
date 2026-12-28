@@ -11,6 +11,7 @@ import { docCommandSchema, FRAME_MESSAGE, type FrameMessage } from '../shared/fr
 import { DOC_PAGE_ATTR, measurePages } from './docAnchor';
 import { bytesUrl, parseUrl } from './docSource';
 import { startFrameAgent } from './frame-agent';
+import { listenForCommands } from './frame-agent/commands';
 import type { RenderThumb } from './pdf-render';
 
 function describeError(error: unknown): string {
@@ -157,12 +158,15 @@ function serveThumbs({
     }
     drawing = false;
   };
-  window.addEventListener('message', (e) => {
-    if (e.source !== window.parent || e.origin !== origin) return;
-    const command = docCommandSchema.safeParse(e.data);
-    if (!command.success || command.data.doc !== doc) return;
-    wanted = [...command.data.pages];
-    void draw();
+  listenForCommands({
+    win: window,
+    appOrigin: origin,
+    parse: (data) => docCommandSchema.safeParse(data).data ?? null,
+    run: (command) => {
+      if (command.doc !== doc) return;
+      wanted = command.pages;
+      void draw();
+    },
   });
 }
 

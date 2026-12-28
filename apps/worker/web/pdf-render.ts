@@ -96,22 +96,36 @@ async function loadPages({ pdf, root }: { pdf: PDFDocumentProxy; root: HTMLEleme
   });
 }
 
+/** How long scrolling must bring no page near or take one away before the near ones are painted. */
+const SETTLE_MS = 100;
+
 function observeForLazyPaint(entries: PageEntry[]): void {
   const byContainer = new Map<Element, PageEntry>(entries.map((entry) => [entry.container, entry]));
+  const near = new Set<PageEntry>();
+  let settle: number | undefined;
+  const paintNear = () => {
+    for (const entry of near) {
+      // Painted pages are left in place — they are never torn down again,
+      // since annotation anchoring depends on the containers staying put. So
+      // stop watching one: every later crossing would re-enter and return.
+      observer.unobserve(entry.container);
+      paintPage(entry).catch((error: unknown) => {
+        console.error('failed to render PDF page', error);
+      });
+    }
+    near.clear();
+  };
   const observer = new IntersectionObserver(
     (observedEntries) => {
-      for (const observed of observedEntries) {
-        if (!observed.isIntersecting) continue;
-        const entry = byContainer.get(observed.target);
+      for (const { target, isIntersecting } of observedEntries) {
+        const entry = byContainer.get(target);
         if (!entry) continue;
-        // Painted pages are left in place — they are never torn down again,
-        // since annotation anchoring depends on the containers staying put. So
-        // stop watching one: every later crossing would re-enter and return.
-        observer.unobserve(observed.target);
-        paintPage(entry).catch((error: unknown) => {
-          console.error('failed to render PDF page', error);
-        });
+        if (isIntersecting) near.add(entry);
+        else near.delete(entry);
       }
+      // A held arrow key passes dozens of pages a second, and each one painted is ~40MB kept for good.
+      window.clearTimeout(settle);
+      settle = window.setTimeout(paintNear, SETTLE_MS);
     },
     { rootMargin: '200% 0px' },
   );

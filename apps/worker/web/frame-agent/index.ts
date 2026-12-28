@@ -10,7 +10,7 @@ import {
 import { AGENT_COMMAND, FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AgentCommand, FrameMessage } from '../../shared/frame-protocol';
 import { anchorKeeper, resolveJob } from './anchors';
-import { listenForCommands } from './commands';
+import { listenForCommands, parseAgentCommand } from './commands';
 
 const STILL_STYLE_ID = 'ml-still';
 const NO_SCROLLBARS_STYLE_ID = 'ml-no-scrollbars';
@@ -122,7 +122,12 @@ export function startFrameAgent({ appOrigin }: { appOrigin: string }): string | 
   );
   window.addEventListener('mousedown', (e) => sendPointer('down', e));
 
-  listenForCommands({ win: window, appOrigin, run: (command) => obey({ command, doc, docId, anchors, post }) });
+  listenForCommands({
+    win: window,
+    appOrigin,
+    parse: parseAgentCommand,
+    run: (command) => obey({ command, doc, docId, anchors, post }),
+  });
   sendState();
   return docId;
 }

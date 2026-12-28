@@ -19,8 +19,8 @@ import { currentPageIdx, pageUrl, projectPages, switchPage } from '../projects';
 import { shareRoom } from '../share-room';
 import { openSupportCard } from '../support-ui';
 import { switchTheme, THEMES } from '../theme-ui';
-import { focusedAnnotationId, showAnnotationPanel, showBoard, showInfoPanel, showPagesPanel } from '../ui-state';
-import { documentPages, pagesPanelOpen } from '../viewer/documentPages';
+import { focusedAnnotationId, showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
+import { documentPages, pagesPanelOpen, togglePagesPanel } from '../viewer/documentPages';
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { compactChrome, isReadonly, viewerZoom } from '../viewer-state';
 import type { Searchable } from './search';
@@ -146,18 +146,17 @@ function actionCommands(): Command[] {
         showInfoPanel.value = !showInfoPanel.peek();
       },
     },
-    documentPages.value.length > 0 && {
-      id: 'thumbnails',
-      group: 'actions',
-      title: pagesPanelOpen.value ? 'Hide page thumbnails' : 'Show page thumbnails',
-      keywords: 'pdf pages sidebar preview',
-      glyph: barGlyph(PanelLeft),
-      run: () => {
-        const open = pagesPanelOpen.peek();
-        showInfoPanel.value = false;
-        showPagesPanel.value = !open;
+    !compactChrome.value &&
+      documentPages.value.length > 0 && {
+        id: 'thumbnails',
+        group: 'actions',
+        title: pagesPanelOpen.value ? 'Hide page thumbnails' : 'Show page thumbnails',
+        keywords: 'pdf pages sidebar preview',
+        glyph: barGlyph(PanelLeft),
+        run: () => {
+          togglePagesPanel();
+        },
       },
-    },
     {
       id: 'zoom',
       group: 'actions',

@@ -1,8 +1,8 @@
 import { uiHidden } from '@ext/lib/ui-state';
-import { computed, signal } from '@preact/signals';
+import { batch, computed, signal } from '@preact/signals';
 import { AGENT_COMMAND } from '../../shared/frame-protocol';
 import { currentPage, pageScrollTop } from '../doc-pages';
-import { infoPanelOpen, showPagesPanel } from '../ui-state';
+import { infoPanelOpen, showInfoPanel, showPagesPanel } from '../ui-state';
 import { compactChrome, iframeScrollY } from '../viewer-state';
 import { tellViewerFrame, viewerLink } from './viewerLink';
 
@@ -42,3 +42,13 @@ export const pagesPanelOpen = computed(
     !uiHidden.value &&
     !compactChrome.value,
 );
+
+/** Every door to the thumbnails: opening them takes the edge back from Details. */
+export function togglePagesPanel() {
+  const open = !pagesPanelOpen.peek();
+  batch(() => {
+    showInfoPanel.value = false;
+    showPagesPanel.value = open;
+  });
+  return open;
+}

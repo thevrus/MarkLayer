@@ -86,18 +86,20 @@ export function parseAgentCommand(data: unknown): AgentCommand | null {
  * frames the proxy all post to this window too. Both checks, because `source` alone passes a
  * parent that navigated elsewhere and `origin` alone passes any frame at the app's origin.
  */
-export function listenForCommands({
+export function listenForCommands<T>({
   win,
   appOrigin,
+  parse,
   run,
 }: {
   win: Pick<EventTarget, 'addEventListener'> & { readonly parent: unknown };
   appOrigin: string;
-  run: (command: AgentCommand) => void;
+  parse: (data: unknown) => T | null;
+  run: (command: T) => void;
 }): void {
   win.addEventListener('message', (e) => {
     if (!(e instanceof MessageEvent) || e.source !== win.parent || e.origin !== appOrigin) return;
-    const command = parseAgentCommand(e.data);
+    const command = parse(e.data);
     if (command) run(command);
   });
 }

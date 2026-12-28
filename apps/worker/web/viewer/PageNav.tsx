@@ -7,10 +7,9 @@ import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 import { capture } from '../analytics';
 import { parsePageInput } from '../doc-pages';
-import { showInfoPanel, showPagesPanel } from '../ui-state';
 import { compactChrome } from '../viewer-state';
 import { useViewerFrame } from '../viewerFrame';
-import { documentPages, goToPage, pageOnScreen, pagesPanelOpen } from './documentPages';
+import { documentPages, goToPage, pageOnScreen, pagesPanelOpen, togglePagesPanel } from './documentPages';
 import { viewerLink } from './viewerLink';
 
 /** Which page of a PDF is on screen, and the way to another. Nothing for a web page, an image or a one-page file. */
@@ -31,11 +30,7 @@ function ThumbnailsButton() {
       type="button"
       aria-label="Page thumbnails"
       aria-pressed={open}
-      onClick={() => {
-        showInfoPanel.value = false;
-        showPagesPanel.value = !open;
-        capture('panel_toggled', { panel: 'pages', open: !open });
-      }}
+      onClick={() => capture('panel_toggled', { panel: 'pages', open: togglePagesPanel() })}
       class={cn(geist.ctl, open ? geist.ctlOn : geist.ctlIdle)}
     >
       <PanelLeft {...GLYPH} aria-hidden="true" />
