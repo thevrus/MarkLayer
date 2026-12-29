@@ -1,61 +1,75 @@
+import { ThreadHeader, ThreadReplies } from '@ext/components/ThreadCard';
+import { AgentMark } from '@ext/lib/agents';
+import { geist } from '@ext/lib/geist';
+import { glass } from '@ext/lib/glass';
 import { prefersReducedMotion } from '@ext/lib/media';
-import { STATUS_COLORS, STATUS_STYLES } from '@ext/lib/status-ui';
-import { type Signal, useSignal } from '@preact/signals';
+import { hexToRgba } from '@ext/lib/renderer';
+import { STATUS_STYLES } from '@ext/lib/status-ui';
+import type { CommentOp } from '@ext/lib/types';
+import { agentColor } from '@marklayer/types/agents';
+import type { Point, SelectionRect } from '@marklayer/types/ops';
+import { cn } from '@marklayer/ui/cn';
+import { type ReadonlySignal, type Signal, useSignal, useSignalEffect } from '@preact/signals';
 import { Check, Loader2 } from 'lucide-preact';
-import type { ComponentChildren, RefObject } from 'preact';
+import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { type SimpleIcon, siClaude, siLinear } from 'simple-icons';
 import { CursorArrow } from '../CursorArrow';
 import { CursorChat, CursorLabel } from '../CursorLabel';
+import { mergeLines } from './mergeLines';
 import { timerScope } from './timerScope';
 
-const MAYA = { name: 'Maya', color: '#e5484d' };
-const LEO = { name: 'Leo', color: '#0e9f6e' };
+const MAYA = { name: 'Maya', color: '#e5484d', authorId: 'demo-maya' };
+const LEO = { name: 'Leo', color: '#0e9f6e', authorId: 'demo-leo' };
+/** Named and assigned alike, which is how the thread knows an agent's own reply. */
+const CLAUDE = { name: 'Claude', color: agentColor('claude'), assignedAgent: 'Claude' };
 
-const COMMENT = 'Cut the lead to one sentence?';
-const REPLY = 'Agreed. Filing it.';
+const CHAT = 'do we need this line?';
+const COMMENT = 'Can we cut this sentence? The lead reads fine without it.';
+const LEO_REPLY = 'Yes, the first sentence covers it. Claude, take it out?';
+const CLAUDE_REPLY = 'Took it out in the draft. The rest of the lead is unchanged.';
 
 /** The story's beats, in order. The scene renders from the current one. */
-const STEP = { idle: 0, toPin: 1, comment: 2, draw: 3, reply: 4, filed: 5, fixing: 6, resolved: 7 } as const;
+const STEP = { idle: 0, mark: 1, comment: 2, reply: 3, fixing: 4, resolved: 5 } as const;
 
-/** Percentages of the desk. The pin sits in the article body, the thread opens to its right. */
-const PIN = { x: 62, y: 40 };
-const MAYA_AT = { rest: { x: 80, y: 20 }, pinning: { x: 62.6, y: 41.4 }, after: { x: 78, y: 29 } };
-const LEO_AT = { rest: { x: 55, y: 66 }, end: { x: 58.6, y: 43.6 } };
-/** Leo's pen stroke: a quadratic from his rest to just under the pin, which his cursor also rides. */
-const STROKE = { from: LEO_AT.rest, via: { x: 50, y: 52 }, to: LEO_AT.end };
-const DRAW_MS = 1200;
+/** Where the arrow's tip sits inside its 36px box, so a hand points with the tip and not the corner. */
+const TIP = 5;
+const PIN_RADIUS = 14;
+/** The finished thread and the room's toolbar under it: the card starts high enough to clear both. */
+const CARD_REACH = 370;
+/** The window width the card is drawn full size for; a narrower one shrinks it with the page, as far as it stays legible. */
+const FULL_WIDTH = 1000;
+const MIN_CARD_SCALE = 0.72;
+/** Where the two wait, as shares of the window, while there is nothing to review. */
+const REST = { maya: { x: 0.77, y: 0.3 }, leo: { x: 0.3, y: 0.7 } };
 
-const pct = ({ x, y }: { x: number; y: number }) => ({ left: `${x}%`, top: `${y}%` });
+const SWEEP_MS_PER_PX = 1.7;
+const sweepMs = (line: SelectionRect) => Math.max(260, line.width * SWEEP_MS_PER_PX);
 
-function strokePoint(t: number) {
-  const u = 1 - t;
-  const { from, via, to } = STROKE;
-  return {
-    x: u * u * from.x + 2 * u * t * via.x + t * t * to.x,
-    y: u * u * from.y + 2 * u * t * via.y + t * t * to.y,
-  };
+function replyOp({
+  who,
+  text,
+  ts,
+}: {
+  who: { name: string; color: string; authorId?: string; assignedAgent?: string };
+  text: string;
+  ts: number;
+}): CommentOp {
+  const { name, ...rest } = who;
+  return { id: `demo-${name}`, tool: 'comment', num: 0, text, x: 0, y: 0, ts, lineWidth: 2, author: name, ...rest };
 }
 
 interface PeerProps {
   name: string;
   color: string;
-  at: { x: number; y: number };
   /** A chat line mid-typing replaces the name, as a real cursor's does. */
   chat?: string;
-  /** Offsets the idle drift, so the two do not move in step. */
-  delay: number;
-  elRef?: RefObject<HTMLDivElement | null>;
+  elRef: RefObject<HTMLDivElement | null>;
 }
 
-/** A teammate on the board: the product's own cursor and tag, laid out as the hero's FakeCursors lay theirs. */
-function Peer({ name, color, at, chat, delay, elRef }: PeerProps) {
+/** A teammate in the room: the product's own cursor and tag, moved by `glide` through its transform. */
+function Peer({ name, color, chat, elRef }: PeerProps) {
   return (
-    <div
-      ref={elRef}
-      class="lp-peer absolute z-2 transition-[left,top] duration-900 ease-[cubic-bezier(0.16,1,0.3,1)]"
-      style={{ ...pct(at), animationDelay: `${delay}s` }}
-    >
+    <div ref={elRef} class="absolute top-0 left-0 z-2">
       <CursorArrow color={color} />
       <div class="absolute left-[26px] top-[30px]">
         <CursorLabel color={color}>{chat ? <CursorChat text={chat} /> : name}</CursorLabel>
@@ -64,56 +78,92 @@ function Peer({ name, color, at, chat, delay, elRef }: PeerProps) {
   );
 }
 
-/** Where an annotation went after the page: the destination's own mark, bare, and what happened there. */
-function Handoff({ icon, title, status }: { icon: SimpleIcon; title: string; status: string }) {
-  return (
-    <div class="lp-handoff flex w-[19rem] items-center gap-item rounded-xl bg-white px-panel py-group font-ui">
-      <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill={`#${icon.hex}`} aria-hidden="true">
-        <path d={icon.path} />
-      </svg>
-      <div class="min-w-0">
-        <p class="m-0 truncate text-ui font-medium text-ml-fg">{title}</p>
-        {/* Keyed on the text, so each new status settles in rather than swapping. */}
-        <p key={status} class="lp-crew-in m-0 mt-bond truncate text-meta text-ml-fg/60">
-          {status}
-        </p>
-      </div>
-    </div>
-  );
-}
+const badgeCls =
+  'absolute grid size-4 place-items-center rounded-full [box-shadow:0_0_0_1.5px_var(--ds-background-100)]';
 
-function Message({ who, children }: { who: { name: string; color: string }; children: ComponentChildren }) {
-  return (
-    <div class="lp-crew-in">
-      <p class="m-0 flex items-center gap-bond text-meta font-medium text-ml-fg">
-        <span class="size-2 rounded-full" style={{ background: who.color }} />
-        {who.name}
-      </p>
-      <p class="m-0 mt-bond min-h-[1.4em] text-ui text-ml-fg/80">{children}</p>
-    </div>
-  );
-}
-
-/** Thread open on the pin: Maya's comment, Leo's reply, and the agent's close. */
-function Thread({ step, comment, reply }: { step: number; comment: string; reply: string }) {
+/** The pin as `CommentPinCard` draws it: the author's colour throughout, the status on a corner badge. */
+function Pin({ step, at }: { step: number; at: Point }) {
+  const status = step >= STEP.resolved ? 'resolved' : step === STEP.fixing ? 'in_progress' : null;
   return (
     <div
-      class="lp-handoff lp-crew-in absolute z-1 flex w-[17rem] flex-col gap-item rounded-xl bg-white p-panel font-ui"
-      // Top edge level with the pin's; narrowed rather than cut where the desk ends short of 17rem.
-      style={{
-        left: `calc(${PIN.x}% + 22px)`,
-        top: `calc(${PIN.y}% - 12px)`,
-        maxWidth: `calc(${100 - PIN.x}% - 34px)`,
-      }}
+      class="lp-crew-in absolute z-1 grid size-7 place-items-center rounded-full text-meta font-semibold text-white shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]"
+      style={{ left: at.x - PIN_RADIUS, top: at.y - PIN_RADIUS, background: MAYA.color }}
     >
-      <Message who={MAYA}>{comment}</Message>
-      {step >= STEP.reply && <Message who={LEO}>{reply}</Message>}
-      {step >= STEP.resolved && (
-        <p class="lp-crew-in m-0 flex items-center gap-bond text-meta text-ml-fg/60">
-          <Check size={13} strokeWidth={2.5} style={{ color: STATUS_COLORS.resolved }} aria-hidden="true" />
-          Resolved by Claude Code
-        </p>
+      1
+      {status && (
+        <span class={cn(badgeCls, '-right-1 -bottom-1')} style={{ background: STATUS_STYLES[status].bg }}>
+          {status === 'resolved' ? (
+            <Check size={9} strokeWidth={2.5} />
+          ) : (
+            <Loader2 size={9} strokeWidth={2.75} class="animate-spin" />
+          )}
+        </span>
       )}
+      {(step === STEP.reply || step === STEP.fixing) && (
+        <span
+          class={cn(badgeCls, '-top-2 -right-2 bg-(--ds-background-100) text-micro font-medium text-(--ds-gray-1000)')}
+        >
+          1
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface Times {
+  comment: number;
+  reply: number;
+  resolved: number;
+}
+
+/** The open thread, from the parts the product's own card is assembled from. */
+function Thread({ step, at, scale, times }: { step: number; at: Point; scale: number; times: Times }) {
+  const closed = step >= STEP.resolved;
+  const replies = [
+    ...(step >= STEP.reply ? [replyOp({ who: LEO, text: LEO_REPLY, ts: times.reply })] : []),
+    ...(closed ? [replyOp({ who: CLAUDE, text: CLAUDE_REPLY, ts: times.resolved })] : []),
+  ];
+  return (
+    <div
+      class={cn(
+        'lp-thread lp-crew-in absolute z-1 w-[300px] origin-top-left overflow-hidden rounded-xl bg-(--ds-background-100)',
+        glass.font,
+      )}
+      style={{ left: at.x, top: at.y, scale: String(scale) }}
+    >
+      <ThreadHeader
+        uid={MAYA.authorId}
+        agent={undefined}
+        color={MAYA.color}
+        author={MAYA.name}
+        ts={times.comment}
+        priority={undefined}
+      />
+      {step >= STEP.fixing && (
+        <div class="flex items-center gap-bond px-panel pb-item text-meta font-medium text-(--ds-gray-900)">
+          {closed ? (
+            <AgentMark id="claude" size={11} />
+          ) : (
+            <Loader2
+              size={10}
+              strokeWidth={2.75}
+              class="animate-spin"
+              style={{ color: STATUS_STYLES.in_progress.color }}
+            />
+          )}
+          Claude
+        </div>
+      )}
+      <div class={cn(geist.divider, 'mx-panel')} />
+      <p
+        class={cn(
+          'm-0 px-panel py-group text-ui leading-body text-(--ds-gray-1000) transition-opacity duration-ml-slow',
+          closed && 'line-through opacity-55',
+        )}
+      >
+        {COMMENT}
+      </p>
+      <ThreadReplies replies={replies} resolveUrl={(id) => id} />
     </div>
   );
 }
@@ -134,65 +184,171 @@ async function typeInto({
   }
 }
 
+/** One person's mouse: where it points now, and the element that shows it. */
+interface Hand {
+  el: RefObject<HTMLDivElement | null>;
+  at: Point;
+}
+
+const place = ({ x, y }: Point) => `translate(${x - TIP}px, ${y - TIP}px)`;
+
+function put({ hand, to }: { hand: Hand; to: Point }) {
+  hand.at = to;
+  if (hand.el.current) hand.el.current.style.transform = place(to);
+}
+
+/** Moves a hand the way an arm does: slow off the mark, slow to land, along a slight arc. Returns how long it takes. */
+function glide({ hand, to }: { hand: Hand; to: Point }): number {
+  const from = hand.at;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const ms = Math.min(1200, 260 + Math.hypot(dx, dy) * 1.6);
+  const bow = (Math.random() - 0.5) * 0.3;
+  const frames = Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16;
+    const eased = t ** 3 * (10 - 15 * t + 6 * t * t);
+    const arc = Math.sin(Math.PI * eased) * bow;
+    return { transform: place({ x: from.x + dx * eased - dy * arc, y: from.y + dy * eased + dx * arc }) };
+  });
+  put({ hand, to });
+  hand.el.current?.animate(frames, { duration: ms });
+  return ms;
+}
+
+/** Drags a hand along one line of text at the steady pace of the highlight behind it. */
+function drag({ hand, line }: { hand: Hand; line: SelectionRect }): number {
+  const y = line.y + line.height / 2;
+  const from = { x: line.x, y };
+  const to = { x: line.x + line.width, y };
+  const ms = sweepMs(line);
+  put({ hand, to });
+  hand.el.current?.animate([{ transform: place(from) }, { transform: place(to) }], { duration: ms });
+  return ms;
+}
+
 /**
- * The people around the live board, playing one review on a loop: Maya pins a
- * comment, Leo draws to it and replies, Linear gets the issue and Claude Code
- * resolves it over MCP. Decoration over a live iframe, so none of it takes the
- * pointer; with reduced motion it rests on the finished thread.
+ * Two people and an agent working through one comment on the live board, on a loop: Maya
+ * highlights a sentence and pins a question to it, Leo answers, Claude takes it from there.
+ * It stands on the article's own words (`quote`, their line boxes in this layer's px) and sits out
+ * without them, so it never plays over a page that is not there. Decoration over a live iframe,
+ * so none of it takes the pointer; with reduced motion it rests on the finished thread.
  */
-export function DemoCrew() {
+export function DemoCrew({ quote }: { quote: ReadonlySignal<SelectionRect[]> }) {
   const layer = useRef<HTMLDivElement>(null);
-  const leo = useRef<HTMLDivElement>(null);
+  const mayaEl = useRef<HTMLDivElement>(null);
+  const leoEl = useRef<HTMLDivElement>(null);
+  const hands = useRef({
+    maya: { el: mayaEl, at: { x: 0, y: 0 } },
+    leo: { el: leoEl, at: { x: 0, y: 0 } },
+  }).current;
   const calm = prefersReducedMotion();
   const step = useSignal<number>(calm ? STEP.resolved : STEP.idle);
-  const comment = useSignal(calm ? COMMENT : '');
-  const reply = useSignal(calm ? REPLY : '');
-  const mayaChat = useSignal('');
+  const times = useSignal<Times>({ comment: Date.now(), reply: Date.now(), resolved: Date.now() });
+  const chat = useSignal('');
   const leaving = useSignal(false);
+  /** Lines of the sentence Maya's highlight has reached. */
+  const marked = useSignal(calm ? Number.POSITIVE_INFINITY : 0);
+
+  const rest = (who: keyof typeof REST): Point => ({
+    x: REST[who].x * (layer.current?.clientWidth ?? 0),
+    y: REST[who].y * (layer.current?.clientHeight ?? 0),
+  });
+
+  // Nobody moves under reduced motion, so they stand clear of the thread from the start.
+  useSignalEffect(() => {
+    quote.value;
+    if (!calm && hands.maya.at.x) return;
+    put({ hand: hands.maya, to: rest('maya') });
+    put({ hand: hands.leo, to: rest('leo') });
+  });
 
   useEffect(() => {
     const el = layer.current;
     if (calm || !el) return;
     const { wait, clear } = timerScope();
-    // Plays only while someone can see it, so a visitor scrolling in never lands mid-story.
+    const { maya, leo } = hands;
+    // Plays only once half the window shows, so the story never runs below the fold.
     let inView = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (e) inView = e.isIntersecting;
-    });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e) inView = e.intersectionRatio >= 0.5;
+      },
+      { threshold: 0.5 },
+    );
     io.observe(el);
+
+    const near = ({ x, y }: Point, reach: number): Point => ({
+      x: x + (Math.random() - 0.5) * 2 * reach,
+      y: y + (Math.random() - 0.5) * reach,
+    });
+    /** A hand at rest is still, and now and then shifts. */
+    const linger = async ({ hand, ms, reach = 14 }: { hand: Hand; ms: number; reach?: number }) => {
+      const home = hand.at;
+      let left = ms;
+      while (left > 0) {
+        const pause = Math.min(left, 900 + Math.random() * 1600);
+        await wait(pause);
+        left -= pause;
+        if (left > 700) left -= glide({ hand, to: near(home, reach) });
+      }
+    };
+
+    const review = async (lines: SelectionRect[]) => {
+      const [first] = lines;
+      const last = lines.at(-1);
+      if (!first || !last) return;
+      const lineH = first.height;
+
+      const typing = typeInto({ text: CHAT, into: chat, wait });
+      await wait(500);
+      await wait(glide({ hand: maya, to: { x: first.x, y: first.y + lineH / 2 } }));
+      await typing;
+      await wait(700);
+      chat.value = '';
+      step.value = STEP.mark;
+      for (const line of lines) {
+        if (line !== first) await wait(glide({ hand: maya, to: { x: line.x, y: line.y + line.height / 2 } }));
+        marked.value++;
+        await wait(drag({ hand: maya, line }));
+      }
+      // Her comment lands whole when she sends it, as it does for everyone else in a room;
+      // Leo has seen the highlight and comes over to read it in the meantime.
+      await wait(500);
+      glide({ hand: leo, to: { x: last.x + last.width * 0.35, y: last.y + lineH * 2.2 } });
+      await linger({ hand: maya, ms: 1500, reach: 5 });
+      times.value = { ...times.peek(), comment: Date.now() };
+      step.value = STEP.comment;
+      await wait(500);
+      glide({ hand: maya, to: { x: first.x + first.width * 0.82, y: first.y - lineH * 2.5 } });
+      await linger({ hand: leo, ms: 3200 });
+      times.value = { ...times.peek(), reply: Date.now() };
+      step.value = STEP.reply;
+      await linger({ hand: maya, ms: 2000 });
+      step.value = STEP.fixing;
+      await linger({ hand: leo, ms: 3200 });
+      times.value = { ...times.peek(), resolved: Date.now() };
+      step.value = STEP.resolved;
+      await Promise.all([linger({ hand: maya, ms: 6000 }), linger({ hand: leo, ms: 6000 })]);
+      // The marks fade before the reset, so the loop ends on the board clearing rather than a cut.
+      leaving.value = true;
+      await wait(400);
+      step.value = STEP.idle;
+      marked.value = 0;
+      leaving.value = false;
+      glide({ hand: leo, to: near(rest('leo'), 30) });
+      await wait(glide({ hand: maya, to: near(rest('maya'), 30) }));
+    };
 
     const play = async () => {
       for (;;) {
-        while (!inView || document.visibilityState !== 'visible') await wait(400);
         await wait(1200);
-        step.value = STEP.toPin;
-        await typeInto({ text: 'this lead is long', into: mayaChat, wait });
-        await wait(700);
-        mayaChat.value = '';
-        step.value = STEP.comment;
-        await wait(300);
-        await typeInto({ text: COMMENT, into: comment, wait });
-        await wait(800);
-        step.value = STEP.draw;
-        const path = Array.from({ length: 9 }, (_, i) => pct(strokePoint(i / 8)));
-        await leo.current?.animate(path, { duration: DRAW_MS, easing: 'ease-in-out' }).finished.catch(() => undefined);
-        await wait(400);
-        step.value = STEP.reply;
-        await typeInto({ text: REPLY, into: reply, wait });
-        await wait(900);
-        step.value = STEP.filed;
-        await wait(1800);
-        step.value = STEP.fixing;
-        await wait(2200);
-        step.value = STEP.resolved;
-        await wait(5000);
-        // The marks fade before the reset, so the loop ends on the board clearing rather than a cut.
-        leaving.value = true;
-        await wait(400);
-        step.value = STEP.idle;
-        comment.value = '';
-        reply.value = '';
-        leaving.value = false;
+        if (!inView || document.visibilityState !== 'visible') continue;
+        const lines = mergeLines(quote.peek());
+        if (lines.length) await review(lines);
+        else if (Math.random() < 0.4) {
+          const who = Math.random() < 0.5 ? 'maya' : 'leo';
+          await wait(glide({ hand: hands[who], to: near(rest(who), 50) }));
+        }
       }
     };
     play();
@@ -200,72 +356,49 @@ export function DemoCrew() {
       clear();
       io.disconnect();
     };
-  }, [calm, step, comment, reply, mayaChat, leaving]);
+  }, []);
 
   const s = step.value;
-  const mayaAt = s === STEP.idle ? MAYA_AT.rest : s <= STEP.comment ? MAYA_AT.pinning : MAYA_AT.after;
-  const leoAt = s >= STEP.draw ? LEO_AT.end : LEO_AT.rest;
-  const { from, via, to } = STROKE;
-  // The pin wears the product's own status colours: the author's while open, then in progress, then resolved.
-  const pinBg =
-    s >= STEP.resolved ? STATUS_STYLES.resolved.bg : s === STEP.fixing ? STATUS_STYLES.in_progress.bg : MAYA.color;
+  const lines = mergeLines(quote.value);
+  const last = lines.at(-1);
+  const pin = last && { x: last.x + last.width + PIN_RADIUS + 6, y: last.y + last.height / 2 };
+  const cardScale = Math.max(MIN_CARD_SCALE, Math.min(1, (layer.current?.clientWidth ?? FULL_WIDTH) / FULL_WIDTH));
+  // Level with the sentence's last line, so the line above it stays readable beside the card.
+  const card = last &&
+    pin && {
+      x: pin.x + PIN_RADIUS + 8,
+      y: Math.max(8, Math.min(last.y, (layer.current?.clientHeight ?? 0) - CARD_REACH * cardScale)),
+    };
 
   return (
-    <div ref={layer} class="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden="true">
-      <div class={`absolute inset-0 transition-opacity duration-ml-slow ${leaving.value ? 'opacity-0' : ''}`}>
-        {s >= STEP.draw && (
-          // A 16:10 box stretched over the desk: close enough to its shape that the pen keeps an even width,
-          // and `pathLength` stays in the path's own units (non-scaling-stroke would measure the dash in pixels).
-          <svg class="absolute inset-0 size-full" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              class="lp-crew-draw"
-              d={`M${from.x * 1.6} ${from.y} Q${via.x * 1.6} ${via.y} ${to.x * 1.6} ${to.y}`}
-              pathLength={1}
-              fill="none"
-              stroke={LEO.color}
-              stroke-width={0.35}
-              stroke-linecap="round"
-              style={{ animationDuration: `${DRAW_MS}ms` }}
+    <div
+      ref={layer}
+      class="pointer-events-none absolute inset-0 hidden overflow-hidden sm:block"
+      aria-hidden="true"
+      // The thread's parts are the real ones, buttons included; none of them may take focus here.
+      inert
+    >
+      <div class={cn('absolute inset-0 transition-opacity duration-ml-slow', leaving.value && 'opacity-0')}>
+        {s >= STEP.mark &&
+          lines.slice(0, marked.value).map((line, i) => (
+            <div
+              key={i}
+              class="lp-crew-sweep absolute rounded-[2px]"
+              style={{
+                left: line.x,
+                top: line.y,
+                width: line.width,
+                height: line.height,
+                background: hexToRgba(MAYA.color, 0.25),
+                animationDuration: `${sweepMs(line)}ms`,
+              }}
             />
-          </svg>
-        )}
-        {s >= STEP.comment && (
-          <span
-            class="lp-crew-in absolute z-1 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-meta font-semibold text-white ring-2 ring-white"
-            style={{ ...pct(PIN), background: pinBg }}
-          >
-            {s >= STEP.resolved ? (
-              <Check size={13} strokeWidth={3} aria-hidden="true" />
-            ) : s === STEP.fixing ? (
-              <Loader2 size={13} strokeWidth={2.75} class="animate-spin" aria-hidden="true" />
-            ) : (
-              '1'
-            )}
-          </span>
-        )}
-        {s >= STEP.comment && <Thread step={s} comment={comment.value} reply={reply.value} />}
+          ))}
+        {s >= STEP.comment && pin && <Pin step={s} at={pin} />}
+        {s >= STEP.comment && card && <Thread step={s} at={card} scale={cardScale} times={times.value} />}
       </div>
-      <Peer {...MAYA} at={mayaAt} chat={mayaChat.value} delay={0} />
-      <Peer {...LEO} at={leoAt} delay={-3} elRef={leo} />
-      {/* From `lg`, and clear of the window's own toolbar, which docks along its bottom edge. */}
-      <div class="absolute bottom-[18%] left-[1.2%] hidden flex-col gap-group lg:flex">
-        <Handoff
-          icon={siLinear}
-          title="Linear"
-          status={s >= STEP.filed ? 'ML-214 filed from Maya’s comment' : 'Files an issue from any comment'}
-        />
-        <Handoff
-          icon={siClaude}
-          title="Claude Code"
-          status={
-            s >= STEP.resolved
-              ? 'Resolved Maya’s comment over MCP'
-              : s === STEP.fixing
-                ? 'Editing the lead…'
-                : 'Watching this room over MCP'
-          }
-        />
-      </div>
+      <Peer {...MAYA} chat={chat.value} elRef={mayaEl} />
+      <Peer {...LEO} elRef={leoEl} />
     </div>
   );
 }

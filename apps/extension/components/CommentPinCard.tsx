@@ -277,6 +277,8 @@ export function CommentPinCard({
                   'group-hover/pin:opacity-100 group-hover/pin:translate-x-0',
                   hold.cardCls,
                 )}
+                // A narrow window has less than a card's width to the pin's left.
+                style={flipH ? { maxWidth: `${Math.max(240, left - 32)}px` } : undefined}
                 onClick={(e) => e.stopPropagation()}
               >
                 <ThreadHeader

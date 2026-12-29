@@ -1,74 +1,49 @@
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-preact';
 import { DEMO_ROOM } from '../../shared/demo-room';
-import { DemoCrew } from './DemoCrew';
 import { DemoWindow } from './DemoWindow';
+import { canEmbedRoom } from './landing-state';
+import { MarkerStrokes } from './MarkerStrokes';
 
 /** macOS's close, minimise and zoom, in the system's own colours. */
 const LIGHTS = ['#ff5f57', '#febc2e', '#28c840'];
 
-/**
- * The demo's stage: a wallpaper desk with the live viewer on it, and the team around it.
- *
- * On desktops that support scroll-driven animation the stage is a two-screen
- * runway. The desk pins for the first screen and scroll drives it from a
- * contained window to the full viewport, holds there, then lets go — the
- * geometry lives in style.css under `.lp-stage-run`. Everywhere else it is a plain
- * framed figure, which is also what the runway shows before the pin engages.
- */
+/** The live viewer in a browser window standing on the highlighter strokes, with a review playing inside it. */
 export function DemoStage() {
   return (
-    <figure class="lp-stage m-0">
-      {/* The runway is its own box so the caption follows it: inside it, the pinned desk slid over the caption. */}
-      <div class="lp-stage-run">
-        <div class="lp-stage-pin">
-          <div class="lp-desk">
-            <img
-              src="/desk-mesa.webp"
-              srcSet="/desk-mesa-sm.webp 800w, /desk-mesa.webp 1300w"
-              sizes="(max-width: 640px) 92vw, 900px"
-              width={1300}
-              height={732}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              class="lp-desk-art"
-            />
-            <div class="lp-desk-pad">
-              <div class="lp-window">
-                {/* Browser chrome, Safari's at rest: the lights, back and forward, the address in the middle. */}
-                <div
-                  class="lp-window-bar grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center sm:grid-cols-[1fr_minmax(0,30rem)_1fr] gap-group px-panel font-ui"
-                  aria-hidden="true"
-                >
-                  <span class="flex items-center gap-panel">
-                    <span class="flex gap-item">
-                      {LIGHTS.map((color) => (
-                        <i key={color} class="lp-window-light" style={{ background: color }} />
-                      ))}
-                    </span>
-                    <span class="hidden items-center gap-item text-ml-fg/25 sm:flex">
-                      <ChevronLeft size={18} strokeWidth={2} />
-                      <ChevronRight size={18} strokeWidth={2} />
-                    </span>
-                  </span>
-                  <span class="flex h-7 min-w-0 items-center justify-center gap-bond rounded-md bg-ml-fg/[0.06] px-group text-meta text-ml-fg/70">
-                    <Lock size={11} strokeWidth={2.25} class="shrink-0 text-ml-fg/45" />
-                    {/* Safari shows the bare domain at rest; the room's path only fits from `sm`. */}
-                    <span class="truncate">
-                      marklayer.app<span class="hidden sm:inline">/s/{DEMO_ROOM.id}</span>
-                    </span>
-                  </span>
-                </div>
-                <DemoWindow />
-              </div>
-              <DemoCrew />
-            </div>
+    <figure class="m-0">
+      <div class="relative isolate">
+        {/* Out to both screen edges; `.lp-board` clips the scrollbar's width of overhang. */}
+        <MarkerStrokes class="pointer-events-none absolute top-0 left-1/2 -z-1 h-full w-screen max-w-none -translate-x-1/2" />
+        <div class="lp-window">
+          {/* Browser chrome, Safari's at rest: the lights, back and forward, the address in the middle.
+              Not on a phone, where the picture under it is a close-up and not a browser window. */}
+          <div
+            class="lp-window-bar hidden h-11 shrink-0 grid-cols-[1fr_minmax(0,30rem)_1fr] items-center gap-group px-panel font-ui sm:grid"
+            aria-hidden="true"
+          >
+            <span class="flex items-center gap-panel">
+              <span class="flex gap-item">
+                {LIGHTS.map((color) => (
+                  <i key={color} class="lp-window-light" style={{ background: color }} />
+                ))}
+              </span>
+              <span class="flex items-center gap-item text-ml-fg/30">
+                <ChevronLeft size={18} strokeWidth={2} />
+                <ChevronRight size={18} strokeWidth={2} />
+              </span>
+            </span>
+            <span class="flex h-7 min-w-0 items-center justify-center gap-bond rounded-md bg-ml-fg/[0.06] px-group text-meta text-ml-fg/70">
+              <Lock size={11} strokeWidth={2.25} class="shrink-0 text-ml-fg/45" />
+              <span class="truncate">marklayer.app/s/{DEMO_ROOM.id}</span>
+            </span>
           </div>
+          <DemoWindow />
         </div>
       </div>
-      <figcaption class="mt-section text-center text-ui text-ml-fg/60">
-        A live Wikipedia article in a shared room. Draw on it; everyone reading this page sees it. The board resets
-        every hour.
+      <figcaption class="mx-auto mt-section max-w-[60ch] text-center text-ui-lg text-balance text-ml-fg/75">
+        {canEmbedRoom()
+          ? 'A live Wikipedia article in a shared room. Draw on it; everyone reading this page sees it. The board resets every hour.'
+          : 'A Wikipedia article, marked up on a shared link. Open this page on a computer to draw on it live.'}
       </figcaption>
     </figure>
   );

@@ -30,6 +30,18 @@ test.each([
       { id: 'c', docX: 0, docY: 0, pdf: { page: 2, x: 0.5, y: 0.25 } },
     ],
   },
+  {
+    type: AGENT_COMMAND.anchors,
+    jobs: [{ id: 'd', docX: 0, docY: 0, quote: { exact: 'words', context: { prefix: 'some', suffix: 'here' } } }],
+  },
+  {
+    type: AGENT_COMMAND.anchors,
+    jobs: [{ id: 'd', docX: 0, docY: 0, quote: { exact: 'words', context: { prefix: 'some' } } }],
+  },
+  {
+    type: AGENT_COMMAND.anchors,
+    jobs: [{ id: 'd', docX: 0, docY: 0, quote: { exact: 'words', context: { prefix: 'x'.repeat(65), suffix: '' } } }],
+  },
   { type: AGENT_COMMAND.anchors, jobs: [{ id: 'a', docX: '1', docY: 2 }] },
   { type: AGENT_COMMAND.anchors, jobs: [{ id: 'a', docX: 1, docY: 2, target: { tag: 'div' } }] },
   { type: AGENT_COMMAND.anchors, jobs: 'all' },

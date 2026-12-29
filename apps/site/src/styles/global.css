@@ -1245,8 +1245,7 @@
 
   /* ── The signature wordmark ──
      Full-bleed, cut partway down the letterforms and dissolved into the floor.
-     Ported value for value from the landing page's own `.lp-wordmark`, because a
-     signature that differs between two pages of one site is not a signature.
+     The marketing pages' own: the landing page closes on its highlighter strokes instead.
 
      The height is set against the x-height, not the cap height: cutting at the
      caps leaves M, k, L and the y ascender tall while showing barely a third of

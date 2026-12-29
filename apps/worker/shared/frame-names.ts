@@ -18,6 +18,8 @@ export const FRAME_MESSAGE = {
   resolved: 'ml-agent-resolved',
   docPages: 'ml-doc-pages',
   docThumb: 'ml-doc-thumb',
+  demoFailed: 'ml-demo-failed',
+  demoQuote: 'ml-demo-quote',
 } as const;
 
 export const PARENT_MESSAGE = { scrollSync: 'ml-scroll-sync', scrollTo: 'ml-scroll-to' } as const;

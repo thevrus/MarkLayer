@@ -115,8 +115,8 @@ export function LandingChrome() {
     <>
       <InspectorLayer />
 
-      {/* Steps aside while the demo window fills the screen: its own toolbar
-          is the one to use there, and two identical bars stacked at the
+      {/* Steps aside while the demo window's own toolbar is on screen:
+          that is the one to use there, and two identical bars stacked at the
           bottom edge read as a rendering fault. */}
       <div class="lp-toolbar-in hidden sm:block z-2147483647" data-away={embedInView.value ? 'true' : undefined}>
         <Toolbar />

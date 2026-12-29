@@ -36,6 +36,7 @@ import { PageNav } from './viewer/PageNav';
 import { PhoneBar } from './viewer/PhoneBar';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
 import { useCommentDeepLink } from './viewer/useCommentDeepLink';
+import { useDemoBridge } from './viewer/useDemoBridge';
 import { useFrameMessages } from './viewer/useFrameMessages';
 import { useFrameSession } from './viewer/useFrameSession';
 import { usePointerBroadcast } from './viewer/usePointerBroadcast';
@@ -157,11 +158,7 @@ export default function Viewer() {
   useThumbnailCapture({ frameRef, iframeLoaded, renderFailed });
   useCheckFix({ frameRef, markLoading, scrollTo: scrollToAnnotation });
 
-  // The landing swaps its poster for this room once there is a page to look at.
-  useSignalEffect(() => {
-    if (isStillFrame.value && iframeLoaded.value)
-      window.parent.postMessage({ type: FRAME_MESSAGE.ready }, location.origin);
-  });
+  useDemoBridge({ frameRef, iframeLoaded, renderFailed });
 
   // Ops sync live; only warn when the socket is down with unsynced ops on screen.
   useEffect(() => {

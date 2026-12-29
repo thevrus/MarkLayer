@@ -30,8 +30,8 @@ export function useHeroPin(heroFormRef: { current: HTMLElement | null }): void {
       // Just off the field's right edge, level with its centre. On the top-right corner the pin
       // (which re-enables pointer events) made a 16x12px bite of the submit button dead to clicks.
       // A narrow window leaves no room beside the field, so the pin moves up beside
-      // the narrower source tabs; only past that does it rise over the field's end,
-      // where it would sit on the Image tab.
+      // the narrower source tabs; on a phone it hangs under the field's end, clear of
+      // both the tabs above and the centred suggestions.
       const vw = document.documentElement.clientWidth;
       const tabs = form.previousElementSibling?.getBoundingClientRect();
       const spot =
@@ -39,7 +39,7 @@ export function useHeroPin(heroFormRef: { current: HTMLElement | null }): void {
           ? { x: r.right + 30, y: r.top + r.height / 2 }
           : tabs && tabs.right + 38 <= vw
             ? { x: tabs.right + 22, y: tabs.top + tabs.height / 2 }
-            : { x: r.right - 22, y: r.top - 20 };
+            : { x: r.right - 18, y: r.bottom + 24 };
       const x = spot.x + window.scrollX;
       const y = spot.y + window.scrollY;
       const seeded = operations.peek().find((op) => op.id === HERO_PIN_ID);

@@ -26,9 +26,6 @@
   --color-ml-rule: #00000014;
   /* The edge of the demo's browser frame. */
   --color-ml-card-edge: #e6e6e6;
-  /* The marker band behind the headline's channel word: a grey highlighter,
-     the word stays in ink. */
-  --color-ml-hl: #e8e8e8;
   --color-ml-input: oklch(1 0 0 / 0.85);
   --color-ml-input-border: oklch(0 0 0 / 0.12);
   /* Glass overlay surfaces (toolbar, panels, popovers) */

@@ -29,12 +29,23 @@ function parseTarget(v: unknown) {
   return { selector: v.selector, tag: v.tag, rect, offsetX, offsetY, text };
 }
 
+/** Characters of context a quote may carry on each side, as `textQuoteSchema` caps them. */
+const MAX_CONTEXT = 64;
+const isContext = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_CONTEXT;
+
+function parseQuote(v: unknown) {
+  if (!isRecord(v) || typeof v.exact !== 'string' || !isRecord(v.context)) return null;
+  const { prefix, suffix } = v.context;
+  return isContext(prefix) && isContext(suffix) ? { exact: v.exact, context: { prefix, suffix } } : null;
+}
+
 function parseJob(v: unknown): AnchorJob | null {
   if (!isRecord(v) || typeof v.id !== 'string' || !isNumber(v.docX) || !isNumber(v.docY)) return null;
   const target = optional(v.target, parseTarget);
   const pdf = optional(v.pdf, parsePageAnchor);
-  if (target === null || pdf === null) return null;
-  return { id: v.id, target, pdf, docX: v.docX, docY: v.docY };
+  const quote = optional(v.quote, parseQuote);
+  if (target === null || pdf === null || quote === null) return null;
+  return { id: v.id, target, pdf, docX: v.docX, docY: v.docY, quote };
 }
 
 /**

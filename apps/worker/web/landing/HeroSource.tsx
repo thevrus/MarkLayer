@@ -68,9 +68,9 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
 /* The fields share one shell, so switching never moves the hero or the pin measured off it. */
 const FIELD_CLS = 'lp-panel lp-field flex w-full items-center gap-group rounded-full py-item pl-panel pr-item font-ui';
 const HINT_CLS =
-  'lp-fade-up mt-panel flex flex-wrap items-center justify-center gap-x-panel gap-y-item text-ui-lg text-ml-fg/60';
+  'lp-fade-up mt-panel flex flex-wrap items-center justify-center gap-x-panel gap-y-item text-ui-lg text-ml-fg/75';
 const SUGGESTION_CLS =
-  '-my-group inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-group text-ui-lg text-ml-fg/70 underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
+  '-my-group inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-group text-ui-lg text-ml-fg underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
 
 /**
  * Website, PDF, image or HTML page, picked from a segmented control over one field. A file or link dropped
@@ -104,7 +104,7 @@ export function HeroSource() {
       <Tabs.List
         activateOnFocus
         aria-label="What to annotate"
-        className="lp-fade-up relative mt-module grid grid-cols-4 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
+        className="lp-fade-up relative mt-region grid grid-cols-4 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
         style={{ animationDelay: '0.15s' }}
       >
         {SOURCES.map(({ id, label }) => (
@@ -137,8 +137,8 @@ export function HeroSource() {
           >
             <div class={FIELD_CLS} data-dropping={dragging.value ? 'true' : undefined}>
               <Globe size={17} class="shrink-0 text-ml-fg/60" aria-hidden="true" />
-              {/* 16px under `sm`: iOS Safari zooms the page when a focused
-                  field's text is under 16px. The visible label is the
+              {/* 16px at every width: iOS Safari zooms the page, iPad included,
+                  when a focused field's text is smaller. The visible label is the
                   placeholder, so the name is carried for screen readers. */}
               <input
                 name="url"
@@ -148,7 +148,7 @@ export function HeroSource() {
                 placeholder={dragKind.value === 'link' ? 'Release to open this link…' : placeholder.text.value}
                 autocomplete="url"
                 onFocus={placeholder.stop}
-                class="h-11 flex-1 bg-transparent border-none text-ml-fg text-base sm:text-body placeholder:text-ml-fg/60 outline-none"
+                class="h-11 min-w-0 flex-1 bg-transparent border-none text-ml-fg text-base placeholder:text-ml-fg/60 outline-none"
                 onInput={(e) => {
                   urlReady.value = inputPageUrl(e.currentTarget.value) !== null;
                 }}
@@ -212,7 +212,8 @@ export function HeroSource() {
       <div class={HINT_CLS} style={{ animationDelay: '0.2s' }}>
         {tab === 'website' ? (
           <>
-            <span>Or try one:</span>
+            {/* The narrowest screens need the room for the seeded pin beside the links. */}
+            <span class="max-[22rem]:sr-only">Or try one:</span>
             {SUGGESTIONS.map(({ name, url }) => (
               <button
                 key={name}

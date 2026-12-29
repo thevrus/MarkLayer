@@ -7,10 +7,10 @@ import faq from '@site/data/home-faq.json';
  */
 export function Faq() {
   return (
-    <div class="mx-auto max-w-[44rem] border-ml-fg/10 border-t">
+    <div class="border-ml-fg/10 border-t">
       {faq.map(({ q, a }) => (
         <details key={q} class="group border-ml-fg/10 border-b">
-          <summary class="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-section py-section text-intro text-ml-fg transition-colors hover:text-ml-fg/70">
+          <summary class="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-section py-panel text-lede font-medium text-pretty text-ml-fg transition-colors hover:text-ml-fg/70">
             {q}
             <svg
               class="size-3.5 shrink-0 text-ml-fg/45 transition-transform duration-ml-base group-open:rotate-45"
@@ -21,7 +21,7 @@ export function Faq() {
             </svg>
           </summary>
           <p
-            class="m-0 max-w-[62ch] pb-section text-lede leading-prose text-pretty text-ml-fg/65 [&_a]:text-ml-fg [&_a]:underline [&_a]:decoration-ml-fg/30 [&_a]:underline-offset-2"
+            class="m-0 max-w-[49ch] pb-section text-base leading-prose text-pretty text-ml-fg/65 [&_a]:text-ml-fg [&_a]:underline [&_a]:decoration-ml-fg/30 [&_a]:underline-offset-2"
             dangerouslySetInnerHTML={{ __html: a }}
           />
         </details>

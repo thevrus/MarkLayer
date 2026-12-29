@@ -72,22 +72,12 @@
 }
 
 @theme {
-  /* ── Two type registers ──
-     The product is marks on somebody else's document, and the page is built the
-     same way: whatever is genuinely product chrome — the toolbar, a comment
-     pin, a popover, the URL field — speaks the product's own font, and the
-     page's own voice speaks something else. Keeping one face for both is what
-     made the landing read as a reskin of the site Geist belongs to.
-
-     `--ml-font-ui` is Geist, and it stays Geist: it is the extension's UI font
-     and the toolbar on this page is the real toolbar. `--ml-font-voice` is the
-     page talking: Arial, set the way figma.com sets its own face, display at a
-     regular 400 and tracked in by size. Arial first rather than Helvetica Neue
-     so every platform renders the same face; it is installed everywhere, so
-     it costs no download. */
+  /* ── One face ──
+     Geist everywhere: it is the extension's UI font, and the page speaks it too, at a
+     medium weight and tracked in by size. `--ml-font-voice` stays a name of its own so
+     the page can change its voice without touching the product's. */
   --ml-font-ui: "Geist", "Geist Fallback", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-  --ml-font-voice: Arial, "Helvetica Neue", Helvetica, sans-serif;
-  /* The wordmark and the URL field are product chrome inside the voice, so they ask for Geist back. */
+  --ml-font-voice: var(--ml-font-ui);
   --font-ui: var(--ml-font-ui);
 
   /* ── The web app's own type steps ──
@@ -110,16 +100,14 @@
   --text-title--line-height: 1.25;
   --text-title--letter-spacing: -0.02em;
 
-  /* The landing page's two display steps, on figma.com's ratios: the hero (its
-     56-64px h1), and the section head, where the claim and its support run on
-     as one paragraph at one size (its 24-32px two-tone block). Leading and
-     tracking belong to the size, so each step carries its own. */
-  --text-hero: clamp(40px, 4.6vw, 64px);
-  --text-hero--line-height: 1.05;
-  --text-hero--letter-spacing: -0.045em;
-  --text-statement: clamp(30px, 3.4vw, 48px);
-  --text-statement--line-height: 1.06;
-  --text-statement--letter-spacing: -0.035em;
+  /* The landing page's three display steps: the hero, a band's head, and a claim set
+     beside a picture. Leading and tracking belong to the size, so each carries its own. */
+  --text-hero: clamp(1.625rem, 2.6vw + 1.15rem, 3.75rem); /* the first line holds as one down to 375 */
+  --text-hero--line-height: 1.08;
+  --text-hero--letter-spacing: -0.04em;
+  --text-statement: clamp(1.5rem, 2.2vw + 1rem, 3rem); /* a step under the hero at every width */
+  --text-statement--line-height: 1.09;
+  --text-statement--letter-spacing: -0.032em;
 
   --tracking-brand: -0.045em; /* the wordmark, and only the wordmark */
   --leading-prose: 1.5; /* the landing page's paragraphs: the floor for body copy */
@@ -132,6 +120,7 @@
      The per-section inner widths below this one are content measures, not the
      container, and stay as they are. */
   --container-page: 100rem; /* 1600 */
+  --container-frame: 76rem; /* 1216 — the landing page's rails */
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -681,103 +670,56 @@
 }
 
 /* Display register: one class for every line the page says in its own voice.
-   A regular 400, as figma.com sets its heads: hierarchy comes from size and
-   tone, not mass. Tracking is not set here: it rides each `--text-*` step,
+   A medium 500: hierarchy comes from size and tone, not mass. Tracking is not set here: it rides each `--text-*` step,
    and an unlayered declaration would override the utility's. */
 .lp-display {
   font-family: var(--ml-font-voice);
-  font-weight: 400;
+  font-weight: 500;
 }
 
-/* The hero's sky. Full-bleed from inside the page column (left 50%, 100vw,
-   pulled back half a viewport), tucked up under the sticky nav so it starts at
-   the page's top edge. The image's own pixels are masked, not overlaid: a long
-   eased fade with many stops, so there is no line where the sky stops and the
-   page starts. */
-.lp-sky {
-  /* The sky's own height, set by the width it spans; --lp-lift (below) only adds sky above it. */
-  --lp-sky-base: clamp(440px, 44vw, 640px);
-  --lp-sky-fade: linear-gradient(
-    to bottom,
-    rgb(0 0 0) 0%,
-    rgb(0 0 0) 58%,
-    rgb(0 0 0 / 96%) 63%,
-    rgb(0 0 0 / 89%) 68%,
-    rgb(0 0 0 / 78%) 73%,
-    rgb(0 0 0 / 65%) 78%,
-    rgb(0 0 0 / 50%) 83%,
-    rgb(0 0 0 / 35%) 87%,
-    rgb(0 0 0 / 21%) 91%,
-    rgb(0 0 0 / 10%) 95%,
-    rgb(0 0 0 / 3%) 98%,
-    transparent 100%
-  );
-  position: absolute;
-  top: -3.5rem;
-  left: 50%;
-  width: 100vw;
-  height: calc(var(--lp-sky-base) + var(--lp-lift));
-  translate: -50% 0;
-  pointer-events: none;
-  -webkit-mask-image: var(--lp-sky-fade);
-  mask-image: var(--lp-sky-fade);
-}
-/* Spare height on a tall screen is split around the copy: the copy drops by
-   --lp-lift and the sky grows upward by as much, so white type stays on the sky. */
-.lp-board {
-  --lp-lift: 0px;
+/* ── The rails ──
+   Ruler guides, the product's own, drawn round the page: a rule across the screen where a
+   band starts, two down the column, and a handle on each crossing. A phone has no margin
+   to spare for the rails, so it keeps the rules alone. */
+.lp-band {
+  border-top: 1px solid var(--color-ml-rule);
 }
 @media (min-width: 1024px) {
-  .lp-board {
-    --lp-lift: max(0px, (100svh - 960px) / 2);
+  .lp-rails {
+    border-inline: 1px solid var(--color-ml-rule);
   }
-  /* The fade keeps its base height at the bottom; a solid layer covers the lift. */
-  .lp-sky {
-    -webkit-mask:
-      linear-gradient(#000, #000) top / 100% calc(100% - var(--lp-sky-base) + 1px) no-repeat,
-      var(--lp-sky-fade) bottom / 100% var(--lp-sky-base) no-repeat;
-    mask:
-      linear-gradient(#000, #000) top / 100% calc(100% - var(--lp-sky-base) + 1px) no-repeat,
-      var(--lp-sky-fade) bottom / 100% var(--lp-sky-base) no-repeat;
+  .lp-rails::before,
+  .lp-rails::after,
+  .lp-crossing::before,
+  .lp-crossing::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    /* Centred on the 1px rule above it. */
+    top: -4.5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ds-gray-1000);
   }
-}
-/* A phone stacks the headline to four lines and the subline to three, so the sky
-   stays solid longer and only starts to dissolve under the subline. */
-@media (max-width: 639px) {
-  .lp-sky {
-    height: 600px;
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      rgb(0 0 0) 0%,
-      rgb(0 0 0) 68%,
-      rgb(0 0 0 / 92%) 73%,
-      rgb(0 0 0 / 78%) 79%,
-      rgb(0 0 0 / 58%) 85%,
-      rgb(0 0 0 / 36%) 90%,
-      rgb(0 0 0 / 16%) 95%,
-      rgb(0 0 0 / 4%) 98%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      rgb(0 0 0) 0%,
-      rgb(0 0 0) 68%,
-      rgb(0 0 0 / 92%) 73%,
-      rgb(0 0 0 / 78%) 79%,
-      rgb(0 0 0 / 58%) 85%,
-      rgb(0 0 0 / 36%) 90%,
-      rgb(0 0 0 / 16%) 95%,
-      rgb(0 0 0 / 4%) 98%,
-      transparent 100%
-    );
+  .lp-rails::before {
+    left: -4.5px;
+  }
+  .lp-rails::after {
+    right: -4.5px;
+  }
+  .lp-crossing::before {
+    left: -3.5px;
+  }
+  .lp-crossing::after {
+    right: -3.5px;
   }
 }
-.lp-sky img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center bottom;
+
+/* The hero runs up behind the 3.5rem nav. */
+.lp-hero {
+  margin-top: -3.5rem;
+  padding-top: 3.5rem;
 }
 
 /* The primary call to action: one flat black surface. The hover is a value
@@ -797,109 +739,44 @@
   box-shadow: var(--ds-shadow-border-small);
 }
 /* ── The nav ──
-   Glass over the page, and it steps out of the way while the demo holds the
-   screen, as the toolbar does. */
+   Solid at all times, so the headline never shows through it; the rule arrives with the
+   first scroll. */
 .lp-nav {
-  /* A short blur: a long one drags dark shapes from just off-screen into the
-     bar's top edge as a smudge. */
-  background: color-mix(in srgb, var(--color-ml-board) 72%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  backdrop-filter: saturate(180%) blur(14px);
+  background: var(--color-ml-board);
   box-shadow: inset 0 -1px 0 var(--color-ml-rule);
-  transition:
-    translate 320ms var(--ease-ml-spring),
-    background-color 220ms ease,
-    box-shadow 220ms ease,
-    visibility 0s;
+  transition: box-shadow 220ms ease;
 }
-/* Over the sky the bar is nothing: no fill, no rule, white type on the dusk.
-   Landing flips `data-over-sky` off once the top of the hero has scrolled past,
-   and the glass comes back. A state attribute, not a scroll-driven animation:
-   the animated custom property painted a frame late in Chromium. */
-.lp-nav[data-over-sky] {
-  background: transparent;
+.lp-nav[data-at-top] {
   box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
-.ml-force-light .lp-nav[data-over-sky],
-.ml-force-light .lp-nav[data-over-sky] * {
-  --color-ml-fg: #fff;
-}
-/* Hidden only once it has slid out, so its links leave the tab order too. */
-.lp-nav[data-away] {
-  translate: 0 -100%;
-  visibility: hidden;
-  transition:
-    translate 320ms var(--ease-ml-spring),
-    visibility 0s 320ms;
-}
-/* ── The demo stage ──
-   A wallpaper desk with the live viewer on it. The viewer carries its own chrome,
-   so the window is just its edge: radius in container units so it scales with
-   the desk, and a shadow cast downward from one light rather than bloomed.
 
-   Below `sm`, without scroll-driven animation, or with reduced motion, this is
-   a framed figure in the page column. Otherwise `.lp-stage-run` breaks out to
-   the viewport and becomes a runway, with the caption after it in flow: the
-   pin holds for 1.2 screens, and the desk rides the run's view timeline: it
-   grows from the content spine to the full viewport over the first third,
-   holds, and zooms back out over the last third, so the release hands the
-   reader a small desk scrolling away. The desk stays around the window at
-   every size. `scale` is the whole expansion and nothing else
-   animates: the desk is laid out at viewport size from the start, so the room
-   inside never reflows — an animated padding once resized the iframe on every
-   scroll frame, and the page inside visibly re-laid itself out. */
-.lp-desk {
-  container-type: inline-size;
-  position: relative;
-  overflow: hidden;
-  /* The card radius: the desk sits in the card column as one of them. */
-  border-radius: 1rem;
-  /* Taller on a phone: at 16:10 the room inside was a strip the toolbar covered. */
-  aspect-ratio: 4 / 3;
-  /* The painting's own sky, so the desk is never white while the wallpaper loads. */
-  background-color: #2c4189;
-  /* The resting width of the runway desk, as a ratio of the viewport it is laid
-     out at: the page column inside its gutter (2.5rem a side), so its edges
-     line up with the cards. CSS has no length-over-length division and `scale`
-     takes a number, so tan(atan2(a, b)) does the division. */
-  --lp-rest: tan(atan2(min(100vw, var(--container-page)) - 5rem, 100vw));
-}
-@media (min-width: 640px) {
-  .lp-desk {
-    aspect-ratio: 16 / 10;
-  }
-}
-/* The desk's wallpaper, blurred into the file rather than by `filter`: the desk scales on scroll, and a live blur would re-run every frame. */
-.lp-desk-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 70%;
-}
-.lp-desk-pad {
-  position: absolute;
-  inset: 0;
-  padding: 3.4% 4%;
-}
+/* ── The demo window ──
+   The live viewer in a browser window standing on the highlighter strokes. Capped by the screen, so the
+   room's toolbar and its share bar are never on two different screens. */
 .lp-window {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  /* The phone picture's own shape, so nothing is cropped (see DemoWindow). */
+  aspect-ratio: 7 / 5;
+  width: 100%;
   overflow: hidden;
   background: #fff;
-  border-radius: clamp(8px, 1.15cqw, 14px);
-  border: 1px solid var(--color-ml-card-edge);
-  box-shadow: 0 1px 2px #0000000a;
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px rgb(20 50 80 / 0.12),
+    0 24px 48px -24px rgb(20 50 80 / 0.35);
+}
+@media (min-width: 640px) {
+  .lp-window {
+    aspect-ratio: 16 / 10;
+    max-height: max(26rem, calc(100svh - 7rem));
+  }
 }
 .lp-window-bar {
-  background: #f6f6f6;
+  background: #f4f7f9;
   border-bottom: 1px solid var(--color-ml-card-edge);
 }
-/* Each light carries the hairline ring macOS draws, so the yellow holds its edge on the grey bar. */
+/* Each light carries the hairline ring macOS draws, so the yellow holds its edge on the pale bar. */
 .lp-window-light {
   display: block;
   width: 12px;
@@ -908,41 +785,16 @@
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
 }
 
-@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .lp-stage-run {
-      width: 100vw;
-      margin-inline: calc(50% - 50vw);
-      height: 220svh;
-      view-timeline: --lp-stage block;
-    }
-    .lp-stage-pin {
-      position: sticky;
-      top: 0;
-      height: 100svh;
-    }
-    .lp-desk {
-      position: absolute;
-      inset: 0;
-      aspect-ratio: auto;
-      animation: lpDeskExpand ease-in-out both;
-      animation-timeline: --lp-stage;
-      animation-range: contain 0% contain 100%;
-    }
-    /* The released desk rests inset in its pin, which already spaces the caption. */
-    .lp-stage figcaption {
-      margin-top: 0;
-    }
-  }
-}
-
-/* The demo's crew. A handoff card is a piece of the product resting on the desk:
-   a hairline ring and a short shadow cast down from one light. */
-.lp-handoff {
+/* The demo's crew. Its thread is the product's own card, on the landing's light instead of a dark page's. */
+.lp-thread {
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 0.06),
     0 2px 3px rgb(20 30 50 / 0.08),
     0 10px 20px -10px rgb(20 30 50 / 0.3);
+}
+/* Nobody can react in a scripted thread, so it does not offer to. */
+.lp-thread button {
+  display: none;
 }
 /* A crew element settling in: moves and sharpens, never fades, so it is there even if this never runs. */
 @keyframes lpCrewIn {
@@ -951,57 +803,21 @@
     filter: blur(1.5px);
   }
 }
-@keyframes lpCrewDraw {
+/* A highlight following the hand that drags it. */
+@keyframes lpCrewSweep {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(0 100% 0 0);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .lp-crew-in {
     animation: lpCrewIn 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .lp-crew-draw {
-    stroke-dasharray: 1;
-    animation: lpCrewDraw ease-in-out both;
-  }
-}
-/* Teammates idle the way a hand on a mouse does: a slow drift a few pixels wide. */
-@media (prefers-reduced-motion: no-preference) {
-  .lp-peer {
-    animation: lpPeerDrift 7s ease-in-out infinite;
-  }
-}
-@keyframes lpPeerDrift {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  35% {
-    translate: -14px 9px;
-  }
-  70% {
-    translate: 8px -6px;
+  .lp-crew-sweep {
+    animation: lpCrewSweep linear both;
   }
 }
 
-/* `scale` shrinks about the centre and the rest scale comes from the width, so a
-   wide screen left a band above the desk; the entry frame lifts it back under the head. */
-@keyframes lpDeskExpand {
-  0% {
-    scale: var(--lp-rest, 0.8);
-    translate: 0 calc((var(--lp-rest, 0.8) - 1) * 50%);
-    border-radius: 1rem;
-  }
-  100% {
-    scale: var(--lp-rest, 0.8);
-    border-radius: 1rem;
-  }
-  35%,
-  65% {
-    scale: 1;
-    border-radius: 0;
-  }
-}
 /* ── Focus ──
 
    The URL field's focus ring lives here rather than on a Tailwind
@@ -1063,11 +879,8 @@ button.lp-field:focus-visible {
   outline: 2px solid var(--ds-focus-color);
   outline-offset: 2px;
   /* `transition-colors` on links includes outline-color, so the ring would fade in
-     from currentColor (white/60 on the nav). Entering focus must not animate it. */
+     from currentColor. Entering focus must not animate it. */
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-}
-.lp-nav[data-over-sky] :focus-visible {
-  outline-color: #fff;
 }
 .lp-field:focus-within :focus-visible {
   outline: none;
@@ -1076,23 +889,13 @@ button.lp-field:focus-visible {
 /* ── The highlight mark ──
 
    A real MarkLayer highlight: the highlighter lays colour across the whole word
-   rather than ruling a line under it. The word sits in white on the brand colour
-   at full strength, which is what a marked-up text selection actually looks like
-   — and a selection is one of this product's own tools, so the treatment is
-   borrowed from the product rather than invented for the page.
+   rather than ruling a line under it. The same yellow as the first stroke
+   behind the demo window (landing/MarkerStrokes.tsx).
 
-   White clears the 3:1 large-text floor on every channel: 14.0:1 on Slack's
-   #4A154B, 5.4:1 on Teams, 4.1:1 on WhatsApp's darker green, 3.7:1 on the blue.
-   An earlier version put the word in the channel's own colour on a pale wash of
-   that same hue, which left teal type on a teal band at barely 3:1.
-
-   VERTICAL CENTRING. Not em offsets from the box edges — those were measured
-   wrong and sat 1px above the caps but 8.9px below the baseline, which is
-   exactly the lopsidedness you notice without being able to name. Centring on
-   the slot's box works because the box middle and the cap-to-baseline middle are
-   within 1px of each other in Geist, and unlike hard offsets it survives a
-   change to the headline's line-height. The 0.012em nudge closes that last pixel.
-   Descenders hang below the wash on purpose — that is what a highlighter does. */
+   VERTICAL CENTRING. Centring on the slot's box works because the box middle and the
+   cap-to-baseline middle are within 1px of each other in Geist, and unlike hard offsets
+   it survives a change to the headline's line-height. The 0.012em nudge closes that last
+   pixel. Descenders hang below the wash on purpose: that is what a highlighter does. */
 .lp-mark-hl {
   position: absolute;
   /* Slight side overshoot, as a real marker stroke has. The slot carries
@@ -1103,113 +906,12 @@ button.lp-field:focus-visible {
   height: 0.56em;
   transform: translateY(calc(-50% - 0.012em)) skewX(-6deg);
   border-radius: 0.04em;
-  background: var(--color-ml-hl);
+  background: #ffe45c;
   z-index: -1;
   /* The wash holds its place while the word is mid-swap at zero opacity, so the
      headline reads as a highlight whose word is changing rather than as a hole. */
   transition: background-color 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-/* The same marker on the sky: frosted white instead of grey, so it still reads
-   as a band on a dark field, and the word in it takes the headline's white. */
-.lp-on-sky .lp-mark-hl {
-  background: rgb(255 255 255 / 0.24);
-}
-.ml-force-light .lp-on-sky,
-.ml-force-light .lp-on-sky * {
-  --color-ml-fg: #fff;
-}
-
-/* ── The footer signature wordmark ──
-
-   Full-bleed, centred, cut at about half its cap height and dissolved into the
-   page rather than stopped at a line.
-
-   SIZING. "MarkLayer" set in Geist 500 at -0.03em measures 4.7552x its own
-   font-size (measured in the browser, not guessed), so 21cqw is the size at
-   which the word's ink spans the footer. The footer is the container, not the
-   viewport: `vw` counts a classic scrollbar and clipped the last "r". Keep the
-   two in step: change the weight or the tracking and this number is wrong.
-
-   CENTRING. The ink is sized to fit rather than to overshoot, so there is no
-   overflow to centre. That matters: an overshooting nowrap line does not
-   overhang symmetrically — the engine clamps it to the container's left edge, so
-   an earlier version that bled ~2% past both sides actually sat 26px off centre.
-   With the line inside its box, `text-align: center` is exact, measured at 0px
-   error.
-
-   THE CUT. The font-size lives on the clip, so `em` inside it means the
-   wordmark's own em and every offset below is expressed in the type's terms
-   rather than in magic pixels. With `line-height: 1` Geist's baseline sits
-   0.855em from the top of the line box, its cap height is 0.73em and its
-   x-height about 0.52em — so caps run 0.125em to 0.855em and the lowercase tops
-   only begin at 0.335em. Pulling the span up by 0.125em puts the cap top exactly
-   on the container's top edge.
-
-   The height is set against the x-height, not the cap height, and that is the
-   whole trick. Cutting at 55% of the CAPS looked correct on paper and was wrong
-   on screen: it left M, k, L and the y ascender tall while showing barely a
-   third of a, r, e and r, so the word read as a row of disconnected vertical
-   bars rather than as "MarkLayer". At 0.6em the lowercase letters keep about
-   four fifths of their x-height and the word stays a word, while the mask below
-   dissolves the lower half so it still reads as half-there.
-
-   THE FADE. Twelve stops on an ease-out alpha curve, reaching fully transparent
-   at the clip. A short fade, or one still at partial opacity where the box ends,
-   would put a visible band across the glyphs — which is the failure this is
-   built to avoid. */
-.lp-wordmark-clip {
-  font-size: 21cqw;
-  height: 0.6em;
-  overflow: hidden;
-  text-align: center;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0) 0%,
-    rgb(0 0 0) 44%,
-    rgb(0 0 0 / 95%) 52%,
-    rgb(0 0 0 / 87%) 60%,
-    rgb(0 0 0 / 76%) 67%,
-    rgb(0 0 0 / 63%) 73%,
-    rgb(0 0 0 / 49%) 79%,
-    rgb(0 0 0 / 35%) 85%,
-    rgb(0 0 0 / 22%) 90%,
-    rgb(0 0 0 / 11%) 94%,
-    rgb(0 0 0 / 3%) 97%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0) 0%,
-    rgb(0 0 0) 44%,
-    rgb(0 0 0 / 95%) 52%,
-    rgb(0 0 0 / 87%) 60%,
-    rgb(0 0 0 / 76%) 67%,
-    rgb(0 0 0 / 63%) 73%,
-    rgb(0 0 0 / 49%) 79%,
-    rgb(0 0 0 / 35%) 85%,
-    rgb(0 0 0 / 22%) 90%,
-    rgb(0 0 0 / 11%) 94%,
-    rgb(0 0 0 / 3%) 97%,
-    transparent 100%
-  );
-}
-
-.lp-wordmark {
-  display: block;
-  margin-top: -0.125em;
-  /* Named, not inherited: the sizing and the cut above are Geist's metrics, and the page voice is not Geist. */
-  font-family: var(--ml-font-ui);
-  font-size: 1em;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  text-align: center;
-  white-space: nowrap;
-  /* Stronger than the tone it replaced, because the mask takes most of it back;
-     a value tuned to look right unmasked goes invisible once faded. */
-  color: color-mix(in srgb, var(--color-ml-fg) 19%, transparent);
-}
-
 /* Voice activity bars on cursor badges */
 @keyframes voiceBar {
   from {

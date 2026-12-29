@@ -11,6 +11,9 @@ export const DEMO_ROOM = {
   // that cap on a wide screen and letterboxed the frame in grey. Stays under
   // Wikipedia's own 1596px container so the page still fills it edge to edge.
   width: 1600,
+  /** The sentence the landing's scripted review marks up. If Wikipedia edits it away, the review sits out. */
+  quote:
+    'This is a general feature of several tools for annotation in natural language processing or in the philologies.',
 } as const;
 
 /**

@@ -158,6 +158,10 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     page: z.number(),
     src: z.string().check(z.startsWith('data:image/')),
   }),
+  // The embedded demo room to the landing page: its page did not render, so the poster should stand in.
+  z.object({ type: z.literal(FRAME_MESSAGE.demoFailed) }),
+  // The line boxes of `DEMO_ROOM.quote` in the room's own viewport px; empty when the article no longer has it.
+  z.object({ type: z.literal(FRAME_MESSAGE.demoQuote), rects: z.array(selectionRectSchema) }),
 ]);
 
 export type FrameMessage = z.infer<typeof frameMessageSchema>;

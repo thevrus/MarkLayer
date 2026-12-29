@@ -4,11 +4,21 @@ import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
 import copy from '@site/data/home-copy.json';
 import { ASK_AI, ASK_AI_LABEL, COLOPHON, FOOTER_COLUMNS, TRADEMARK_NOTICE } from '@site/lib/footer';
-import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect } from 'preact/hooks';
-import { siProducthunt } from 'simple-icons';
+import {
+  type SimpleIcon,
+  siDiscord,
+  siGithub,
+  siJira,
+  siLinear,
+  siNotion,
+  siProducthunt,
+  siTrello,
+  siZapier,
+} from 'simple-icons';
 import { capture } from './analytics';
+import { Band, FRAME_CLS } from './landing/Band';
 import { ChannelCycle } from './landing/ChannelCycle';
 import { ChromeIcon, ChromeStoreLink } from './landing/ChromeStoreLink';
 import { NAV_LINKS } from './landing/content';
@@ -16,8 +26,8 @@ import { DemoStage } from './landing/DemoStage';
 import { FakeCursors } from './landing/FakeCursors';
 import { Faq } from './landing/Faq';
 import { HeroSource } from './landing/HeroSource';
-import { embedInView, isMobileDevice } from './landing/landing-state';
-import { MarginNote } from './landing/Proof';
+import { isMobileDevice } from './landing/landing-state';
+import { MarkerStrokes } from './landing/MarkerStrokes';
 import { useLandingCanvas } from './landing/useLandingCanvas';
 import { useLandingSelection } from './landing/useLandingSelection';
 import { useLandingShortcuts } from './landing/useLandingShortcuts';
@@ -28,42 +38,27 @@ const layers = () => import('./landing/LandingLayers');
 const LandingMarks = lazy(() => layers().then((m) => m.LandingMarks));
 const LandingChrome = lazy(() => layers().then((m) => m.LandingChrome));
 
-/* One display step for every section head and one reading step for every
-   paragraph, so no section sets its own scale. */
-const HEAD_CLS = 'lp-display mx-auto max-w-[18em] text-center text-statement text-balance text-ml-fg';
-
-/** A section head: the claim in the serif, its support on its own line under it in grey. */
-function SectionHead({ title, children }: { title: ComponentChildren; children?: ComponentChildren }) {
-  return (
-    <div class="text-center">
-      <h2 class={HEAD_CLS}>{title}</h2>
-      {children && <p class="mx-auto mt-panel max-w-[46ch] text-intro text-balance text-ml-fg/55">{children}</p>}
-    </div>
-  );
-}
-
-/** Words that break as one: `text-balance` knows nothing of sentences. Still wraps inside when the screen is narrower. */
-function Phrase({ children }: { children: ComponentChildren }) {
-  return <span class="inline-block">{children}</span>;
-}
-
-/* The rhythm: the head sits one step above the stage it introduces. The opening
-   space is short because the hero's 108px toolbar clearance is already part of it. */
-const SECTION_CLS = 'relative pt-module sm:pt-band';
-// The FAQ opens further from the demo than a head sits from its stage, so it reads as its own group.
-const FAQ_SECTION_CLS = 'relative pt-stage sm:pt-hero';
-const STAGE_CLS = 'mt-module sm:mt-band';
+/** Where a comment can be filed. Slack is named without its mark: its brand policy bars third-party use. */
+const DESTINATIONS: { label: string; icon?: SimpleIcon }[] = [
+  { label: 'Linear', icon: siLinear },
+  { label: 'GitHub', icon: siGithub },
+  { label: 'Jira', icon: siJira },
+  { label: 'Notion', icon: siNotion },
+  { label: 'Slack' },
+  { label: 'Trello', icon: siTrello },
+  { label: 'Discord', icon: siDiscord },
+  { label: 'Zapier', icon: siZapier },
+];
 
 /**
- * True while the top of the hero is still on screen, so the nav can sit bare
- * on the sky and turn back into the glass bar once the page has scrolled. An
- * observer on a 200px sentinel at the hero's top, not a scroll listener: the
- * sentinel's own height is the scroll distance the bare bar lasts for.
+ * True until the page first scrolls, so the nav draws its rule only once
+ * something passes under it. An observer on a sentinel at the hero's top, not
+ * a scroll listener.
  */
-function useOverSky() {
+function useAtTop() {
   const over = useSignal(true);
   useEffect(() => {
-    const el = document.getElementById('lp-sky-top');
+    const el = document.getElementById('lp-hero-top');
     if (!el) return;
     const io = new IntersectionObserver(([entry]) => {
       if (entry) over.value = entry.isIntersecting;
@@ -87,7 +82,7 @@ export function Landing() {
   const { canvasRef, onDown } = useLandingCanvas();
   useLandingShortcuts();
   useLandingSelection();
-  const overSky = useOverSky();
+  const atTop = useAtTop();
 
   const tool = activeTool.value;
   const showCanvas = isDrawingTool(tool) && tool !== 'comment' && tool !== 'text' && tool !== 'selection';
@@ -97,35 +92,35 @@ export function Landing() {
       {/* The board. Every mark on the first screen is real: the canvas, the
           toolbar and the strokes are the product's own, on its real op stream. */}
       <div class="ml-force-light lp-voice relative min-h-screen overflow-x-clip lp-board">
-        {/* Glass, sticky, and on the frame's rails: the wordmark starts on the
-            left rail and the install button ends on the right one. */}
+        {/* On the rails: the wordmark starts on the left one and the install button ends on the right. */}
         <header
-          class="lp-nav sticky top-0 z-2147483647"
-          data-away={embedInView.value ? 'true' : undefined}
-          data-over-sky={overSky.value ? 'true' : undefined}
+          class="lp-nav sticky top-0 z-2147483647 px-section lg:px-stage"
+          data-at-top={atTop.value ? 'true' : undefined}
         >
-          <nav class="mx-auto flex h-14 w-full max-w-page items-center justify-between gap-section px-section sm:px-module">
-            <a href="/" class="flex items-center gap-bond no-underline">
+          <nav
+            class={cn(FRAME_CLS, 'grid h-14 grid-cols-[1fr_auto] items-center gap-section md:grid-cols-[1fr_auto_1fr]')}
+          >
+            <a href="/" class="flex items-center gap-bond justify-self-start no-underline">
               <Logo size={26} />
-              <span class="font-ui text-lede font-semibold tracking-brand text-ml-fg">MarkLayer</span>
+              <span class="text-lede font-semibold tracking-brand text-ml-fg">MarkLayer</span>
             </a>
-            <div class="flex items-center gap-bond">
-              <div class="mr-bond hidden items-center sm:flex">
-                {NAV_LINKS.map(({ label, href }) => (
-                  <a
-                    key={href}
-                    href={href}
-                    class="whitespace-nowrap px-group py-item text-ui-lg text-ml-fg/60 no-underline transition-colors hover:text-ml-fg"
-                  >
-                    {label}
-                  </a>
-                ))}
-              </div>
+            <div class="hidden items-center gap-item md:flex">
+              {NAV_LINKS.map(({ label, href }) => (
+                <a
+                  key={href}
+                  href={href}
+                  class="whitespace-nowrap px-group py-item text-ui-lg font-medium text-ml-fg no-underline transition-colors hover:text-ml-fg/65"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+            <div class="flex items-center gap-bond justify-self-end">
               <a
                 href="https://www.producthunt.com/posts/marklayer"
                 target="_blank"
                 rel="noopener"
-                class={cn(ICON_LINK_CLS, 'text-ml-fg/60 hover:text-ml-fg')}
+                class={cn(ICON_LINK_CLS, 'text-ml-fg/70 hover:text-ml-fg')}
               >
                 <span class="sr-only">Product Hunt</span>
                 <svg class="size-[18px] fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -138,7 +133,7 @@ export function Landing() {
                   href={CHROME_STORE_URL}
                   target="_blank"
                   rel="noopener"
-                  class="lp-cta ml-item hidden h-8 items-center whitespace-nowrap rounded-lg px-group text-ui-lg font-medium text-white no-underline transition-colors lg:inline-flex"
+                  class="lp-cta ml-item hidden h-9 items-center whitespace-nowrap rounded-full px-panel text-ui-lg font-medium text-white no-underline transition-colors sm:inline-flex"
                   onClick={() => capture('extension_install_clicked', { at: 'nav' })}
                 >
                   Add to Chrome
@@ -149,32 +144,16 @@ export function Landing() {
         </header>
 
         <main>
-          <div class="mx-auto w-full max-w-page px-section sm:px-module">
-            {/* The hero owns the fold: nav plus this section is exactly one screen.
-                `--lp-lift` (style.css, beside `.lp-sky`) spends a tall screen's spare height above the copy. */}
-            <section class="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-start pt-[calc(clamp(96px,11vw,152px)+var(--lp-lift))] [@media(max-height:820px)]:pt-stage pb-stage text-center sm:pb-hero">
-              {/* The sky: a dusk ridge behind the nav and the white headline, running the
-                  width of the page and dissolving into white before the URL field. */}
-              <div id="lp-sky-top" class="pointer-events-none absolute inset-x-0 top-0 h-[200px]" aria-hidden="true" />
-              <div class="lp-sky -z-1" aria-hidden="true">
-                <img
-                  src="/hero-dusk.webp"
-                  srcset="/hero-dusk-sm.webp 1300w, /hero-dusk.webp 2600w"
-                  sizes="100vw"
-                  width={2600}
-                  height={1130}
-                  alt=""
-                  decoding="async"
-                  fetchpriority="high"
-                />
-              </div>
-              {/* The demo cursors belong to the fold and scroll away with it. */}
+          {/* The hero starts at the page's top edge, under the nav. */}
+          <section class="lp-hero relative isolate">
+            <div id="lp-hero-top" class="pointer-events-none absolute inset-x-0 top-0 h-item" aria-hidden="true" />
+            <div class="relative flex flex-col items-center px-section pt-module pb-module text-center sm:pt-band">
+              {/* The demo cursors belong to the copy and scroll away with it. */}
               <FakeCursors />
 
               {/* Two explicit lines, no `text-balance`: only line two holds the
                   cycling word, so the block's height never changes as it swaps. */}
-              {/* On the sky: white type, and the channel's marker band turns to frosted glass. */}
-              <h1 class="lp-display lp-fade-up lp-on-sky text-hero text-white" style={{ animationDelay: '0.05s' }}>
+              <h1 class="lp-display lp-fade-up text-hero text-ml-fg" style={{ animationDelay: '0.05s' }}>
                 <span class="block">{copy.headlinePrefix}</span>
                 <span class="block">
                   {copy.headlineJoiner} <ChannelCycle /> {copy.headlineSuffix}
@@ -182,118 +161,83 @@ export function Landing() {
               </h1>
 
               <p
-                class="lp-fade-up mt-section max-w-[56ch] text-intro text-white/80 text-balance"
+                class="lp-fade-up mt-panel max-w-[56ch] text-lede leading-prose text-balance text-ml-fg/80"
                 style={{ animationDelay: '0.1s' }}
               >
-                <Phrase>Send one link. Your client comments on the live page.</Phrase>{' '}
-                <Phrase>Nothing to install, no account.</Phrase>
+                Send one link. Your client comments on the live page, with nothing to install and no account.
               </p>
 
               {/* Pasting a URL delivers the product in one step; the install
-                      is the higher-friction ask, so it sits in the nav. */}
+                  is the higher-friction ask, so it sits in the nav. */}
               <HeroSource />
+            </div>
 
-              {/* Verifiable claims only: the licence link goes to the repo. */}
-              <p
-                class="lp-fade-up mt-region flex flex-wrap items-center justify-center gap-x-group gap-y-item text-ui text-ml-fg/60"
-                style={{ animationDelay: '0.25s' }}
-              >
-                {/* Below `lg` the nav has no room for its install button, so the fold keeps one. */}
-                {/* A phone browser can't install an extension, so it isn't offered one. */}
-                {!isMobileDevice() && (
-                  <>
-                    <a
-                      href={CHROME_STORE_URL}
-                      target="_blank"
-                      rel="noopener"
-                      class="inline-flex items-center gap-bond text-ml-fg/60 no-underline transition-colors hover:text-ml-fg lg:hidden"
-                      onClick={() => capture('extension_install_clicked', { at: 'hero' })}
-                    >
-                      <ChromeIcon />
-                      Add to Chrome
-                    </a>
-                    <span aria-hidden="true" class="lg:hidden">
-                      ·
-                    </span>
-                  </>
-                )}
-                <span>No account needed</span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="https://github.com/thevrus/MarkLayer"
-                  target="_blank"
-                  rel="noopener"
-                  class="text-ml-fg/60 hover:text-ml-fg transition-colors underline underline-offset-2 decoration-ml-fg/30"
-                >
-                  Apache-2.0
-                </a>
-                <span aria-hidden="true">·</span>
-                <span>Self-hostable</span>
-              </p>
-
-              {/* Without this line, strangers' cursors over the copy read as a
-                  rendering fault. Sits above the docked toolbar, on its centre line. */}
-              <div
-                class="lp-fade-up pointer-events-none absolute inset-x-0 bottom-6 hidden justify-center px-section sm:flex sm:bottom-27"
-                style={{ animationDelay: '0.3s' }}
-              >
-                <p class="m-0 text-ui text-ml-fg/60">
-                  This page is a live board. <span class="text-ml-fg">Pick a tool below and draw.</span>
-                </p>
-              </div>
-            </section>
-
-            {/* The proof: the real viewer on a shared room, which scroll grows to the whole screen. */}
-            <section class={SECTION_CLS}>
-              <MarginNote class="top-[22%] right-[2%]" flip>
-                The whole fix
-              </MarginNote>
-              <SectionHead title="One link is the whole setup.">
-                <Phrase>They open it and comment on the page.</Phrase>{' '}
-                <Phrase>Nothing to install on either end.</Phrase>
-              </SectionHead>
-              <div class={STAGE_CLS}>
+            <div class="px-section pb-module lg:px-band lg:pb-band">
+              <div class="mx-auto w-full max-w-[80rem]">
                 <DemoStage />
               </div>
-            </section>
+            </div>
+          </section>
 
-            <section class={FAQ_SECTION_CLS}>
-              <SectionHead title="Questions, answered." />
-              <div class={STAGE_CLS}>
-                <Faq />
-              </div>
-            </section>
+          <Band class="text-center">
+            <h2 class="text-lede font-medium text-balance text-ml-fg/65">
+              Send any comment on to where the work happens
+            </h2>
+            <ul class="mx-auto mt-region grid max-w-[50rem] list-none grid-cols-2 gap-y-region p-0 sm:grid-cols-4">
+              {DESTINATIONS.map(({ label, icon }) => (
+                <li
+                  key={label}
+                  class="m-0 inline-flex items-center justify-center gap-item p-0 text-intro font-semibold tracking-display text-ml-fg/70"
+                >
+                  {icon && (
+                    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d={icon.path} />
+                    </svg>
+                  )}
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </Band>
 
-            {/* The close, and the only full-size install button on the page. It
-                takes the hero's step, so the page ends at the size it opened at. */}
-            <section class="pt-hero pb-band text-center sm:pt-hero sm:pb-stage">
-              <h2 class="lp-display mx-auto mb-module max-w-[14em] text-hero text-balance text-ml-fg">
-                <Phrase>Get feedback on the page,</Phrase> <Phrase>not in your inbox.</Phrase>
+          <Band>
+            <div class="grid gap-region md:grid-cols-[1.1fr_2fr] md:gap-band">
+              <h2 class="lp-display text-statement text-balance text-ml-fg md:sticky md:top-stage md:self-start">
+                Questions, answered.
+              </h2>
+              <Faq />
+            </div>
+          </Band>
+
+          {/* The close: the opening strokes again, held inside the rails. */}
+          <Band bare>
+            <div class="px-section pt-band text-center lg:pt-stage">
+              <h2 class="lp-display mx-auto mb-region max-w-[14em] text-statement text-balance text-ml-fg">
+                Get feedback on the page, not in your inbox.
               </h2>
               <ChromeStoreLink label="Add to Chrome" at="closing" />
-              <p class="mt-panel text-ui text-ml-fg/60">Free &middot; No sign-up</p>
-            </section>
-          </div>
+            </div>
+            <MarkerStrokes class="mt-module block h-48 w-full lg:h-64" />
+          </Band>
 
-          {/* The same footer the marketing pages close with (SiteFooter.astro),
-              read from `@site/lib/footer`, on the page's own floor. */}
-          <footer class="@container relative overflow-hidden pt-band pb-section">
-            <div class="mx-auto w-full max-w-page px-section sm:px-module">
+          {/* The same content the marketing pages close with (SiteFooter.astro), read from `@site/lib/footer`. */}
+          <footer class="lp-band relative lg:px-stage">
+            <div class={cn(FRAME_CLS, 'lp-crossing relative px-section pt-band pb-region lg:px-0 lg:pt-stage')}>
               {/* A grid, not `flex-wrap`: wrapping drops the fourth column onto
                   its own row as soon as the links grow, leaving three columns
                   and an orphan off the shared baseline. */}
-              <div class="grid grid-cols-2 gap-x-region gap-y-region text-ui sm:grid-cols-4">
+              <div class="grid grid-cols-2 gap-x-region gap-y-region text-ui-lg sm:grid-cols-4">
                 {FOOTER_COLUMNS.map((col) => (
                   <div key={col.heading}>
-                    <p class="m-0 mb-group text-ui font-semibold tracking-label text-ml-fg">{col.heading}</p>
-                    <ul class="m-0 list-none space-y-bond p-0">
+                    <p class="m-0 mb-item text-ui-lg font-medium text-ml-fg/60">{col.heading}</p>
+                    <ul class="m-0 list-none p-0">
                       {col.links.map((l) => (
                         <li key={l.href} class="m-0 p-0">
                           <a
                             href={l.href}
                             target={l.external ? '_blank' : undefined}
                             rel={l.external ? 'noopener noreferrer' : undefined}
-                            class="inline-flex min-h-9 items-center text-ml-fg/70 no-underline transition-colors duration-ml-fast pointer-coarse:min-h-11 hover:text-ml-fg"
+                            class="inline-flex min-h-8 items-center font-medium text-ml-fg no-underline transition-colors duration-ml-fast pointer-coarse:min-h-11 hover:text-ml-fg/65"
                           >
                             {l.label}
                           </a>
@@ -304,96 +248,48 @@ export function Landing() {
                 ))}
               </div>
 
-              {/* The assistant marks, laid out as a fifth column turned on its
-                  side — the label takes the same quiet step as the four
-                  headings above, so it reads as part of the footer rather than
-                  a widget bolted under it. `-mx-item` cancels the first and last
-                  marks' hit-area padding, so the row's optical gaps match the
-                  gap utility instead of running 8px wide at each end. */}
-              <div class="mt-module flex flex-wrap items-center gap-x-panel gap-y-bond">
-                <p class="m-0 text-ui text-ml-fg/65">{ASK_AI_LABEL}</p>
-                <ul class="-mx-item m-0 flex list-none flex-wrap items-center p-0">
-                  {ASK_AI.map((a) => (
-                    <li key={a.label} class="m-0 p-0">
-                      <a
-                        href={a.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={`Ask ${a.label} about MarkLayer`}
-                        class="inline-flex items-center justify-center rounded-md p-item text-ml-fg/60 no-underline transition-colors duration-ml-fast pointer-coarse:size-11 pointer-coarse:p-0 hover:text-ml-fg"
-                      >
-                        {/* An sr-only label rather than `aria-label`, the same
-                            way every other bare mark on the site is named: it
-                            survives translation and a stripped attribute, and
-                            it is what the header's GitHub mark already does. */}
-                        <span class="sr-only">Ask {a.label} about MarkLayer</span>
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          fill-rule="evenodd"
-                          aria-hidden="true"
+              <div class="mt-band flex flex-wrap items-center justify-between gap-x-region gap-y-group border-ml-rule border-t pt-section">
+                <p class="m-0 text-ui text-ml-fg/65">
+                  &copy; {new Date().getFullYear()} MarkLayer &middot; {COLOPHON}
+                </p>
+                <div class="flex flex-wrap items-center gap-x-section gap-y-item">
+                  {/* Starts at `ok`, which is what the page attests — it came
+                      from the Worker that answers `/api/health` — and downgrades
+                      only on a probe that measured D1 or R2 not answering. */}
+                  <p class="ml-live" data-ml-status={systemStatus.value} role="status">
+                    <span class="ml-live-dot" aria-hidden="true" />
+                    {STATUS_LABEL[systemStatus.value]}
+                  </p>
+                  <ul class="-mr-item m-0 flex list-none items-center p-0" aria-label={ASK_AI_LABEL}>
+                    {ASK_AI.map((a) => (
+                      <li key={a.label} class="m-0 p-0">
+                        <a
+                          href={a.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`Ask ${a.label} about MarkLayer`}
+                          class="inline-flex items-center justify-center rounded-md p-item text-ml-fg/60 no-underline transition-colors duration-ml-fast pointer-coarse:size-11 pointer-coarse:p-0 hover:text-ml-fg"
                         >
-                          <path d={a.path} />
-                        </svg>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                          {/* An sr-only label rather than `aria-label`: it survives translation. */}
+                          <span class="sr-only">Ask {a.label} about MarkLayer</span>
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            fill-rule="evenodd"
+                            aria-hidden="true"
+                          >
+                            <path d={a.path} />
+                          </svg>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-
-              {/* The two closing lines are one tier of fine print: a step
-                  smaller and quieter than the link columns, so the legal
-                  boilerplate is not the heaviest text on the floor. */}
-              <p class="mt-module mb-0 text-fine text-ml-fg/65">{TRADEMARK_NOTICE}</p>
-              {/* The closing row: the colophon on the page's spine, where the
-                  lockup belongs, and the status line anchored to the opposite
-                  end. Two items on one line rather than a third stacked grey
-                  line. `items-center`, not `items-baseline`: the colophon is
-                  itself a flex row led by the mark, so its first baseline is
-                  the mark's bottom edge rather than the text's, and baseline
-                  alignment dropped the status 5px below the line it sits on.
-
-                  The reference for this row put the status on the left; it is
-                  on the right here because the left edge of the floor is the
-                  brand's edge. Mirrored in SiteFooter.astro. */}
-              <div class="mt-section flex flex-wrap items-center justify-between gap-x-region gap-y-group">
-                <p class="m-0 flex items-start gap-item text-fine text-ml-fg/65">
-                  {/* Aligned to the FIRST line, not to the block: the line
-                      wraps on a phone, and a centred mark then floats between
-                      the two rows. */}
-                  <span class="flex h-lh shrink-0 items-center">
-                    <Logo size={14} />
-                  </span>
-                  <span>
-                    &copy; {new Date().getFullYear()} MarkLayer &middot; {COLOPHON}
-                  </span>
-                </p>
-                {/* Starts at `ok`, which is what the page attests — it came
-                    from the Worker that answers `/api/health` — and downgrades
-                    only on a probe that measured D1 or R2 not answering. When it
-                    does, the green and the breath both go: grey and still
-                    against green and breathing is the whole signal, so it needs
-                    no second colour. */}
-                <p class="ml-live" data-ml-status={systemStatus.value} role="status">
-                  {/* The pulse rides the mark only — see `mlLivePulse` in
-                      style.css for why it breathes rather than ringing, and why
-                      the dot is fully rendered if the animation never runs. */}
-                  <span class="ml-live-dot" aria-hidden="true" />
-                  {STATUS_LABEL[systemStatus.value]}
-                </p>
-              </div>
-            </div>
-
-            {/* The signature wordmark: full-bleed, cut at roughly half the cap
-                height, dissolving into the page. It sits outside the capped
-                container on purpose: the one element meant to touch both edges.
-                Lifted a little clear of the bottom edge, because the product's
-                own toolbar floats there and swallowed it when flush. `aria-hidden`:
-                the accessible wordmark is the one in the nav. */}
-            <div class="lp-wordmark-clip mt-module select-none" aria-hidden="true">
-              <span class="lp-wordmark">MarkLayer</span>
+              {/* The page's own toolbar docks over the last strip of the screen, so the fine print clears it. */}
+              <p class="mt-section mb-band max-w-[49ch] text-fine text-pretty text-ml-fg/65">{TRADEMARK_NOTICE}</p>
             </div>
           </footer>
         </main>

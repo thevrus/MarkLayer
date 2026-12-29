@@ -212,20 +212,10 @@ export function ChannelCycle() {
             }
       }
     >
-      {/* The highlighter wash. It carries the channel's brand colour and sits on
-          the slot rather than on the word, so it holds its place through the
+      {/* The highlighter wash. It sits on the slot rather than on the word, so it holds its place through the
           stretch every letter spends at zero opacity mid-swap — the headline
-          reads as a highlight whose word is changing, never as a hole.
-
-          The colour swaps with the text, which happens while the word is
-          invisible, so it is never seen cross-fading between two brands. */}
+          reads as a highlight whose word is changing, never as a hole. */}
       <span class="lp-mark-hl" aria-hidden="true" />
-      {/* White on the wash — a marked-up text selection. The word carried the
-          brand colour itself at first, which put the hue on a wash of itself and
-          cost most of the contrast; then it carried the headline's ink, which
-          read as flat. White clears the large-text floor on all four channels
-          and lets the brand colour stay the loud part, which is where an
-          annotation's colour belongs. */}
       {/* aria-hidden: split into one span per letter, this would otherwise be
           read out spelled ("S l a c k") instead of as the word. The sr-only
           span carries the real accessible name instead. */}
