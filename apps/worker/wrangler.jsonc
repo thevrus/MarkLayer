@@ -138,10 +138,8 @@
       "simple": { "limit": 300, "period": 60 }
     }
   ],
-  // The account-wide MCP endpoint (/api/mcp, src/oauth.ts) is off until its KV namespace exists. To turn it on:
-  //   bunx wrangler kv namespace create OAUTH_KV
-  // then add the id it prints here, and deploy:
-  //   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<id>" }],
+  // Grants and tokens for the account-wide MCP endpoint (/api/mcp, src/oauth.ts). Unbinding it turns the endpoint off.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "d6f67906bbfd4130add04bcac2e827af" }],
   "d1_databases": [
     {
       "binding": "DB",
