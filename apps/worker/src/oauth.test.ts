@@ -1,13 +1,14 @@
 import type { Database } from 'bun:sqlite';
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { toolsFor } from '@marklayer/agent-tools';
 import { z } from 'zod/mini';
 import { hashToken } from './auth/tokens';
 import { nowInSeconds } from './store';
 import { insertRow, migratedSqlite, SqliteD1, unsupported } from './test-d1';
 import { FakeExecutionContext, FakeRoomNamespace, fakeEnv } from './test-env';
+import { mockWorkersRuntime } from './test-workers';
 
-mock.module('cloudflare:workers', () => ({ DurableObject: class {}, WorkerEntrypoint: class {} }));
+mockWorkersRuntime();
 const { oauthRoutes } = await import('./oauth');
 const { auth } = await import('./auth');
 

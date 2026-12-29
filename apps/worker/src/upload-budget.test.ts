@@ -1,17 +1,9 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { FakeDurableObjectState } from './test-env';
+import { mockWorkersRuntime } from './test-workers';
 import { budgetLimits, DEFAULT_DAILY_BYTES, DEFAULT_DAILY_PUTS, releaseFrom, reserveFrom } from './upload-budget';
 
-mock.module('cloudflare:workers', () => ({
-  DurableObject: class {
-    ctx: unknown;
-    env: unknown;
-    constructor(ctx: unknown, env: unknown) {
-      this.ctx = ctx;
-      this.env = env;
-    }
-  },
-}));
+mockWorkersRuntime();
 const { UploadBudget } = await import('./upload-budget-object');
 
 const NONE = { bytes: 0, puts: 0 };

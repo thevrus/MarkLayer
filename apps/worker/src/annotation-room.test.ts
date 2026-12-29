@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { afterAll, beforeAll, describe, expect, mock, setSystemTime, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import type { DrawOp } from '@marklayer/types/ops';
 import { ROOM_EXPIRED_CLOSE_CODE, ROOM_GEN_HEADER, ROOM_LOCKED_CLOSE_CODE } from '@marklayer/types/wire';
 import { z } from 'zod/mini';
@@ -10,18 +10,9 @@ import { saveRoom } from './rooms-lifecycle';
 import { annotationStore, nowInSeconds } from './store';
 import { fakeDb, insertRow, migratedSqlite, SqliteD1 } from './test-d1';
 import { FakeDurableObjectState, FakeExecutionContext, FakeWebSocket, fakeEnv } from './test-env';
+import { mockWorkersRuntime } from './test-workers';
 
-// The runtime module only exists inside workerd; the room needs nothing of it but a base class.
-mock.module('cloudflare:workers', () => ({
-  DurableObject: class {
-    ctx: unknown;
-    env: unknown;
-    constructor(ctx: unknown, env: unknown) {
-      this.ctx = ctx;
-      this.env = env;
-    }
-  },
-}));
+mockWorkersRuntime();
 const { AnnotationRoom, SOCKET_BURST, SOCKET_RATE_LIMITED_CLOSE_CODE } = await import('./annotation-room');
 
 const ID = 'dsWPMrdw6EZ8jkkhxvFKS';
