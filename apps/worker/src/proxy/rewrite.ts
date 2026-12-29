@@ -2,6 +2,7 @@ import { hostedFilePath, hostedPagePath } from '@marklayer/brand/links';
 import { CHALLENGE_PATH } from './challenge';
 import { decodeAttr, encodeAttr } from './html-attr';
 import { fetchShimScript, hostedFetchShimScript } from './inject/fetch-shim';
+import { redirectGuardScript } from './inject/redirect-guard';
 import { hostedStampScript, stampScript } from './inject/stamp';
 import { pxTarget } from './px-path';
 
@@ -19,7 +20,7 @@ export function rewriteCssUrls({ css, px }: { css: string; px: string }): string
 /** Where a page's own URLs are sent: the one thing that differs between a proxied page and an uploaded one. */
 export interface UrlRouting {
   /**
-   * The stamp, the fetch shim and `<base>`, which open the injected head. In that order: the stamp's
+   * The stamp, the fetch shim, `<base>` and a proxied page's redirect guard, which open the injected head. The stamp's
    * `replaceState` resolves against the document URL, so it has to run before `<base>` lands.
    */
   head: string;
@@ -69,6 +70,7 @@ export function proxyRouting({ baseUrl, selfOrigin }: { baseUrl: URL; selfOrigin
       stampScript({ origPath: baseUrl.pathname + baseUrl.search }),
       fetchShimScript({ selfOrigin, baseUrl }),
       `<base href="${origin}/">`,
+      redirectGuardScript({ selfOrigin, baseUrl }),
     ].join(''),
     url,
     css: (css) => rewriteCssUrls({ css, px }),
