@@ -1,70 +1,90 @@
 ---
 order: 13
 title: "Superflow vs MarkLayer: Free Alternative, No Credits"
-description: "Superflow pins comments on live sites and sells AI page reviews per site or on credits; paid plans from $29/seat/month, checked October 2026. MarkLayer is free."
+description: "Superflow scans sites with AI at $0.20 a page and starts at $24 to $29 a seat. MarkLayer is free, and its MCP can write without a paid plan. Checked Dec 2026."
 competitor: "Superflow"
-competitorTagline: "a paid website review platform with comments pinned to live pages, video and audio recordings, and built-in AI agents that review pages on a credit system"
+competitorTagline: "a paid website QA platform: AI agents that scan and monitor your sites on page credits, plus comments pinned to live pages, recordings and client approval"
 homepage: "https://usesuperflow.ai"
-bottomLine: "Choose MarkLayer for unlimited free annotation with your own AI coding agent working the room via MCP. Choose Superflow if you want built-in AI reviewers that audit pages for you, recorded video/audio feedback, and native Asana/ClickUp/Jira routing, priced per seat and per credit."
-quote: "Superflow and MarkLayer take AI in opposite directions. Superflow sells its own review agents: $14 a site, or credits per scan (5 for a small site, as of October 2026). MarkLayer connects the agent you already pay for, Claude Code or Cursor, and lets it fix the annotations rather than write more of them."
+bottomLine: "Choose MarkLayer if people find the problems and you want unlimited free annotation, with your own coding agent fixing them over MCP. Choose Superflow if you want software to find the problems: it scans pages, monitors them after launch and rechecks fixes, from $24 to $29 a seat plus $0.20 a page past the included credits."
+quote: "Superflow and MarkLayer both let Claude or Cursor fix website feedback over MCP. On Superflow's free plan that connection is read-only, and writing back starts at $24 a seat (checked 28 December 2026). On MarkLayer it can reply, resolve and suggest edits for free, with no account."
 published: 2026-08-15
-modified: 2026-10-21
+modified: 2026-12-28
 rows:
   - feature: "Price"
     ml: "Free, no tiers, no credits"
-    them: "Starter is $0 and includes one small-site scan. Growth $29/seat/month ($24 billed yearly, 2 projects); Scale $34/seat/month ($28 yearly, 4 projects). Checked October 2026"
+    them: "Starter is $0 with 1 seat, 1 project and 10 AI page credits. Growth $29/seat/month ($24 billed yearly), Scale $39 ($32 yearly), both with unlimited projects. Checked 28 December 2026"
   - feature: "Sign-up required"
     ml: "No"
-    them: "Yes"
-  - feature: "Comments on live pages"
-    ml: "Yes"
-    them: "Yes"
-  - feature: "Voice"
-    ml: "Live voice chat in the room"
-    them: "Recorded video and audio clips attached to comments"
+    them: "For your team, yes. Guests comment from a link with no account, on every plan"
+  - feature: "Setup for on-page comments"
+    ml: "Paste a URL. Pages behind a login need the free extension"
+    them: "A snippet on your own site, with installs for WordPress, Webflow, Framer and Shopify. It then works behind a login too"
+  - feature: "Automatic page scans"
+    ml: "None built in. Your own agent can read the page and leave comments"
+    them: "7 built-in QA agents for links, images, mobile, accessibility, AI visibility, spelling and consistency"
+  - feature: "Monitoring after launch"
+    ml: "No"
+    them: "Yes. Deploy rescans from Growth, uptime checks from Scale"
+  - feature: "AI usage cost"
+    ml: "None from MarkLayer; you pay for your own agent"
+    them: "1 credit per page scanned, $0.20 each past the 50 (Growth) or 100 (Scale) included a month. Unchanged pages are free"
+  - feature: "MCP for coding agents"
+    ml: "Read and write, free, no account or key"
+    them: "Read-only on Starter; read and write from Growth. Signs in with OAuth or an API key"
+  - feature: "Voice and video"
+    ml: "Live call in the room, plus recorded voice and video notes"
+    them: "Screen, camera and voice recordings pinned as comments"
   - feature: "Real-time live cursors"
     ml: "Yes"
-    them: "No"
-  - feature: "AI model"
-    ml: "Your coding agent joins via MCP: watch, acknowledge, fix, resolve, reply"
-    them: "Built-in review agents audit a site for $14 per site, or per scan in credits (1 for a page, 5 for a small site)"
+    them: "Not listed on its feature pages"
   - feature: "Integrations"
-    ml: "One-way. Posts new comments to Slack, Teams, Discord or a webhook; files single threads as Jira, Linear or GitHub issues. Nothing syncs back"
-    them: "Asana, Monday, ClickUp, Jira, Trello, Slack, Webflow, WordPress, Shopify, Framer"
+    ml: "One-way. Posts new comments to Slack, Teams, Discord or a webhook; files single threads to Linear, GitHub, Jira or Trello"
+    them: "Asana, ClickUp and Monday sync from Growth; webhooks and a REST API from Scale; Slack and email alerts on every plan"
   - feature: "Open source"
     ml: "Yes (Apache-2.0)"
     them: "No"
   - feature: "Best for"
-    ml: "Human + coding-agent review on any page, free"
-    them: "Teams that want automated page audits and tracker routing"
+    ml: "People and a coding agent reviewing any page, free"
+    them: "Agencies and web teams that run many sites and want them checked automatically"
 chooseMl:
-  - "You want unlimited projects and reviewers at zero cost, with no credit meter."
-  - "You already run a coding agent and want it fixing annotations, not just flagging issues."
-  - "You need live multiplayer review: cursors, voice, instant sync."
+  - "You want unlimited links and reviewers at zero cost, with no credit meter."
+  - "You want your coding agent to reply, resolve and suggest edits without buying a seat first."
+  - "The page isn't yours, so you can't add a snippet to it."
+  - "You review together, live, with cursors and a call in the same room."
   - "You want open source you can self-host."
 chooseThem:
-  - "You want an AI agent to audit pages for broken links, accessibility, and copy issues without a human driving."
-  - "Reviewers prefer leaving recorded video or audio comments over typing."
-  - "Feedback must land in Asana, ClickUp, or Jira automatically."
+  - "Nobody on the team has time to look for broken links, contrast failures and typos, and you want software to do it."
+  - "You look after many client sites and need to hear when one breaks after a deploy."
+  - "Clients expect a monthly report with your logo on it."
+  - "Comments have to stay in step with Asana, ClickUp or Monday."
 faq:
   - q: "Is MarkLayer a free Superflow alternative?"
-    a: "Yes, for the annotation core. MarkLayer has no project, seat, or credit limits. It does not replicate Superflow's automated AI page audits or its two-way tracker integrations."
+    a: "For the review half, yes. MarkLayer covers on-page comments, guest links, statuses and a coding agent working over MCP, with no project, seat or credit limits. It does not replace Superflow's automated scans, uptime monitoring, client reports or two-way tracker sync."
   - q: "What does Superflow's free plan include?"
-    a: "As of October 2026 the Starter plan is $0 and includes one small-site scan. Growth is $29/seat/month, or $24 billed yearly, with 2 projects; Scale is $34/seat/month, or $28 yearly, with 4 projects. The page lists a 10-day free trial and 30 signup credits, and does not say which plans they apply to. It prints no seat limit for Starter."
+    a: "As of 28 December 2026, Starter is $0 with one team seat, one project, 10 AI page credits, unlimited guest reviewers and a read-only MCP connection. After a scan it shows the site score and the top two issues; seeing every issue needs Growth, at $29 a seat a month or $24 billed yearly."
   - q: "How do the AI features actually differ?"
-    a: "Superflow ships its own review agents: you spend credits and an agent posts findings on the page. MarkLayer ships an MCP server: your existing coding agent (Claude Code, Cursor, any MCP client) connects to the room, reads each annotation with its CSS selector and component name, fixes the code, and resolves the pin. One generates feedback; the other clears it."
+    a: "Superflow's agents look for problems: they scan each page, pin what they find, and recheck after a fix. Claude or Cursor can then make the fix over its MCP server. MarkLayer has no scanner. It gives the coding agent you already run the reviewer's comments, each with its CSS selector and component name, and the agent makes the change and resolves the thread."
+  - q: "Does Superflow's MCP server work on the free plan?"
+    a: "For reading only. Its MCP page lists 86 tools, 40 that read and 46 that write, and the write tools need Growth or above (checked 28 December 2026). MarkLayer's MCP server is the share link plus /mcp, and it can write for free unless the owner made the link view-only."
   - q: "Can both handle client review?"
-    a: "Yes. Superflow prices per seat and says client reviewers need no seat because they review over a link. MarkLayer share links open with no account for anyone, on every page."
+    a: "Yes, and neither makes the client sign up. Superflow counts guests as free on every plan and records approvals with a name and time. MarkLayer links open with no account for anyone, including the person who made the link."
   - q: "How does Superflow charge for AI reviews?"
-    a: "As of October 2026, two ways. Bulk is $14 per site per month for unlimited reviews and monitoring. Or you spend credits per scan: 1 for a single page, 5 for a small site (up to 30 pages), 10 for a medium one, 15 for a large one, 30 for an extra-large one, and 1 for a rescan. Credit packs run $10 for 25 credits up to $49 for 145. MarkLayer's MCP connection has no credit meter of any kind; the cost, if any, is whatever you already pay for the coding agent itself (Claude Code, Cursor, or another MCP client), not a per-review charge from MarkLayer."
+    a: "By the page. One credit is one page checked by all seven agents on desktop and mobile. Growth includes 50 credits a month and Scale 100; extra pages are $0.20 each and unchanged pages are free (28 December 2026). Three 40-page sites scanned once is 120 credits, so one person on Growth would pay $29 plus $14 for the 70 extra pages."
 ---
 
-MarkLayer and [Superflow](https://usesuperflow.ai) both pin comments to live websites, and both have an AI story, pointed in opposite directions. Superflow sells its own review agents: pay per site or spend credits, and a built-in AI audits the page for broken links, accessibility issues, or copy problems without a human driving it. MarkLayer has no built-in reviewer at all. Instead, its MCP server opens the annotation room to whatever coding agent you already run, so the agent that reads a MarkLayer pin is the same one already sitting in your editor.
+MarkLayer and [Superflow](https://usesuperflow.ai) both pin comments to live websites, and both let Claude or Cursor fix what was flagged. The difference is who finds the problem. On Superflow it is mostly software: seven agents scan every page for broken links, contrast failures, typos and mobile layout bugs, then keep checking after launch. On MarkLayer it is a person with a link, or your own agent if you ask it to read the page.
 
-That's an architectural difference as well as a pricing one. Superflow's agent generates findings, more things flagged on the page, metered per site or by credits. MarkLayer's agent connection is built to close findings: an agent watching a room can read an annotation's CSS selector and component name, make the actual code fix, and resolve the pin itself, with the status update visible live to everyone else in the room. One workflow adds work to a page; the other removes it.
+I make MarkLayer, so weigh this accordingly: if you look after thirty client sites and nobody checks them between launches, Superflow does a job MarkLayer doesn't.
 
-Which one earns its keep depends on where a team's bottleneck actually is. A team that struggles to catch problems in the first place, thin QA coverage, no one auditing for accessibility, benefits from Superflow's automated reviewer flagging things nobody asked it to look for. A team already drowning in flagged annotations, where the backlog is the problem, gets more from MarkLayer's model: point an agent at the room and let it clear the queue.
+The fixing half is closer than it was. When I read Superflow's pages in October, I described its agents as adding findings and MarkLayer's as clearing them. That no longer holds. Superflow now sells the full round, review, fix and recheck, with an 86-tool MCP server. What separates them today is the price of writing back. Superflow's free plan lets an agent read comments, and replying or resolving starts at $24 a seat. MarkLayer's agent can do both on any editable link, with no account.
+
+Setup differs too. Superflow's comments run from a snippet installed on the site, which is why they work behind a login. MarkLayer opens a public page from its URL, so you can mark up a competitor's pricing page or a site whose code you can't touch. For pages behind a login you'd need the MarkLayer extension.
 
 ## Sources
 
-- Superflow pricing, checked October 2026: [usesuperflow.ai/pricing](https://usesuperflow.ai/pricing)
+All read on 28 December 2026:
+
+- [Superflow pricing](https://usesuperflow.ai/pricing)
+- [Superflow MCP server](https://usesuperflow.ai/mcp)
+- [Superflow comments](https://usesuperflow.ai/comments) and [authenticated pages](https://usesuperflow.ai/authenticated-pages)
+- [Superflow integrations](https://usesuperflow.ai/integrations)

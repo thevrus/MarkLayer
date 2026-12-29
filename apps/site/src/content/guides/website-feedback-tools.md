@@ -7,7 +7,7 @@ nav: "Website feedback tools"
 intro: "I make one of the tools in this table, so read the table before you read me. Twenty-one tools that let someone comment on a live webpage, compared on four things: what the cheapest paid plan costs, whether the reviewer needs an account, whether the reviewer needs a browser extension, and what happens to the comments afterwards. Every figure was read off the vendor's own pricing page on 29 August 2026."
 bottomLine: "Three of the twenty-one cost nothing outright: MarkLayer, AnnotateWeb (which deletes annotations after two minutes idle) and Hypothesis (text only, account required). Paid plans start far lower than the roundups ranking for this query suggest, at $8 a month for Webvizio, $14 for Jam, $16 for Huddlekit, $19 for BugSmash. The plans with automatic console capture and two-way Jira sync sit higher, at $150 to $199 a month on BugHerd and Marker.io. That is the part MarkLayer does not do at all."
 published: 2026-08-29
-modified: 2026-11-28
+modified: 2026-12-28
 faq:
   - q: "What is a website feedback tool?"
     a: "Software that lets someone leave a comment on a live webpage, pinned to the element they are talking about, instead of describing it in an email. The reviewer opens a link, clicks the thing that is wrong, and types. The person who owns the page sees each comment attached to the element it refers to. The same category gets sold as visual feedback software, website annotation, and client review; the products are largely the same."
@@ -16,7 +16,7 @@ faq:
   - q: "How do the prices of website feedback tools compare?"
     a: "Cheapest paid plans as at 29 August 2026, with BugSmash, Userback and PageProofer re-checked in November: Webvizio $8/month, Jam $14 per creator/month billed yearly, Ybug €13/month, Huddlekit $16/month billed yearly, Ruttl $18 per user/month, BugSmash $19/month billed yearly, Superflow $24 per seat/month billed yearly, Pastel $29/month billed annually, Volley $29/month billed annually, Userback $39/month billed annually, Marker.io $39/month billed annually, Feedbucket $39/month billed annually, PageProofer $39/month, BugHerd $42/month billed annually for five members, Usersnap $49/month billed annually, Atarim $67/month, Markup.io $79/month. Per-seat and flat pricing are not comparable at face value: a $24 seat costs more than a $50 flat plan once you pass three people."
   - q: "Which website feedback tools work without the client creating an account?"
-    a: "Fifteen of the twenty-one audited here. MarkLayer, AnnotateWeb, Pastel, Marker.io, Feedbucket, Usersnap, Userback, Ruttl, Webvizio, Atarim, Huddlekit, BugSmash, Volley, Ybug and Simple Commenter all take feedback from a reviewer with no signup. Superflow is the holdout that still gates sign-in-free guest access behind its Scale and Enterprise tiers, and PageProofer lists guest feedback on every plan. The account has mostly moved to the other side of the table: the person running the review still signs up and pays."
+    a: "Sixteen of the twenty-one audited here. MarkLayer, AnnotateWeb, Pastel, Marker.io, Feedbucket, Usersnap, Userback, Ruttl, Webvizio, Atarim, Huddlekit, BugSmash, Volley, Ybug, Simple Commenter and Superflow all take feedback from a reviewer with no signup. PageProofer lists guest feedback on every plan. The account has mostly moved to the other side of the table: the person running the review still signs up and pays."
   - q: "Do clients have to install a browser extension to leave feedback?"
     a: "Usually not, but the answer turns on something the pricing pages rarely spell out: whether you can put a script on the page. Marker.io, Feedbucket, BugHerd, Usersnap and Userback deliver the reviewer experience through a JavaScript snippet you install on the site, so the reviewer installs nothing. If you cannot edit the site, that route closes and an extension, a bookmarklet or a proxy becomes the only way in. BugHerd's help centre states it plainly: all plans support the JavaScript snippet and no extension is required."
   - q: "What happens to your comments over time?"
@@ -29,7 +29,7 @@ faq:
 
 ## The table
 
-Cheapest paid plan for each tool, read off the vendor's own pricing page on 29 August 2026; BugSmash, Userback and PageProofer were re-checked on 27 and 28 November. Where a vendor publishes no answer, the cell says so rather than guessing. Free tools first, then ascending by price.
+Cheapest paid plan for each tool, read off the vendor's own pricing page on 29 August 2026; BugSmash, Userback and PageProofer were re-checked on 27 and 28 November, and Superflow on 28 December. Where a vendor publishes no answer, the cell says so rather than guessing. Free tools first, then ascending by price.
 
 | Tool | Cheapest paid plan | Reviewer needs an account? | Reviewer needs an extension? | How long comments are kept |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Cheapest paid plan for each tool, read off the vendor's own pricing page on 29 A
 | **Huddlekit** | $16/month, billed yearly | No | No | While the workspace exists |
 | **Ruttl** | $18 per user/month | No (guest gives a name) | Not published | "As long as we have your consent" |
 | **BugSmash** | $19/month billed yearly ($25 monthly) | No | No | Anonymous links deleted at expiry |
-| **Superflow** | $24 per seat/month, billed yearly | **Paid tiers only** | Not published | While the account exists |
+| **Superflow** | $24 per seat/month, billed yearly | No | Not published | While the account exists |
 | **Pastel** | $29/month annually ($35 monthly) | No | No | At least one year |
 | **Volley** | $29/month annually ($49 monthly) | No | No; guests use a link | Not published |
 | **Userback** | $39/month annually ($49 monthly) | No | Optional | 7-day window on the free plan |
@@ -71,9 +71,9 @@ Below those, the paid floor is lower than this category's reputation. Webvizio c
 
 ## Does the reviewer need an account?
 
-Mostly no, and that fight is over. Fifteen of the twenty-one take feedback from a reviewer who has never heard of the product, and the vendors say so in their own words. Marker.io: "Sending feedback via the widget is free and doesn't require an account." Pastel: reviewers can "comment or view without needing an account." Webvizio: "no account or installation required on their side." BugSmash: "No Sign-Ups Needed."
+Mostly no, and that fight is over. Sixteen of the twenty-one take feedback from a reviewer who has never heard of the product, and the vendors say so in their own words. Marker.io: "Sending feedback via the widget is free and doesn't require an account." Pastel: reviewers can "comment or view without needing an account." Webvizio: "no account or installation required on their side." BugSmash: "No Sign-Ups Needed."
 
-One exception is worth knowing before you pick on price. Superflow's guests can comment, but genuinely sign-in-free guest access sits on the Scale and Enterprise tiers.
+Superflow is the newest to join them. In August it kept sign-in-free guests for its Scale and Enterprise tiers; its pricing page now lists unlimited free guests on every plan, and its FAQ says clients need no account (28 December 2026).
 
 The account did not disappear, though. It moved. Read the wording carefully and it is almost always the guest side being described: BugSmash's "No Sign-Ups Needed" is spelled out on the same page as "your clients and guests don't need to signup", and BugSmash still has a login. On every tool here except MarkLayer and AnnotateWeb, the person running the review creates an account, makes a workspace, adds the project, and pays before sending the link. For a standing agency workflow that cost spreads across a year of review rounds. For a single design review on a page you do not own, it regularly costs more than the review is worth. The [no-login guide](/guides/website-feedback-without-login) breaks that asymmetry down tool by tool.
 

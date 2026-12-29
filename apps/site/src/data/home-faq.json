@@ -37,7 +37,7 @@
   },
   {
     "q": "Can I annotate an HTML file, a zip or a Claude artifact?",
-    "a": "Yes. Upload a single HTML page up to 5MB, or a zip of a page with its CSS, scripts, images, fonts and other pages up to 10MB, and it opens as a live, clickable page with every annotation tool over it, the element inspector included. Links between the zip's pages keep working. For a Claude artifact, export it as HTML or as a zip and upload that, because a claude.ai link only opens inside Claude. Whoever opens the share link can comment without an account. See <a href=\"/guides/how-to-annotate-an-html-file\">how to annotate an HTML file or a Claude artifact</a>."
+    "a": "Yes. Upload a single HTML page up to 5MB, or a zip of a page with its CSS, scripts, images, fonts and other pages up to 10MB, and it opens as a live, clickable page with every annotation tool over it, the element inspector included. Links between the zip’s pages keep working. For a Claude artifact, export it as HTML or as a zip and upload that, because a claude.ai link only opens inside Claude. Whoever opens the share link can comment without an account. See <a href=\"/guides/how-to-annotate-an-html-file\">how to annotate an HTML file or a Claude artifact</a>."
   },
   {
     "q": "Does it work on localhost?",
