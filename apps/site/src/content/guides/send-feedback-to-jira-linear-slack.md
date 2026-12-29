@@ -7,7 +7,7 @@ nav: "Send to Jira, Linear, Slack"
 intro: "MarkLayer can send annotations to eight places: Slack, Microsoft Teams, Discord, a generic webhook, Linear, GitHub, Jira and Trello. The four chat destinations post automatically as feedback arrives. The four issue trackers wait for you to pick one annotation and file it. Nothing about a filed issue's later status flows back into MarkLayer, in either direction."
 bottomLine: "Slack, Teams, Discord and a generic webhook post automatically, every new batch of annotations going out with no one touching a button. Linear, GitHub, Jira and Trello are manual: pick one annotation, file it as a single issue or card, and MarkLayer hands you the link. All eight connections are one-way. A comment marked resolved in MarkLayer and a ticket marked closed in Jira are two separate facts kept by two separate systems, and nothing keeps them in sync."
 published: 2026-09-17
-modified: 2026-10-21
+modified: 2026-12-28
 faq:
   - q: "Which tools can MarkLayer send annotations to?"
     a: "Eight. Four are chat destinations that post automatically: Slack, Microsoft Teams, Discord and a generic webhook. Four are issue trackers you file into by hand, one annotation at a time: Linear, GitHub, Jira and Trello. A room can have up to five of these eight connected at once, in any mix. There is no MarkLayer account needed to set any of them up; the connection is stored on the room itself, in the panel on the right of any share link."
@@ -16,7 +16,7 @@ faq:
   - q: "Where does MarkLayer store my Jira, Linear, GitHub or Trello API token?"
     a: "It doesn't. For those four trackers the token stays in the browser of whoever connected them and is sent straight to Linear, GitHub, Jira or Trello at the moment an issue is filed. The room only keeps the non-secret parts: the repository name, the project key, the team id, the list id, the issue type. Chat webhooks work differently, because the webhook URL itself is the credential. That URL is stored with the room, and anyone holding the share link can see its last four characters and remove it."
   - q: "What does MarkLayer post to Slack, Teams or Discord automatically?"
-    a: "One message per new batch of annotations, headed 'N new annotations', with up to eight lines underneath. Each line names the author, the kind of mark, a priority tag, and the annotation's text cut to 300 characters. Two links follow: one to the live page being annotated, one to the MarkLayer room. No screenshot is attached and no CSS selector is included; the message is text only. Discord trims the whole thing to 2,000 characters, adding '...and N more' if it runs long."
+    a: "One message per new batch of annotations, headed 'N new annotations', with up to eight lines underneath. Each line names the author, the kind of mark, a priority tag, and the annotation's text cut to 300 characters. Two links follow: one to the live page being annotated, one to the MarkLayer room. When a coding agent resolves annotations, a second kind of message says what it fixed, headed 'Claude fixed 3 annotations'. No screenshot is attached and no CSS selector is included; the message is text only. Discord trims the whole thing to 2,000 characters, adding '...and N more' if it runs long."
   - q: "How many destinations can one MarkLayer room have connected?"
     a: "Five, out of the eight available, in whatever combination you want: three chat channels and two trackers, one of each and a webhook, five chat destinations, and so on. There's no ranking among them; all five fire on their own terms, chat ones automatically and tracker ones only when someone files into them by hand. Removing one frees a slot immediately, so the five is a live count, not a lifetime cap."
   - q: "What happens if a Slack or Discord post fails to send?"
@@ -52,6 +52,8 @@ Every batch is one message, and the shape is the same whether it lands in Slack,
 
 That's the whole payload. No screenshot rides along, and no CSS selector either, because the message is meant to be read by a person scanning a channel, not parsed by a machine. If your team wants the raw data instead of the readable summary, the generic webhook is the one built for that, and it's covered below.
 
+When a coding agent resolves annotations over MCP, the channel gets a message for that too. The heading reads "Claude fixed 3 annotations", each line pairs the original comment with the agent's summary, and the link back says "Check it". A person resolving a comment sends nothing. A destination set to "New threads only" skips fixes, and one set to "High and urgent only" gets fixes for those priorities.
+
 Discord enforces its own 2,000-character ceiling on top of the shared format. When eight full lines would run past it, MarkLayer trims the list and adds "...and N more" so the count is still visible even when the detail isn't.
 
 ## Setting up Slack, Teams, Discord or a webhook
@@ -69,14 +71,16 @@ The webhook destination is the one worth a second look if a team wants to route 
 
 ```json
 {
-  "type": "annotations.new",
+  "type": "annotations.created",
   "room": "https://marklayer.app/s/abc123",
   "page": "https://example.com/pricing",
   "items": [
-    { "kind": "comment", "author": "Priya", "text": "This button is unreadable on dark mode.", "priority": "high" }
+    { "kind": "Comment", "author": "Priya", "text": "This button is unreadable on dark mode.", "priority": "high" }
   ]
 }
 ```
+
+A fix by a coding agent arrives as `"type": "annotations.resolved"`. Its items have the kind `Fix`, the agent's summary in `text` and the original comment in `about`, so check `type` first if your endpoint should only act on new feedback.
 
 Point that endpoint at anything that can read JSON over HTTP, and the rest of the pipeline is identical to Slack or Discord: it fires the moment new work lands, with no polling and nothing to trigger by hand.
 

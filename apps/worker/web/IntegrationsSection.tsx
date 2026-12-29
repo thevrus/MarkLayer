@@ -44,7 +44,7 @@ import { API_BASE } from './projects';
  * cannot guess from the name: Slack gets every batch, Linear only what is filed.
  */
 const GROUPS = [
-  { trigger: 'auto', label: 'Every new annotation' },
+  { trigger: 'auto', label: 'New annotations and agent fixes' },
   { trigger: 'manual', label: 'Threads you file' },
 ] as const;
 
@@ -54,7 +54,7 @@ const menuItem =
 /** What each filter posts, in the words the menu and the connected line use. */
 const NOTIFY_LABELS: Record<NotifyLevel, string> = {
   all: 'Everything',
-  threads: 'New threads, no replies',
+  threads: 'New threads only',
   urgent: 'High and urgent only',
 };
 

@@ -58,6 +58,9 @@ Chat destinations post automatically as annotations arrive, batched:
 - Discord (webhook URL, trimmed to Discord's 2000-character ceiling)
 - Webhook (any public endpoint; receives { type, room, page, items: [{ kind, author, text, priority }] })
 
+When a coding agent resolves annotations, the same destinations get one message saying what it fixed.
+The webhook's `type` is `annotations.created` or `annotations.resolved`; a fix also carries `about`, the original comment.
+
 Issue trackers fire only when a person files one specific annotation, creating one issue:
 - Linear (API key + team id)
 - GitHub (fine-grained token with Issues write + owner/repository)

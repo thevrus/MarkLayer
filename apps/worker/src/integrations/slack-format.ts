@@ -1,5 +1,5 @@
 import type { CommentOp, DrawOp } from '@marklayer/types/ops';
-import { attachmentLinks, notifiableFrom, oneLine } from './types';
+import { attachmentLinks, type Notifiable, notifiableFrom, oneLine } from './types';
 
 /** Slack's escaping for message text: these three, and nothing else. */
 const escapeMrkdwn = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -38,6 +38,10 @@ export function replyMessage({ op, origin }: { op: CommentOp; origin: string }):
     ...(attachmentLinks({ item, roomUrl: origin }) ?? []),
   ].join('\n');
 }
+
+/** Said in the annotation's own thread, so it needs no repeat of what was asked. */
+export const fixMessage = ({ item, roomUrl }: { item: Notifiable; roomUrl: string }): string =>
+  `*${escapeMrkdwn(item.author)}* fixed this: ${escapeMrkdwn(oneLine(item.text))}\n<${roomUrl}|Check it>`;
 
 /** Op ids for Slack-born replies are derived from the message, so a redelivered event writes nothing new. */
 export const slackOpId = ({ channel, ts }: { channel: string; ts: string }) =>

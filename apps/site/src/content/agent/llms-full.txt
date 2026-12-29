@@ -39,7 +39,7 @@ Users can pin comments to any spot on the page, with threaded replies, so a conv
 Select real text on the page and write the exact replacement rather than describing it. MarkLayer renders that as a diff, and the same diff travels into the Markdown export and into an AI agent's view of the thread, so the correction is never retyped by hand.
 
 ### Integrations
-Eight destinations, connected from the panel on any share link, five per room. Slack, Microsoft Teams, Discord and a generic JSON webhook post every new batch of annotations automatically. Linear, GitHub, Jira and Trello create one issue or card from one annotation, when a person chooses to file it.
+Eight destinations, connected from the panel on any share link, five per room. Slack, Microsoft Teams, Discord and a generic JSON webhook post every new batch of annotations automatically, plus a message when a coding agent resolves some, saying what it fixed. Linear, GitHub, Jira and Trello create one issue or card from one annotation, when a person chooses to file it.
 
 All eight are one way out. MarkLayer creates the issue and reads back its URL once so it can show a link; nothing about that ticket's later state comes back, and no destination sends anything in. For the three issue trackers the API token never reaches MarkLayer's server: the room stores only the non-secret fields (repository, project key, team id), and the token stays in the browser of whoever set it up. Chat webhooks are different, because the webhook URL is itself the credential, so it is stored with the room and anyone holding the share link can see its last four characters and remove it.
 

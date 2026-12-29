@@ -2,10 +2,11 @@ import { replyOp } from '@marklayer/agent-tools';
 import type { AnnotationOp, DrawOp } from '@marklayer/types/ops';
 import { isRootAnnotation as isWatchableOp } from '@marklayer/types/ops';
 import type { RoomStub } from '../room-stub';
+import type { AgentFix } from './fixes';
 import { displayName, postMessage } from './slack-api';
 import { decryptToken } from './slack-crypto';
 import type { InboundReply } from './slack-events';
-import { parentMessage, replyMessage, slackOpId } from './slack-format';
+import { fixMessage, parentMessage, replyMessage, slackOpId } from './slack-format';
 import { type SlackInstall, slackStore } from './slack-store';
 
 /** Slack-born replies are drawn in one colour, so a room can tell them apart at a glance. */
@@ -16,7 +17,7 @@ const findAnnotation = ({ ops, id }: { ops: DrawOp[]; id: string }) =>
 
 /**
  * Post a batch of new ops to the room's Slack channel, in order: a new
- * annotation opens a thread, a reply goes into its parent's.
+ * annotation opens a thread, a reply or an agent's fix goes into its parent's.
  *
  * `ops` is a thunk because only a thread that needs opening reads the room.
  */
@@ -26,6 +27,7 @@ export async function postBatchToSlack({
   install,
   roomId,
   items,
+  fixes,
   ops,
   roomUrl,
   origin,
@@ -35,13 +37,14 @@ export async function postBatchToSlack({
   install: SlackInstall;
   roomId: string;
   items: DrawOp[];
+  fixes: AgentFix[];
   ops: () => DrawOp[];
   roomUrl: string;
   origin: string;
 }): Promise<{ sent: number; failed: number }> {
   const store = slackStore(db);
   const token = await decryptToken({ secret: tokenKey, sealed: install.sealedToken, roomId });
-  if (!token) return { sent: 0, failed: items.length };
+  if (!token) return { sent: 0, failed: items.length + fixes.length };
 
   let roomOps: DrawOp[] | undefined;
   const threads = new Map<string, string>();
@@ -78,17 +81,23 @@ export async function postBatchToSlack({
     return ts;
   };
 
+  const postInThread = async ({ annotationId, text }: { annotationId: string; text: string }) => {
+    const threadTs = await threadOf(annotationId);
+    if (!threadTs) return;
+    if (await postMessage({ token, channel: install.channelId, text, threadTs })) sent++;
+    else failed++;
+  };
+
   for (const op of items) {
     if (op.tool === 'comment' && op.parentId) {
       const text = replyMessage({ op, origin });
-      const threadTs = text ? await threadOf(op.parentId) : null;
-      if (!text || !threadTs) continue;
-      const ts = await postMessage({ token, channel: install.channelId, text, threadTs });
-      if (ts) sent++;
-      else failed++;
+      if (text) await postInThread({ annotationId: op.parentId, text });
     } else {
       await threadOf(op.id);
     }
+  }
+  for (const { annotationId, item } of fixes) {
+    await postInThread({ annotationId, text: fixMessage({ item, roomUrl }) });
   }
   return { sent, failed };
 }

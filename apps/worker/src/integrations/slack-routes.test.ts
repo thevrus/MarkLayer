@@ -202,6 +202,7 @@ describe('postBatchToSlack', () => {
       tokenKey: KEY,
       roomId: ROOM,
       items: [parent, reply],
+      fixes: [],
       ops: () => [parent, reply],
       roomUrl: `https://marklayer.app/s/${ROOM}`,
       origin: 'https://marklayer.app',
@@ -210,5 +211,32 @@ describe('postBatchToSlack', () => {
     const [first, second] = calls.map((c) => JSON.parse(c.body));
     expect(first.thread_ts).toBeUndefined();
     expect(second).toMatchObject({ channel: 'C1', thread_ts: '111.1' });
+  });
+
+  test("an agent's fix goes into the thread of the annotation it closed", async () => {
+    const calls = fakeSlack({
+      'chat.postMessage': [
+        { ok: true, ts: '111.1' },
+        { ok: true, ts: '111.2' },
+      ],
+    });
+    const install = await slackStore(fakeDb({ first: await installRow(ROOM) })).install(ROOM);
+    if (!install) throw new Error('no install');
+    const item = { kind: 'Fix', author: 'Claude', text: 'Swapped in the <svg>' };
+    const result = await postBatchToSlack({
+      db: fakeDb({ first: null }),
+      install,
+      tokenKey: KEY,
+      roomId: ROOM,
+      items: [],
+      fixes: [{ annotationId: 'ann-1', summaryId: null, item }],
+      ops: () => [parent],
+      roomUrl: `https://marklayer.app/s/${ROOM}`,
+      origin: 'https://marklayer.app',
+    });
+    expect(result).toEqual({ sent: 2, failed: 0 });
+    const fix = JSON.parse(calls[1]?.body ?? '{}');
+    expect(fix.thread_ts).toBe('111.1');
+    expect(fix.text).toContain('*Claude* fixed this: Swapped in the &lt;svg&gt;');
   });
 });

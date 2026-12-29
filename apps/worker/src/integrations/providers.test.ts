@@ -245,6 +245,24 @@ describe('discord', () => {
   });
 });
 
+describe('a batch of fixes in chat', () => {
+  const fix = { kind: 'Fix', author: 'Claude', text: 'Now an SVG', about: 'Logo is blurry' };
+  const post = (items: Notifiable[]) =>
+    JSON.parse(
+      PROVIDERS.slack.render({ event: { type: 'annotations.resolved', items }, config, ...args })?.body ?? '{}',
+    ).text;
+
+  test('says who fixed how many, and what each one answered', () => {
+    expect(post([fix, fix])).toStartWith('*Claude fixed 2 annotations* on');
+    expect(post([fix])).toContain('“Logo is blurry” → Now an SVG');
+    expect(post([fix])).toEndWith('|Check it>');
+  });
+
+  test('credits nobody in the heading when two agents share the batch', () => {
+    expect(post([fix, { ...fix, author: 'Cursor' }])).toStartWith('*2 annotations fixed* on');
+  });
+});
+
 describe('webhook', () => {
   test('sends structured JSON, because a program is reading it', () => {
     const rendered = PROVIDERS.webhook.render({

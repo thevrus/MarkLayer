@@ -13,10 +13,11 @@ function slackDestination(env: SlackEnv): OutboundDestination | null {
     async open(room) {
       const install = await slackStore(room.db).install(room.roomId);
       if (!install) return null;
-      return async (batch) => {
+      return async ({ created, fixes }) => {
         // Ops that came from Slack never go back to Slack: that is what stops a reply echoing.
-        const items = batch.filter((op) => !isSlackOp(op));
-        return items.length ? postBatchToSlack({ ...room, tokenKey: config.tokenKey, install, items }) : null;
+        const items = created.filter((op) => !isSlackOp(op));
+        if (items.length === 0 && fixes.length === 0) return null;
+        return postBatchToSlack({ ...room, tokenKey: config.tokenKey, install, items, fixes });
       };
     },
   };

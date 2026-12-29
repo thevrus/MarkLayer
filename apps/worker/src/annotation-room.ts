@@ -2,7 +2,17 @@ import { DurableObject } from 'cloudflare:workers';
 import { WATCH_MAX_SECONDS } from '@marklayer/agent-tools';
 import { ORIGIN } from '@marklayer/brand';
 import { isAgentPeer } from '@marklayer/types/agents';
-import { applyOpPatch, type DrawOp, drawOpSchema, parseOps, patchKeepsOwnerStamp, stampOp } from '@marklayer/types/ops';
+import {
+  applyOpPatch,
+  type DrawOp,
+  drawOpSchema,
+  isRootAnnotation,
+  isSettled,
+  parseOps,
+  patchKeepsOwnerStamp,
+  resolveOpStatus,
+  stampOp,
+} from '@marklayer/types/ops';
 import {
   type AgentJoin,
   type AgentSnapshot,
@@ -99,6 +109,13 @@ export type RoomChange =
 
 /** Who is asking. A socket is judged by its attachment; an RPC or REST caller by the link's access row. */
 type Origin = { ws: WebSocket } | { userId?: string };
+
+/** Entering `resolved`, not a repeat of it or a step back from `approved`. */
+function justResolved({ before, after }: { before: unknown; after: DrawOp }): boolean {
+  if (!isRootAnnotation(after) || resolveOpStatus(after) !== 'resolved') return false;
+  const was = drawOpSchema.safeParse(before);
+  return was.success && isRootAnnotation(was.data) && !isSettled(resolveOpStatus(was.data));
+}
 
 export type MutateOutcome = 'applied' | 'noop' | 'refused';
 
@@ -500,6 +517,11 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
     return this.getPeerInfo(from.ws)?.userId === this.ownerId;
   }
 
+  /** A patch with no socket is an agent's: over RPC only the hosted MCP endpoint sends one. */
+  private isAgentWrite(ws: WebSocket | undefined): boolean {
+    return !ws || isAgentPeer(this.getPeerInfo(ws)?.id ?? '');
+  }
+
   /** The write itself, past every check: what `mutate` does once the caller may, and what `reset` does outright. */
   private async apply({
     change,
@@ -540,6 +562,8 @@ export class AnnotationRoom extends DurableObject<RoomEnv> {
         if (!merged) return 'refused';
         ops[idx] = merged;
         this.stats.noteUpdate();
+        if (this.isAgentWrite(ws) && justResolved({ before: current, after: merged }))
+          this.outbound.queueFix(merged.id);
         if (ws) this.countAgentWork(ws, 'updates');
         this.announce([{ type: 'update_op', opId: change.opId, patch, ...(fromOwner ? { fromOwner: true } : {}) }]);
         break;

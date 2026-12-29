@@ -31,7 +31,8 @@ function hookUrl(config: unknown): string | null {
 /** `Ada — Comment `high`: the text`, in whichever emphasis the destination speaks. */
 function line(i: Notifiable, bold: (s: string) => string, code: (s: string) => string): string {
   const priority = i.priority ? ` ${code(i.priority)}` : '';
-  return `${bold(i.author)} — ${i.kind}${priority}: ${oneLine(i.text)}`;
+  const about = i.about ? `“${oneLine(i.about)}” → ` : '';
+  return `${bold(i.author)} — ${i.kind}${priority}: ${about}${oneLine(i.text)}`;
 }
 
 /**
@@ -70,13 +71,13 @@ function chatProvider(dialect: ChatDialect): Provider {
     render({ event, config, roomUrl, pageUrl }: RenderArgs) {
       const url = hookUrl(config);
       if (!url) return null;
-      const { shown, overflow, heading } = summarize(event.items);
+      const { shown, overflow, heading } = summarize(event);
       const lines = shown.map((i) => `${bullet} ${line(i, bold, code)}`);
       if (overflow > 0) lines.push(`${bullet} …and ${overflow} more`);
 
       const where = pageUrl ? link({ text: 'the page', url: pageUrl }) : 'a page';
       const head = `${bold(heading)} on ${where}`;
-      const tail = link({ text: 'Open the room', url: roomUrl });
+      const tail = link({ text: event.type === 'annotations.resolved' ? 'Check it' : 'Open the room', url: roomUrl });
 
       // Over the ceiling the message is refused outright, so the batch is trimmed
       // to fit rather than sent and bounced. The room link is what makes a
@@ -227,6 +228,7 @@ function renderJson({ event, config, roomUrl, pageUrl }: RenderArgs) {
       items: event.items.map((i) => ({
         ...i,
         text: oneLine(i.text),
+        ...(i.about && { about: oneLine(i.about) }),
         attachments: attachmentLinks({ item: i, roomUrl }),
       })),
     }),

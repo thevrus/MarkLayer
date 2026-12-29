@@ -2,6 +2,7 @@ import { parseFetchableUrl } from '@marklayer/types/net';
 import { type Integration, type NotifyLevel, roomIntegrationsSchema } from '../../shared/integrations';
 import { providerById } from './providers';
 import {
+  FIX_KIND,
   type Notifiable,
   type OutboundRequest,
   type Provider,
@@ -262,7 +263,7 @@ export function filterForNotify({
   items: Notifiable[];
   notify?: NotifyLevel;
 }): Notifiable[] {
-  if (notify === 'threads') return items.filter((i) => i.kind !== REPLY_KIND);
+  if (notify === 'threads') return items.filter((i) => i.kind !== REPLY_KIND && i.kind !== FIX_KIND);
   if (notify === 'urgent') return items.filter((i) => i.priority != null && URGENT.has(i.priority));
   return items;
 }

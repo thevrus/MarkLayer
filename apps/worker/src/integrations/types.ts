@@ -5,12 +5,17 @@ import type { ConfigFieldInfo, IntegrationProvider } from '../../shared/integrat
 /** The `kind` a reply carries; the notify filter keys on it, so both sides read one constant. */
 export const REPLY_KIND = 'Reply';
 
+/** The `kind` an agent's fix carries. */
+export const FIX_KIND = 'Fix';
+
 /** One annotation, reduced to the line a destination should show for it. */
 export interface Notifiable {
   kind: string;
   author: string;
   text: string;
   priority?: string | null;
+  /** On a fix, the words of the annotation it answers; `text` is what the agent says it changed. */
+  about?: string;
   /** Upload ids of the images on it, the pin's own screenshot included; see `attachmentLinks`. */
   attachments?: string[];
 }
@@ -27,7 +32,7 @@ export function attachmentLinks({ item, roomUrl }: { item: Notifiable; roomUrl: 
 }
 
 /** Every event tag, for the callers that need to try each in turn. */
-export const ROOM_EVENT_TYPES = ['annotations.created', 'annotation.pushed'] as const;
+export const ROOM_EVENT_TYPES = ['annotations.created', 'annotations.resolved', 'annotation.pushed'] as const;
 
 /**
  * Something that happened in a room, worth telling the outside about.
@@ -115,18 +120,27 @@ const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max
 /** One annotation as a single clean line, whatever whitespace the author used. */
 export const oneLine = (s: string) => truncate(s.replace(/\s+/g, ' ').trim(), MAX_TEXT);
 
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/** Names the agent only when one agent did all of it. */
+function fixHeading(items: Notifiable[]): string {
+  const [agent, ...others] = new Set(items.map((i) => i.author));
+  const count = plural(items.length, 'annotation');
+  return agent && others.length === 0 ? `${agent} fixed ${count}` : `${count} fixed`;
+}
+
 /**
  * The batch, trimmed to what a chat message should carry.
  *
  * Shared by every provider so a burst of feedback reads the same everywhere and
  * no destination can be flooded by one busy room.
  */
-export function summarize(items: Notifiable[]): { shown: Notifiable[]; overflow: number; heading: string } {
+export function summarize({ type, items }: RoomEvent): { shown: Notifiable[]; overflow: number; heading: string } {
   const shown = items.slice(0, MAX_LINES);
   return {
     shown,
     overflow: items.length - shown.length,
-    heading: items.length === 1 ? '1 new annotation' : `${items.length} new annotations`,
+    heading: type === 'annotations.resolved' ? fixHeading(items) : plural(items.length, 'new annotation'),
   };
 }
 

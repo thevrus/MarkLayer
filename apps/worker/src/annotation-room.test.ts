@@ -616,6 +616,77 @@ describe('a room with both the Slack app and a Slack webhook', () => {
   });
 });
 
+describe("an agent's fix reaches the room's destinations", () => {
+  const realFetch = globalThis.fetch;
+  const posts: { type: string; items: Record<string, unknown>[] }[] = [];
+  beforeAll(() => {
+    globalThis.fetch = Object.assign(
+      async (_input: string | URL | Request, init?: RequestInit) => {
+        posts.push(JSON.parse(String(init?.body)));
+        return new Response('ok');
+      },
+      { preconnect: realFetch.preconnect },
+    );
+  });
+  afterAll(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const mark = { x: 1, y: 2, color: '#000000', lineWidth: 2, ts: 1 };
+  const comment: DrawOp = { ...mark, id: 'c1', tool: 'comment', num: 1, text: 'Logo is blurry', author: 'Ada' };
+  const agent = { author: 'claude-code', assignedAgent: 'claude-code' };
+  const summary: DrawOp = { ...mark, ...agent, id: 'r1', tool: 'comment', num: 2, text: 'Now an SVG', parentId: 'c1' };
+  const status = (value: string) => ({ type: 'update_op' as const, opId: 'c1', patch: { status: value } });
+
+  function hookedRoom() {
+    posts.length = 0;
+    const live = liveRoom({ ops: [comment] });
+    const integrations = [{ provider: 'webhook', config: { url: 'https://example.com/hook' } }];
+    live.sqlite.query('UPDATE annotations SET integrations = ?').run(JSON.stringify(integrations));
+    return live;
+  }
+
+  test('as one message carrying the summary, not a reply and then a fix', async () => {
+    const { room } = hookedRoom();
+    await room.send({ type: 'op', op: summary });
+    await room.send(status('resolved'));
+    await room.alarm();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({
+      type: 'annotations.resolved',
+      items: [{ kind: 'Fix', author: 'Claude', text: 'Now an SVG', about: 'Logo is blurry' }],
+    });
+  });
+
+  test("over the npm server's socket too, but never for a person's own resolve", async () => {
+    const { room, human, ctx } = hookedRoom();
+    await room.webSocketMessage(human, JSON.stringify(status('resolved')));
+    await room.alarm();
+    expect(posts).toEqual([]);
+
+    await room.webSocketMessage(human, JSON.stringify(status('open')));
+    const socket = new FakeWebSocket({ id: 'mcp-claude-code-1', name: 'claude-code', color: '#d97757' });
+    ctx.getWebSockets().push(socket);
+    await room.webSocketMessage(socket, JSON.stringify(status('resolved')));
+    await room.alarm();
+    expect(posts.map((p) => p.type)).toEqual(['annotations.resolved']);
+  });
+
+  test('says nothing when it was reopened before the flush, or resolved again', async () => {
+    const { room } = hookedRoom();
+    await room.send(status('resolved'));
+    await room.send(status('open'));
+    await room.alarm();
+    expect(posts).toEqual([]);
+
+    await room.send(status('resolved'));
+    await room.alarm();
+    await room.send(status('resolved'));
+    await room.alarm();
+    expect(posts).toHaveLength(1);
+  });
+});
+
 describe('the message log behind a watch', () => {
   const comment: DrawOp = {
     id: 'c-log',
