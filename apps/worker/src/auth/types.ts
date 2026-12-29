@@ -11,7 +11,14 @@ import type { Env } from '../env';
 export type AuthEnv = EmailEnv &
   Pick<
     Env['Bindings'],
-    'DB' | 'ANNOTATION_ROOM' | 'POSTHOG_KEY' | 'POSTHOG_HOST' | 'EMAIL_LIMITER' | 'FILE_BUCKET' | 'UPLOAD_LIMITER'
+    | 'DB'
+    | 'ANNOTATION_ROOM'
+    | 'POSTHOG_KEY'
+    | 'POSTHOG_HOST'
+    | 'EMAIL_LIMITER'
+    | 'FILE_BUCKET'
+    | 'OG_BUCKET'
+    | 'UPLOAD_LIMITER'
   >;
 
 /**

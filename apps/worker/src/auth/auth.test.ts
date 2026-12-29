@@ -326,6 +326,64 @@ describe('PATCH /me', () => {
   });
 });
 
+describe('DELETE /links/:id/room', () => {
+  const namespace = fakeRoom();
+  const deletedKeys: string[] = [];
+  const bucket = new FakeBucket({ delete: async (keys) => void deletedKeys.push(...[keys].flat()) });
+  beforeEach(async () => {
+    namespace.pings.length = 0;
+    deletedKeys.length = 0;
+    await signIn({ userId: 'owner1' });
+  });
+  const remove = ({ id, cookie = `${SESSION_COOKIE}=tok` }: { id: string; cookie?: string }) =>
+    auth.request(
+      `/links/${id}/room`,
+      { method: 'DELETE', headers: { Cookie: cookie } },
+      { DB: db, ANNOTATION_ROOM: namespace, FILE_BUCKET: bucket, OG_BUCKET: bucket },
+      testCtx,
+    );
+  const pagesOf = (id: string) =>
+    sqlite.query<{ page_ids: string }, [string]>('SELECT page_ids FROM projects WHERE id = ?').get(id)?.page_ids;
+
+  test('the row, its pictures and the warm room all go', async () => {
+    room('abc', { owner_id: 'owner1' });
+    const res = await remove({ id: 'abc' });
+    expect(await res.json<{ deleted: number }>()).toEqual({ deleted: 1 });
+    expect(link('abc')).toBeNull();
+    expect(deletedKeys.sort()).toEqual(['abc.png', thumbnailKey('abc')]);
+    expect(namespace.pings).toEqual(['abc']);
+  });
+
+  test("someone else's board, an unclaimed one, and a signed-out request delete nothing", async () => {
+    room('theirs', { owner_id: 'someone-else' });
+    room('nobodys', {});
+    room('mine', { owner_id: 'owner1' });
+    expect(await (await remove({ id: 'theirs' })).json<{ deleted: number }>()).toEqual({ deleted: 0 });
+    expect(await (await remove({ id: 'nobodys' })).json<{ deleted: number }>()).toEqual({ deleted: 0 });
+    expect((await remove({ id: 'mine', cookie: '' })).status).toBe(401);
+    expect([link('theirs'), link('nobodys'), link('mine')]).not.toContain(null);
+    expect(deletedKeys).toEqual([]);
+    expect(namespace.pings).toEqual([]);
+  });
+
+  test("a project's row takes this person's pages and leaves the rest of the project standing", async () => {
+    room('home', { owner_id: 'owner1', project_id: 'proj' });
+    room('about', { owner_id: 'owner1', project_id: 'proj' });
+    room('guest', { owner_id: 'someone-else', project_id: 'proj' });
+    insertRow({ sqlite, table: 'projects', row: { id: 'proj', page_ids: '["home","guest","about"]' } });
+    expect(await (await remove({ id: 'home' })).json<{ deleted: number }>()).toEqual({ deleted: 2 });
+    expect(link('guest')?.owner_id).toBe('someone-else');
+    expect(pagesOf('proj')).toBe('["guest"]');
+  });
+
+  test('a project with no page left goes too', async () => {
+    room('home', { owner_id: 'owner1', project_id: 'proj' });
+    insertRow({ sqlite, table: 'projects', row: { id: 'proj', page_ids: '["home"]' } });
+    await remove({ id: 'home' });
+    expect(pagesOf('proj')).toBeUndefined();
+  });
+});
+
 describe('GET /links', () => {
   test('folds a project into its first page', async () => {
     await signIn({ userId: 'owner1' });

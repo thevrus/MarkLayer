@@ -753,6 +753,23 @@ export function projectStore(db: D1Database) {
       return db.prepare('DELETE FROM projects WHERE id = ?').bind(id).run();
     },
 
+    /** The projects these pages belong to, by the page's own `project_id`: see `ownedProjects` for why not by listing. */
+    async listing(pageIds: string[]): Promise<{ id: string; pageIds: string[] }[]> {
+      const rows = await db
+        .prepare(
+          `SELECT id, page_ids FROM projects WHERE id IN
+           (SELECT project_id FROM annotations WHERE id IN (SELECT value FROM json_each(?)))`,
+        )
+        .bind(JSON.stringify(pageIds))
+        .all<{ id: string; page_ids: string }>();
+      return rows.results.map((row) => ({ id: row.id, pageIds: parseIds(row.page_ids) }));
+    },
+
+    /** The page list alone: an existing project's, leaving its clock and expiry as they are. */
+    setPages({ id, pageIds }: { id: string; pageIds: string[] }): Promise<unknown> {
+      return db.prepare('UPDATE projects SET page_ids = ? WHERE id = ?').bind(JSON.stringify(pageIds), id).run();
+    },
+
     /** Same deadline rule as annotations: a project holding a claimed page has no idle window. */
     async deleteExpired({ unusedSince }: { unusedSince: number }): Promise<string[]> {
       const deleted = await db

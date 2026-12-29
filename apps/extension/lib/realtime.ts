@@ -2,6 +2,7 @@ import { parseOps } from '@marklayer/types/ops';
 import {
   clientMsgSchema,
   ROOM_ERROR_READ_ONLY,
+  ROOM_EXPIRED_CLOSE_CODE,
   ROOM_LOCKED_CLOSE_CODE,
   type ServerMsg,
   SOCKET_BURST,
@@ -148,6 +149,8 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
   if (!roomId) return () => {};
 
   let destroyed = false;
+  /** The room was deleted or expired. Nothing may be sent again: a write to a strong id would bring it back. */
+  let gone = false;
   let initReceived = false;
 
   let ws: WebSocket | null = null;
@@ -249,7 +252,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
    * remainder goes by REST. A down socket: whole list unjoined, live queued ops joined.
    */
   function flushQueue({ leaving }: { leaving: boolean }) {
-    if (destroyed) return;
+    if (destroyed || gone) return;
     if (ws?.readyState === WebSocket.OPEN) {
       drain({ socket: ws });
       if (leaving && pending.length > 0) {
@@ -546,6 +549,11 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
         hooks.onLocked?.();
         return;
       }
+      // Only once inside. Refused at the door, the extension's local marks still get a fresh room on the retry.
+      if (event.code === ROOM_EXPIRED_CLOSE_CODE && initReceived) {
+        endRoom();
+        return;
+      }
       if (!destroyed) {
         const delay = Math.min(1000 * 2 ** retries, 10000);
         retries++;
@@ -578,12 +586,24 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
     };
   }
 
+  function endRoom() {
+    if (destroyed || gone) return;
+    gone = true;
+    pending.length = 0;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    retryConnection.value = null;
+    connectionStatus.value = 'disconnected';
+    canEditFromRoom.value = false;
+    toast('This link was deleted or has expired', { type: 'error', duration: 8000 });
+  }
+
   /**
    * Retry now, not at the backoff's pace. A socket still connecting or open has
    * nothing to retry — its own timeout or close will land here in due course.
    */
   function retryNow() {
-    if (destroyed || (ws && ws.readyState !== WebSocket.CLOSED)) return;
+    if (destroyed || gone || (ws && ws.readyState !== WebSocket.CLOSED)) return;
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
     connect();
@@ -593,6 +613,7 @@ export function connectRoom({ roomId, origin, hooks = {} }: ConnectRoomOptions):
   connect();
 
   const sendMsg = (msg: unknown) => {
+    if (gone) return;
     const str = JSON.stringify(msg);
     // While a queue drains, new messages wait behind it so the room applies them in order.
     if (ws?.readyState === WebSocket.OPEN && pending.length === 0) {

@@ -3,6 +3,7 @@ import { fetchOrNull, postJson } from '@marklayer/types/http';
 import { signal } from '@preact/signals';
 import {
   createFolderResponseSchema,
+  deleteLinkResponseSchema,
   errorResponseSchema,
   type Folder,
   foldersResponseSchema,
@@ -165,6 +166,18 @@ export async function releaseLink(id: string): Promise<void> {
   // resurfaces on the next load rather than blocking the click.
   links.value = links.value.filter((link) => link.id !== id);
   await fetchOrNull(`/auth/links/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/**
+ * Deletes the board itself, for everyone holding the link. Not optimistic like `releaseLink`: a board still
+ * open to others must not look deleted here, so the row stays until the server says it is gone.
+ */
+export async function deleteLink(id: string): Promise<boolean> {
+  const res = await fetchOrNull(`/auth/links/${encodeURIComponent(id)}/room`, { method: 'DELETE' });
+  const parsed = deleteLinkResponseSchema.safeParse(res?.ok ? await readJson(res) : null);
+  const deleted = parsed.success && parsed.data.deleted > 0;
+  if (deleted) links.value = links.value.filter((link) => link.id !== id);
+  return deleted;
 }
 
 export async function updateLinkSettings({ id, patch }: { id: string; patch: UpdateLinkSettings }): Promise<boolean> {

@@ -103,6 +103,28 @@ export async function removeProjects({ env, ids }: { env: LifecycleEnv; ids: str
 }
 
 /**
+ * Rooms their owner deleted for everyone. Gone from the projects that listed them too, or a
+ * project would still show a tab for a page that is not there; a project left empty goes as well.
+ * The caller has checked who owns `ids`.
+ */
+export async function deleteRooms({ env, ids }: { env: LifecycleEnv; ids: string[] }): Promise<void> {
+  if (ids.length === 0) return;
+  const projects = projectStore(env.DB);
+  const listing = await projects.listing(ids);
+  await removeRooms({ env, ids });
+  const removed = new Set(ids);
+  const emptied: string[] = [];
+  for (const { id, pageIds } of listing) {
+    const left = pageIds.filter((page) => !removed.has(page));
+    if (left.length > 0) await projects.setPages({ id, pageIds: left });
+    else emptied.push(id);
+  }
+  await removeProjects({ env, ids: emptied });
+  // The share card is drawn from the first page, which may be the one that went.
+  await dropKeys({ bucket: env.OG_BUCKET, keys: listing.map((p) => ogCardKey(p.id)) });
+}
+
+/**
  * The retention sweep: everything past its deadline, with the same rule for
  * annotations, projects and uploads (a claimed link keeps what it points at).
  */

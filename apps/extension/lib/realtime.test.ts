@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { DrawOp } from '@marklayer/types/ops';
+import { ROOM_EXPIRED_CLOSE_CODE } from '@marklayer/types/wire';
 import type { ConnectRoomHooks } from './realtime';
 
 // No IndexedDB in the test DOM, and every write to `operations` schedules a draft save.
@@ -479,6 +480,41 @@ describe('connectRoom', () => {
     } finally {
       resetRoomIdentity();
     }
+  });
+
+  test('a room deleted under an open tab is not reconnected to, and nothing is saved back', async () => {
+    resetRoomIdentity();
+    const posts: string[] = [];
+    setGlobal('fetch', async (url: string) => {
+      posts.push(url);
+      return new Response('{}');
+    });
+    const socket = connect();
+    socket.open();
+    socket.receive({ type: 'init', ops: [op('A')], peers: [] });
+    socket.readyState = FakeSocket.CLOSED;
+    const onclose: unknown = socket.onclose;
+    if (typeof onclose === 'function') onclose({ code: ROOM_EXPIRED_CLOSE_CODE });
+
+    expect(canEditFromRoom.value).toBe(false);
+    expect(connectionStatus.value).toBe('disconnected');
+    expect(retryConnection.value).toBeNull();
+    onChange.value?.({ type: 'op', op: op('B') });
+    window.dispatchEvent(new Event('pagehide'));
+    // Past the first backoff step, where any other close would have opened a second socket.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    expect(posts).toEqual([]);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  test('a room refused before it was ever joined keeps retrying, so local marks are not stranded', async () => {
+    const socket = connect();
+    socket.readyState = FakeSocket.CLOSED;
+    const onclose: unknown = socket.onclose;
+    if (typeof onclose === 'function') onclose({ code: ROOM_EXPIRED_CLOSE_CODE });
+    expect(canEditFromRoom.value).not.toBe(false);
+    retryConnection.value?.();
+    expect(FakeSocket.instances).toHaveLength(2);
   });
 
   test('X30 a joined room gets no wholesale POST while its socket is down', async () => {

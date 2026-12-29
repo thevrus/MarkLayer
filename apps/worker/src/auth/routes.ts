@@ -21,7 +21,7 @@ import type { WaitUntil } from '../env';
 import { hashPassword } from '../lock/password';
 import { captureServer } from '../posthog';
 import { overRateLimit } from '../rate-limit';
-import { dropKeys, thumbnailKey } from '../rooms-lifecycle';
+import { deleteRooms, dropKeys, thumbnailKey } from '../rooms-lifecycle';
 import { annotationStore, inviteStore, nowInSeconds } from '../store';
 import { classifyUpload, readCapped } from '../uploads';
 import { type AuthVariables, withUser } from './middleware';
@@ -246,6 +246,23 @@ auth.delete('/links/:id', async (c) => {
     if (before?.passwordHash) pingRoomRevoke({ env: c.env, ctx: c.executionCtx, id, gen: released.gen });
   }
   return c.json({ released: releasedAny }, 200);
+});
+
+/**
+ * Deletes the board for everyone, where the route above only lets go of it. Each room is told once its row is
+ * gone, which closes its sockets and drops what it held in memory instead of flushing it back.
+ */
+auth.delete('/links/:id/room', async (c) => {
+  const ownerId = c.get('session').id;
+  const store = ownedStore(c.env.DB);
+  const owned: string[] = [];
+  for (const id of await roomsActedOn({ db: c.env.DB, id: c.req.param('id'), ownerId })) {
+    if (await store.getSettings({ id, ownerId })) owned.push(id);
+  }
+  await deleteRooms({ env: c.env, ids: owned });
+  for (const id of owned) pingRoomRefreshAccess({ env: c.env, ctx: c.executionCtx, id });
+  if (owned.length > 0) captureServer(c.env, c.executionCtx, 'link_deleted', { pages: owned.length });
+  return c.json({ deleted: owned.length }, 200);
 });
 
 /**

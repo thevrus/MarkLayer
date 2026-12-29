@@ -128,6 +128,8 @@ export const updateLinkSettingsSchema = z.object({
 });
 export type UpdateLinkSettings = z.infer<typeof updateLinkSettingsSchema>;
 export const updateLinkResponseSchema = z.object({ updated: z.boolean() });
+/** `DELETE /auth/links/:id/room`: how many boards went, zero when none of them were yours. */
+export const deleteLinkResponseSchema = z.object({ deleted: z.number() });
 
 /** Resolves `ownerExpiresIn` against the current value (omitted keeps it, `null`
  * clears it, a number sets `now + n`) — shared so server and dashboard agree. */

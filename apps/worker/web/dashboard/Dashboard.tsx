@@ -1,5 +1,6 @@
 import { submitBtn } from '@ext/lib/buttons';
 import { geist } from '@ext/lib/geist';
+import { toast } from '@ext/lib/toasts';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
 import { displayHost, shareUrl } from '@marklayer/brand/links';
 import { cn } from '@marklayer/ui/cn';
@@ -11,6 +12,7 @@ import { APP_MEASURE } from './AppBar';
 import { FolderBar, FolderDialog, inFilter, MoveMenu } from './Folders';
 import { LinkSettings } from './LinkSettings';
 import {
+  deleteLink,
   folderFilter,
   type ListLayout,
   links,
@@ -182,16 +184,35 @@ function LinkTitle({ link }: { link: OwnedLink }) {
   );
 }
 
-type LinkMode = 'idle' | 'confirming' | 'settings';
+type LinkMode = 'idle' | 'confirming' | 'deleting' | 'settings';
 
-/** The row and the card share one state machine: copy, move, settings, and a two-step remove. */
+/** The row and the card share one state machine: copy, move, settings, and a two-step remove or delete. */
 function LinkActions({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }) {
+  if (mode.value === 'deleting') return <span class="text-meta text-(--ds-gray-900)">Deleting…</span>;
   if (mode.value === 'confirming') {
     const pages = link.site?.pageCount ?? 1;
     return (
       <>
-        <button type="button" class={cn(geist.actionBtn, CONFIRM_BTN)} onClick={() => void releaseLink(link.id)}>
+        <button
+          type="button"
+          title="Off your list. The link keeps working for anyone who has it."
+          class={cn(geist.actionBtn, geist.ctlIdle, 'mx-0')}
+          onClick={() => void releaseLink(link.id)}
+        >
           {pages > 1 ? `Remove ${pages} pages` : 'Remove'}
+        </button>
+        <button
+          type="button"
+          title="Deletes the board and its comments. This cannot be undone."
+          class={cn(geist.actionBtn, CONFIRM_BTN)}
+          onClick={async () => {
+            mode.value = 'deleting';
+            if (await deleteLink(link.id)) return;
+            mode.value = 'idle';
+            toast('Could not delete this link. Try again.', { type: 'error' });
+          }}
+        >
+          {pages > 1 ? `Delete ${pages} pages for everyone` : 'Delete for everyone'}
         </button>
         <button
           type="button"
@@ -227,7 +248,7 @@ function LinkActions({ link, mode }: { link: OwnedLink; mode: Signal<LinkMode> }
       </button>
       <button
         type="button"
-        aria-label="Remove from your links"
+        aria-label="Remove or delete link"
         class={cn(geist.ctlSm, geist.ctlIdle, ROW_CTL, 'hover:text-(--ds-red-700)')}
         onClick={() => {
           mode.value = 'confirming';
@@ -272,7 +293,12 @@ function LinkRow({ link }: { link: OwnedLink }) {
             <LinkFacts link={link} />
           </p>
         </div>
-        <div class="relative flex shrink-0 items-center gap-bond">
+        <div
+          class={cn(
+            'relative flex shrink-0 flex-wrap items-center justify-end gap-bond',
+            mode.value === 'confirming' && 'max-sm:max-w-1/2',
+          )}
+        >
           <LinkActions link={link} mode={mode} />
         </div>
       </div>
@@ -303,7 +329,7 @@ function LinkCard({ link }: { link: OwnedLink }) {
         </div>
       </a>
       <div class="relative z-10 flex flex-col px-panel pt-item pb-panel">
-        <div class="flex justify-end gap-bond">
+        <div class="flex flex-wrap justify-end gap-bond">
           <LinkActions link={link} mode={mode} />
         </div>
         <SettingsPanel link={link} mode={mode} />
@@ -467,7 +493,8 @@ export function Dashboard() {
               every row — which is what the per-row "unless opened" was doing. */}
           <p class="text-meta leading-body mt-group text-(--ds-gray-900)">
             Links you keep here are not deleted. Give one an expiry in its settings if you want it to go, or remove it
-            to put it back on the 90-day clock.
+            to put it back on the 90-day clock. Deleting one for everyone is immediate; files uploaded to it are cleared
+            once unopened for 90 days.
           </p>
         </>
       )}
