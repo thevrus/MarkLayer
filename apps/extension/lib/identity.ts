@@ -5,21 +5,23 @@ import type { IdentityStore } from './host-config';
 // Local user identity (random name + color per session). Exported so demo
 // cursors (web FakeCursors) can pick collision-free spares from the same palette.
 /** Tailwind's own names for these hexes — a swatch has to say what it is out loud. */
-const CURSOR_SWATCHES: readonly [{ hex: string; name: string }, ...{ hex: string; name: string }[]] = [
-  { hex: '#f43f5e', name: 'Rose' },
-  { hex: '#8b5cf6', name: 'Violet' },
-  { hex: '#3b82f6', name: 'Blue' },
-  { hex: '#10b981', name: 'Emerald' },
-  { hex: '#f59e0b', name: 'Amber' },
-  { hex: '#ec4899', name: 'Pink' },
-  { hex: '#06b6d4', name: 'Cyan' },
-  { hex: '#84cc16', name: 'Lime' },
-  { hex: '#ef4444', name: 'Red' },
-  { hex: '#6366f1', name: 'Indigo' },
+type Swatch = { hex: string; name: string; was: string };
+/** Each `hex` holds white text at 4.5:1. `was` is the lighter shade it replaced, still saved in browsers. */
+const CURSOR_SWATCHES: readonly [Swatch, ...Swatch[]] = [
+  { hex: '#e11d48', name: 'Rose', was: '#f43f5e' },
+  { hex: '#7c3aed', name: 'Violet', was: '#8b5cf6' },
+  { hex: '#2563eb', name: 'Blue', was: '#3b82f6' },
+  { hex: '#047857', name: 'Emerald', was: '#10b981' },
+  { hex: '#b45309', name: 'Amber', was: '#f59e0b' },
+  { hex: '#db2777', name: 'Pink', was: '#ec4899' },
+  { hex: '#0e7490', name: 'Cyan', was: '#06b6d4' },
+  { hex: '#4d7c0f', name: 'Lime', was: '#84cc16' },
+  { hex: '#dc2626', name: 'Red', was: '#ef4444' },
+  { hex: '#4f46e5', name: 'Indigo', was: '#6366f1' },
 ];
 export const CURSOR_COLORS = CURSOR_SWATCHES.map((s) => s.hex);
 /** A peer cursor that arrives without a colour. */
-export const FALLBACK_PEER_COLOR = '#8b5cf6';
+export const FALLBACK_PEER_COLOR = '#7c3aed';
 const ADJECTIVES = [
   'Speedy',
   'Sneaky',
@@ -134,12 +136,13 @@ export function hydrateIdentity(identityStore: IdentityStore | undefined) {
   if (!store) return;
   const saved = store.load();
   if (saved.name) userName.value = saved.name;
-  if (saved.color) userColor.value = saved.color;
+  const renewed = CURSOR_SWATCHES.find((s) => s.was === saved.color)?.hex;
+  if (saved.color) userColor.value = renewed ?? saved.color;
   if (saved.id) clientId = saved.id;
   // Persist on first visit so name, color and id stay stable
   store.save({
     name: saved.name ? null : userName.value,
-    color: saved.color ? null : userColor.value,
+    color: saved.color && !renewed ? null : userColor.value,
     id: saved.id ? null : clientId,
   });
 }

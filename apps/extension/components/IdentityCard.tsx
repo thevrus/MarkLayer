@@ -181,11 +181,10 @@ function NameRow({
  * The chosen one is marked inside the disc rather than ringed outside it. Ten
  * swatches leave 24px of pitch, so any ring wide enough to read would eat the
  * gap to its neighbour and turn the row ragged — and a ring with a gap inside
- * it reads as a target at this size. The check is the disc's own hue dropped
- * most of the way to black, so it stays legible on all ten without a second
- * color entering the card.
+ * it reads as a target at this size. The check is white, which every swatch
+ * holds at 4.5:1, as it does the number on a pin.
  */
-const SWATCH_INK = 'color-mix(in oklab, currentColor 20%, black)';
+const SWATCH_INK = '#fff';
 
 function ColorRow() {
   return (

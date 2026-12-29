@@ -1,6 +1,6 @@
-import { prefersReducedMotion } from '@ext/lib/media';
 import { type ReadonlySignal, useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { isStill } from './landing-state';
 import { timerScope } from './timerScope';
 
 const PLACEHOLDER = 'Paste any URL to annotate…';
@@ -11,14 +11,15 @@ const ROUND = [PLACEHOLDER, ...EXAMPLES];
 /**
  * The URL field's placeholder, typed: the instruction, then each example backspaced
  * in and out, then the instruction again. Stops for good on `stop`, the first time
- * the visitor engages the field. Static under reduced motion.
+ * the visitor engages the field. Static while the page is still.
  */
 export function useTypedPlaceholder(): { text: ReadonlySignal<string>; stop: () => void } {
   const text = useSignal(PLACEHOLDER);
   const stopped = useSignal(false);
+  const still = isStill();
 
   useEffect(() => {
-    if (stopped.value || prefersReducedMotion()) return;
+    if (stopped.value || still) return;
     const { wait, clear } = timerScope();
     const run = async () => {
       for (let i = 0; ; i++) {
@@ -41,7 +42,7 @@ export function useTypedPlaceholder(): { text: ReadonlySignal<string>; stop: () 
       clear();
       text.value = PLACEHOLDER;
     };
-  }, [stopped.value, text]);
+  }, [stopped.value, still, text]);
 
   return {
     text,

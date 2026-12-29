@@ -730,7 +730,7 @@ describe('colorName', () => {
 
 describe('cursorColorName', () => {
   test('names a cursor colour and falls back to the hex', () => {
-    expect(cursorColorName('#EC4899')).toBe('Pink');
+    expect(cursorColorName('#DB2777')).toBe('Pink');
     expect(cursorColorName('#abcdef')).toBe('#ABCDEF');
   });
 });

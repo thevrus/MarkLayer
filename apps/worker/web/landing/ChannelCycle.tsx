@@ -1,36 +1,21 @@
 import { prefersReducedMotion } from '@ext/lib/media';
 import copy from '@site/data/home-copy.json';
+import { Mail } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { isStill } from './landing-state';
 
 /**
- * The channels a round of website feedback normally gets lost in. Names only, as
- * type: Slack's and Microsoft's trademark policies bar third-party use of their
- * marks (both are deliberately absent from Simple Icons for that reason), and
- * redrawing a logo by hand is a worse answer than not showing one. Naming a
- * competitor in running text is ordinary nominative use, which is what the
- * comparison section of this page already does.
+ * The channels a round of website feedback normally gets lost in. The icons are the vendors' own files, from
+ * slack.com, Microsoft's Office CDN and whatsapp.com; Teams' only has its empty margin cropped, to match the others.
  */
-/**
- * Hexes are the brands' published values, not colours picked by eye:
- *   Slack    #4A154B  slack.com/brand-guidelines
- *   Teams    #6264A7  developer.microsoft.com Fluent UI palette
- *   WhatsApp #25D366  about.meta.com/brand/resources/whatsapp
- *
- * Email is not a brand and has no owner to be faithful to, so it takes the blue
- * already in MarkLayer's own cursor palette rather than borrowing a mail
- * client's identity for the generic case.
- */
-export const CHANNELS = [
-  // The first word is the headline as it ships prerendered — see home-copy.json.
-  { name: copy.headlineChannel, color: '#3B82F6' },
-  { name: 'Slack', color: '#4A154B' },
-  { name: 'Teams', color: '#6264A7' },
-  // The one substitution: WhatsApp's published green measures 1.9:1 on white,
-  // under the 3:1 floor for large text, so the headline would be hard to read in
-  // it. #128C7E is the darker green from the same WhatsApp palette and clears
-  // the floor. Their primary is used nowhere it would be illegible.
-  { name: 'WhatsApp', color: '#128C7E' },
-] as const;
+const CHANNELS: { name: string; icon?: string }[] = [
+  // The first word is the headline as it ships prerendered, see home-copy.json. Email is nobody's app,
+  // so it takes a plain envelope.
+  { name: copy.headlineChannel },
+  { name: 'Slack', icon: '/app-slack.svg' },
+  { name: 'Teams', icon: '/app-teams.svg' },
+  { name: 'WhatsApp', icon: '/app-whatsapp.svg' },
+];
 
 const HOLD_MS = 2000;
 const OUT_MS = 220;
@@ -52,7 +37,7 @@ const ENTER_FRAMES: Keyframe[] = [
   { transform: 'translateY(0)', opacity: 1 },
 ];
 
-/** The one way this file reaches the per-letter spans. */
+/** The word's animated pieces: its icon, then one span per letter. */
 function letterEls(container: Element | null): HTMLElement[] {
   return Array.from(container?.children ?? []).filter((c): c is HTMLElement => c instanceof HTMLElement);
 }
@@ -89,8 +74,8 @@ function rollLetters({
  * clock, offset by STAGGER_MS, so the word ripples instead of sliding as a
  * single unit.
  *
- * Only the active word is ever in the DOM, so the rendered <h1> reads as one
- * clean sentence for a crawler that executes JS.
+ * Assistive tech and crawlers get one fixed sentence, the prerendered one: a heading
+ * whose name changes every two seconds cannot be read or navigated to.
  *
  * Each word's width is measured once and the slot is sized to the *current*
  * word, gliding between them as they swap. Reserving the widest word instead
@@ -105,6 +90,7 @@ export function ChannelCycle() {
   const [index, setIndex] = useState(0);
   const [slot, setSlot] = useState<{ widths: number[]; trail: number } | null>(null);
   const mounted = useRef(false);
+  const still = isStill();
 
   useLayoutEffect(() => {
     const el = wordRef.current;
@@ -131,7 +117,10 @@ export function ChannelCycle() {
     const measured = CHANNELS.map((channel) => {
       // One inline-block per letter, as rendered below: a single text run would
       // measure with kerning the split word never gets.
+      const icon = document.createElement('span');
+      icon.className = 'lp-channel-icon';
       probe.replaceChildren(
+        icon,
         ...channel.name.split('').map((ch) => {
           const letter = document.createElement('span');
           letter.style.display = 'inline-block';
@@ -143,6 +132,12 @@ export function ChannelCycle() {
     });
     probe.remove();
     setSlot({ widths: measured, trail });
+  }, []);
+
+  // Fetched up front, so an icon never pops in after its word.
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    for (const { icon } of CHANNELS) if (icon) new Image().src = icon;
   }, []);
 
   // Plays the per-letter entrance whenever the word changes. Skipped on
@@ -164,7 +159,7 @@ export function ChannelCycle() {
   }, [index]);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (still) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
 
@@ -191,7 +186,10 @@ export function ChannelCycle() {
       clearTimeout(timer);
       for (const el of letterEls(wordRef.current)) for (const a of el.getAnimations()) a.cancel();
     };
-  }, []);
+  }, [still]);
+
+  const channel = CHANNELS[index] ?? CHANNELS[0];
+  if (!channel) return null;
 
   return (
     /* No overflow clip. Clipping the slot to the line box sheared the descenders
@@ -217,8 +215,7 @@ export function ChannelCycle() {
           reads as a highlight whose word is changing, never as a hole. */}
       <span class="lp-mark-hl" aria-hidden="true" />
       {/* aria-hidden: split into one span per letter, this would otherwise be
-          read out spelled ("S l a c k") instead of as the word. The sr-only
-          span carries the real accessible name instead. */}
+          read out spelled ("S l a c k") instead of as the word. */}
       <span
         ref={wordRef}
         class="inline-flex items-baseline text-ml-fg"
@@ -228,13 +225,16 @@ export function ChannelCycle() {
         {/* Keyed by cycle, not by position: every swap mounts fresh spans, which
             is what lets the exit hold `fill: 'forwards'` and never be cancelled
             — the letters it froze are gone before the new word paints. */}
-        {CHANNELS[index].name.split('').map((ch, i) => (
+        <span key={`${index}-icon`} class="lp-channel-icon">
+          {channel.icon ? <img src={channel.icon} alt="" /> : <Mail strokeWidth={2.4} />}
+        </span>
+        {channel.name.split('').map((ch, i) => (
           <span key={`${index}-${i}`} class="inline-block">
             {ch}
           </span>
         ))}
       </span>
-      <span class="sr-only">{CHANNELS[index].name}</span>
+      <span class="sr-only">{copy.headlineChannel}</span>
     </span>
   );
 }

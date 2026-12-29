@@ -1,6 +1,6 @@
 import { parseFetchableUrl } from '@marklayer/types/net';
 import { RELAY_HEADERS } from '@marklayer/types/relay';
-import type { HonoRequest } from 'hono';
+import type { Context, HonoRequest } from 'hono';
 import { Hono } from 'hono/tiny';
 import { isClaudeAppUrl } from '../../shared/claude-app';
 import { PROXY_ERRORS } from '../../shared/proxy-errors';
@@ -53,6 +53,18 @@ function isViewableDocument(contentType: string): boolean {
 function forwarded(req: HonoRequest): { method: string; accept?: string; body?: ReadableStream | null } {
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
   return { method: req.method, accept: req.header('Accept') || undefined, body: hasBody ? req.raw.body : undefined };
+}
+
+/**
+ * The asset at this path or, for someone who opened a dead link, the site's 404 page: the asset layer
+ * answers a miss with an empty body. A frame keeps the empty one, since it is a proxied page straying.
+ */
+async function assetOrNotFound(c: Context<Env>): Promise<Response> {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const opened = c.req.method === 'GET' && c.req.header('Accept')?.includes('text/html');
+  if (res.status !== 404 || !opened || c.req.header('Sec-Fetch-Dest') === 'iframe') return res;
+  const page = await c.env.ASSETS.fetch(new URL('/404', c.req.url));
+  return page.ok ? new Response(page.body, { status: 404, headers: page.headers }) : res;
 }
 
 export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
@@ -285,11 +297,11 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
   app.all('*', async (c) => {
     const referer = c.req.header('Referer') || '';
     const match = referer.match(/\/proxy\?url=([^&]+)/);
-    if (!match) return c.env.ASSETS.fetch(c.req.raw);
+    if (!match) return assetOrNotFound(c);
 
     try {
       const gate = parseFetchableUrl(decodeURIComponent(match[1]));
-      if (!gate.ok || isRestrictedUrl(gate.url)) return c.env.ASSETS.fetch(c.req.raw);
+      if (!gate.ok || isRestrictedUrl(gate.url)) return assetOrNotFound(c);
       const origin = gate.url.origin;
       const reqUrl = new URL(c.req.url);
       const target = `${origin}${reqUrl.pathname}${reqUrl.search}`;
@@ -297,7 +309,7 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
       const resp = await upstreamRequest({ url: target, ...forwarded(c.req) });
       if (landedOnRestricted(resp)) {
         void resp.body?.cancel();
-        return c.env.ASSETS.fetch(c.req.raw);
+        return assetOrNotFound(c);
       }
       if (isStreamedMedia(resp.headers.get('content-type'))) {
         void resp.body?.cancel();
@@ -311,7 +323,7 @@ export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
 
       return new Response(resp.body, { status: resp.status, headers });
     } catch {
-      return c.env.ASSETS.fetch(c.req.raw);
+      return assetOrNotFound(c);
     }
   });
 

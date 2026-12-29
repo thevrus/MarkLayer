@@ -1,9 +1,9 @@
-import { prefersReducedMotion } from '@ext/lib/media';
 import { useSignal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { CursorArrow } from '../CursorArrow';
 import { CursorChat, CursorLabel } from '../CursorLabel';
 import { HERO_AUTHOR } from './content';
+import { isStill } from './landing-state';
 import { timerScope } from './timerScope';
 import { seedHeroReply } from './useHeroPin';
 
@@ -47,7 +47,7 @@ const CURSORS: FakeCursor[] = [
      headline's top, and far enough in that a 20-character tag still fits on the right. */
   {
     name: 'Alice',
-    color: '#3b82f6',
+    color: '#2563eb',
     path: [
       [84, 4],
       [90, 12],
@@ -62,7 +62,7 @@ const CURSORS: FakeCursor[] = [
   // The left margin, level with the field and the suggestions.
   {
     name: 'Marcus',
-    color: '#f43f5e',
+    color: '#e11d48',
     path: [
       [6, 58],
       [13, 64],
@@ -102,7 +102,7 @@ function AnimatedCursor({ cursor, register }: { cursor: FakeCursor; register: Re
      reach them — it only clamps CSS animations. Calm renders them parked at
      their start positions, silent: a still room is still the product, an empty
      margin is not. */
-  const calm = prefersReducedMotion();
+  const calm = isStill();
 
   useEffect(() => {
     if (calm) return;
@@ -213,7 +213,7 @@ function AnimatedCursor({ cursor, register }: { cursor: FakeCursor; register: Re
 /** One speaker at a time, in array order, with a quiet stretch after each line. */
 function useChatScheduler(layer: { current: HTMLElement | null }) {
   const speakers = useRef(new Map<string, Speak>()).current;
-  const calm = prefersReducedMotion();
+  const calm = isStill();
 
   useEffect(() => {
     const el = layer.current;

@@ -44,26 +44,26 @@ describe('sanitizeColor', () => {
   });
 
   test('rejects a 3-digit shorthand', () => {
-    expect(sanitizeColor('#abc')).toBe('#8b5cf6');
+    expect(sanitizeColor('#abc')).toBe('#7c3aed');
   });
 
   test('rejects a named colour', () => {
-    expect(sanitizeColor('red')).toBe('#8b5cf6');
+    expect(sanitizeColor('red')).toBe('#7c3aed');
   });
 
   test('rejects an rgb() function string', () => {
-    expect(sanitizeColor('rgb(255, 0, 0)')).toBe('#8b5cf6');
+    expect(sanitizeColor('rgb(255, 0, 0)')).toBe('#7c3aed');
   });
 
   test('rejects a non-string value', () => {
-    expect(sanitizeColor(123)).toBe('#8b5cf6');
-    expect(sanitizeColor(null)).toBe('#8b5cf6');
-    expect(sanitizeColor(undefined)).toBe('#8b5cf6');
+    expect(sanitizeColor(123)).toBe('#7c3aed');
+    expect(sanitizeColor(null)).toBe('#7c3aed');
+    expect(sanitizeColor(undefined)).toBe('#7c3aed');
   });
 
   test('rejects trailing junk after 6 valid hex digits — the regex is anchored', () => {
-    expect(sanitizeColor('#ff00aaZZ')).toBe('#8b5cf6');
-    expect(sanitizeColor('#ff00aa;background:url(x)')).toBe('#8b5cf6');
+    expect(sanitizeColor('#ff00aaZZ')).toBe('#7c3aed');
+    expect(sanitizeColor('#ff00aa;background:url(x)')).toBe('#7c3aed');
   });
 
   test('honors an explicit fallback argument', () => {
@@ -74,7 +74,7 @@ describe('sanitizeColor', () => {
 
 describe('readPeerInfo', () => {
   test('accepts a well-formed peer', () => {
-    expect(readPeerInfo({ id: 'p1', name: 'Ada', color: '#8b5cf6' })).not.toBeNull();
+    expect(readPeerInfo({ id: 'p1', name: 'Ada', color: '#7c3aed' })).not.toBeNull();
   });
 
   test('rejects null and non-objects', () => {
@@ -85,14 +85,14 @@ describe('readPeerInfo', () => {
   });
 
   test('rejects an object missing a field', () => {
-    expect(readPeerInfo({ name: 'Ada', color: '#8b5cf6' })).toBeNull();
-    expect(readPeerInfo({ id: 'p1', color: '#8b5cf6' })).toBeNull();
+    expect(readPeerInfo({ name: 'Ada', color: '#7c3aed' })).toBeNull();
+    expect(readPeerInfo({ id: 'p1', color: '#7c3aed' })).toBeNull();
     expect(readPeerInfo({ id: 'p1', name: 'Ada' })).toBeNull();
   });
 
   test('rejects an object with a mistyped field', () => {
-    expect(readPeerInfo({ id: 1, name: 'Ada', color: '#8b5cf6' })).toBeNull();
-    expect(readPeerInfo({ id: 'p1', name: 42, color: '#8b5cf6' })).toBeNull();
+    expect(readPeerInfo({ id: 1, name: 'Ada', color: '#7c3aed' })).toBeNull();
+    expect(readPeerInfo({ id: 'p1', name: 42, color: '#7c3aed' })).toBeNull();
     expect(readPeerInfo({ id: 'p1', name: 'Ada', color: null })).toBeNull();
   });
 });
@@ -136,19 +136,19 @@ describe('readPeerInfo with a uid', () => {
   test('accepts an attachment carrying one, and hands the uid back', () => {
     // Asserted on the parsed value, not just non-null: a schema that dropped
     // `uid` would still parse, and the peer would stop being addressable.
-    expect(readPeerInfo({ id: 'p1', uid: 'me-1', name: 'Ada', color: '#8b5cf6' })).toEqual({
+    expect(readPeerInfo({ id: 'p1', uid: 'me-1', name: 'Ada', color: '#7c3aed' })).toEqual({
       id: 'p1',
       uid: 'me-1',
       name: 'Ada',
-      color: '#8b5cf6',
+      color: '#7c3aed',
     });
   });
 
   test('accepts an explicitly absent uid', () => {
-    expect(readPeerInfo({ id: 'p1', uid: undefined, name: 'Ada', color: '#8b5cf6' })).not.toBeNull();
+    expect(readPeerInfo({ id: 'p1', uid: undefined, name: 'Ada', color: '#7c3aed' })).not.toBeNull();
   });
 
   test('rejects a mistyped uid rather than passing it to peers', () => {
-    expect(readPeerInfo({ id: 'p1', uid: 7, name: 'Ada', color: '#8b5cf6' })).toBeNull();
+    expect(readPeerInfo({ id: 'p1', uid: 7, name: 'Ada', color: '#7c3aed' })).toBeNull();
   });
 });

@@ -132,7 +132,10 @@ const year = new Date().getFullYear();
 </footer>
 
 <script>
+  import { wireScrollFocus } from '../lib/scroll-focus';
   import { probeStatus, STATUS_LABEL } from '../lib/status';
+
+  wireScrollFocus(document.querySelectorAll<HTMLElement>('.ml-scroll-x, pre'));
 
   const line = document.querySelector('[data-ml-status]');
   const label = line?.querySelector('[data-ml-status-label]');

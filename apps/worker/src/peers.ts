@@ -39,7 +39,7 @@ export const peerInfoSchema = z.object({
 
 export type PeerInfo = z.infer<typeof peerInfoSchema>;
 
-const DEFAULT_COLOR = '#8b5cf6';
+const DEFAULT_COLOR = '#7c3aed';
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** Client-supplied and stored verbatim, so it is length-capped like the name. */
 const MAX_UID_LEN = 64;

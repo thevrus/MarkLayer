@@ -26,7 +26,7 @@ export function LandingMarks() {
   const comments = commentsComputed.value;
 
   return (
-    <>
+    <section class="contents" aria-label="Comments on this page">
       {/* Comment overlay: absolute, spanning the document, with `scrollY` held at 0 like the canvas
           below. A `fixed` layer needed `window.scrollY` read at render, which goes stale on scroll
           because nothing re-renders it, so pins froze at a viewport offset. */}
@@ -105,7 +105,7 @@ export function LandingMarks() {
           }}
         />
       )}
-    </>
+    </section>
   );
 }
 
@@ -118,9 +118,13 @@ export function LandingChrome() {
       {/* Steps aside while the demo window's own toolbar is on screen:
           that is the one to use there, and two identical bars stacked at the
           bottom edge read as a rendering fault. */}
-      <div class="lp-toolbar-in hidden sm:block z-2147483647" data-away={embedInView.value ? 'true' : undefined}>
+      <section
+        class="lp-toolbar-in hidden sm:block z-2147483647"
+        aria-label="Annotation tools"
+        data-away={embedInView.value ? 'true' : undefined}
+      >
         <Toolbar />
-      </div>
+      </section>
 
       <Toasts offset="below-bar" />
     </>

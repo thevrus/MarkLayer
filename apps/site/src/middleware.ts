@@ -1,8 +1,10 @@
 import type { MiddlewareHandler } from 'astro';
 import { WORKER_DEV } from './lib/site';
+import { smartQuotes } from './lib/smart-quotes';
 
 /**
- * Dev-only fall-through to the Worker.
+ * Curls the quotes in every page (lib/smart-quotes.ts), and in dev falls through to the Worker.
+ *
  *
  * In production the Worker owns everything this site does not prerender: `/s/:id`
  * and `/p/:id` (share links), `/api/*`, `/ws/*`, `/og/*` and the `proxy.all('*')`
@@ -24,5 +26,6 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     return new Response(null, { status: 302, headers: { Location: target.href } });
   }
 
-  return response;
+  if (!response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+  return new Response(smartQuotes(await response.text()), response);
 };

@@ -26,7 +26,7 @@ const description =
   </head>
   <body>
     <SiteHeader path="/bot" />
-    <div class="ml-shell">
+    <main class="ml-shell" id="content">
       <Breadcrumbs crumbs={[{ name: 'MarkLayer', path: '/' }, { name: 'Fetcher' }]} />
       <h1>{h1}</h1>
 
@@ -59,7 +59,7 @@ const description =
         To report a problem or ask us to allow the relay's address, write to{' '}
         <a href={`mailto:${AUTHOR_EMAIL}`}>{AUTHOR_EMAIL}</a>. Include the host and, if you have it, the time of the request.
       </p>
-    </div>
+    </main>
     <SiteFooter />
   </body>
 </html>

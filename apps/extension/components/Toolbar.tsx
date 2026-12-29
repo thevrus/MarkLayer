@@ -202,7 +202,7 @@ function GroupMenu({ group }: { group: ToolGroup }) {
         className={cn(
           geist.ctl,
           geist.ctlIdle,
-          'w-4 data-popup-open:bg-(--ds-gray-alpha-100) data-popup-open:text-(--ds-gray-1000)',
+          'w-6 data-popup-open:bg-(--ds-gray-alpha-100) data-popup-open:text-(--ds-gray-1000)',
         )}
       >
         <Icon name="chevDown" size={12} strokeWidth={1.5} />

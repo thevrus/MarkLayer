@@ -23,7 +23,7 @@ const description = 'Your support for MarkLayer came through. It pays for the se
   </head>
   <body>
     <SiteHeader path="/thanks" />
-    <div class="ml-shell">
+    <main class="ml-shell" id="content">
       {/* The same painting `/support` opened with: the last thing seen before
           paying is the first thing seen after, so the two read as one moment.
           Both classes are shared with that page from global.css. */}
@@ -42,7 +42,7 @@ const description = 'Your support for MarkLayer came through. It pays for the se
       <p class="ml-meta mt-section">
         What this pays for, and the free ways to help instead: <a href="/support">the support page</a>.
       </p>
-    </div>
+    </main>
     <SiteFooter />
 
     {/* The one script in this workspace, which otherwise ships zero client JS.

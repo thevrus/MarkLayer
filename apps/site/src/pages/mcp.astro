@@ -110,7 +110,7 @@ const schema = [
   </head>
   <body>
     <SiteHeader path={path} />
-    <main class="ml-shell">
+    <main class="ml-shell" id="content">
       <section class="mx-auto max-w-[760px] pt-region text-center sm:pt-band">
         <h1 class="mcp-voice text-display text-ink text-balance">{h1}</h1>
         <p class="mcp-voice mx-auto mt-section max-w-[560px] text-lede text-meta text-pretty">
@@ -365,7 +365,7 @@ const schema = [
         @apply mt-group flex flex-wrap items-center gap-x-item rounded-md bg-sunken px-item py-bond text-label;
       }
       .mcp-target code {
-        @apply bg-transparent p-0 text-ink;
+        @apply bg-transparent p-0 text-fine text-ink;
       }
       .mcp-status {
         @apply m-0 mt-panel flex list-none flex-wrap items-center gap-x-item gap-y-bond p-0 text-label;
@@ -390,7 +390,7 @@ const schema = [
         @apply m-0 grid grid-cols-[9.5rem_1fr] items-baseline gap-group p-0 text-meta;
       }
       .mcp-log code {
-        @apply bg-transparent p-0 text-ink;
+        @apply bg-transparent p-0 text-fine text-ink;
       }
       .mcp-log-edit span {
         @apply col-span-2 italic;

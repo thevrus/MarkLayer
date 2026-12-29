@@ -15,11 +15,12 @@ import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { CursorArrow } from '../CursorArrow';
 import { CursorChat, CursorLabel } from '../CursorLabel';
+import { motionPaused } from './landing-state';
 import { mergeLines } from './mergeLines';
 import { timerScope } from './timerScope';
 
-const MAYA = { name: 'Maya', color: '#e5484d', authorId: 'demo-maya' };
-const LEO = { name: 'Leo', color: '#0e9f6e', authorId: 'demo-leo' };
+const MAYA = { name: 'Maya', color: '#ce2c31', authorId: 'demo-maya' };
+const LEO = { name: 'Leo', color: '#047857', authorId: 'demo-leo' };
 /** Named and assigned alike, which is how the thread knows an agent's own reply. */
 const CLAUDE = { name: 'Claude', color: agentColor('claude'), assignedAgent: 'Claude' };
 
@@ -242,6 +243,7 @@ export function DemoCrew({ quote }: { quote: ReadonlySignal<SelectionRect[]> }) 
     leo: { el: leoEl, at: { x: 0, y: 0 } },
   }).current;
   const calm = prefersReducedMotion();
+  const paused = motionPaused.value;
   const step = useSignal<number>(calm ? STEP.resolved : STEP.idle);
   const times = useSignal<Times>({ comment: Date.now(), reply: Date.now(), resolved: Date.now() });
   const chat = useSignal('');
@@ -264,7 +266,12 @@ export function DemoCrew({ quote }: { quote: ReadonlySignal<SelectionRect[]> }) 
 
   useEffect(() => {
     const el = layer.current;
-    if (calm || !el) return;
+    // Paused, the scene holds where it stood; playing again starts the story over.
+    if (calm || paused || !el) return;
+    step.value = STEP.idle;
+    marked.value = 0;
+    chat.value = '';
+    leaving.value = false;
     const { wait, clear } = timerScope();
     const { maya, leo } = hands;
     // Plays only once half the window shows, so the story never runs below the fold.
@@ -356,7 +363,7 @@ export function DemoCrew({ quote }: { quote: ReadonlySignal<SelectionRect[]> }) 
       clear();
       io.disconnect();
     };
-  }, []);
+  }, [paused]);
 
   const s = step.value;
   const lines = mergeLines(quote.value);

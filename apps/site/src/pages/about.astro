@@ -30,7 +30,7 @@ const description =
   </head>
   <body>
     <SiteHeader path="/about" />
-    <div class="ml-shell">
+    <main class="ml-shell" id="content">
       <Breadcrumbs crumbs={[{ name: 'MarkLayer', path: '/' }, { name: 'About' }]} />
       <h1>{h1}</h1>
       <p class="ml-meta mt-0 mb-region">Last reviewed: {formatLastUpdated(modified)}</p>
@@ -98,7 +98,7 @@ const description =
         GitHub Issues for product feedback or comparison-page corrections. Email at{' '}
         <a href={`mailto:${AUTHOR_EMAIL}`}>{AUTHOR_EMAIL}</a> for everything else.
       </p>
-    </div>
+    </main>
     <SiteFooter />
   </body>
 </html>

@@ -145,7 +145,7 @@ export const ASK_AI = askAi(
  * and the no-affiliation line are what keep it plainly that.
  */
 export const TRADEMARK_NOTICE =
-  'BugHerd, Marker.io, Pastel, Usersnap, Userback, Markup.io, Loom, and Jam.dev are trademarks of their respective owners, as are the other product names on this site. MarkLayer is independent and is not affiliated with, endorsed by, or sponsored by any of them.';
+  'BugHerd, Marker.io, Pastel, Usersnap, Userback, Markup.io, Loom, and Jam.dev are trademarks of their respective owners, as are the other product names and logos on this site. MarkLayer is independent and is not affiliated with, endorsed by, or sponsored by any of them.';
 
 /** The colophon, after the year. */
 export const COLOPHON = 'Free, anonymous webpage annotation · Open source, Apache-2.0.';

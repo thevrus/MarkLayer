@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { frameMessageSchema } from '../../shared/frame-protocol';
 import { identifyFirewall, PROXY_ERRORS } from '../../shared/proxy-errors';
 import { isRestrictedUrl } from '../../shared/restricted-hosts';
+import { unsupported } from '../test-d1';
 import { FakeExecutionContext, fakeEnv } from '../test-env';
 import { isChallenged, isRefusedSubResource } from './challenge';
 import { fetchPage, peekBody } from './fetch';
@@ -623,6 +624,39 @@ describe('sub-requests carry the same bound as the page', () => {
     );
     expect(res.status).toBe(200);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('a path nobody serves', () => {
+  const open = (headers: Record<string, string>) =>
+    proxy.request(
+      '/no-such-page',
+      { headers },
+      fakeEnv({
+        ASSETS: {
+          fetch: async (input: RequestInfo | URL) =>
+            new URL(input instanceof Request ? input.url : input).pathname === '/404'
+              ? new Response('<h1>not here</h1>', { headers: { 'Content-Type': 'text/html' } })
+              : new Response(null, { status: 404 }),
+          connect: unsupported,
+        },
+      }),
+      new FakeExecutionContext(),
+    );
+
+  test('a person gets the 404 page, still as a 404', async () => {
+    const res = await open({ Accept: 'text/html,*/*;q=0.8', 'Sec-Fetch-Dest': 'document' });
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('<h1>not here</h1>');
+  });
+
+  test.each([
+    ['a missing script', { Accept: '*/*' }],
+    ['a proxied page straying inside its frame', { Accept: 'text/html', 'Sec-Fetch-Dest': 'iframe' }],
+  ])('%s gets an empty body', async (_, headers) => {
+    const res = await open(headers);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('');
   });
 });
 

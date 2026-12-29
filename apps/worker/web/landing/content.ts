@@ -28,7 +28,7 @@ export const NAV_LINKS: { label: string; href: string }[] = [
 export const HERO_PIN_ID = 'ml-hero-pin';
 
 /** Who left the seeded pin; its purple is from the peer-cursor palette and tints every mark the page makes on itself. */
-export const HERO_AUTHOR = { name: 'Yuki', color: '#8b5cf6' };
+export const HERO_AUTHOR = { name: 'Yuki', color: '#7c3aed' };
 
 export const CTA_CLS =
   'lp-cta inline-flex items-center gap-item h-11 px-section rounded-full text-white text-base font-medium no-underline whitespace-nowrap transition-colors';

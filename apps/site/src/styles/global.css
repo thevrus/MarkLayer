@@ -473,6 +473,17 @@
     @apply my-region border-t border-rule pt-panel;
   }
 
+  /* Off screen until Tab reaches it, then over the sticky bar. */
+  .ml-skip {
+    @apply fixed start-(--gutter) top-item z-50 rounded-full bg-ink px-panel py-item text-site-ui font-medium text-canvas no-underline;
+  }
+  .ml-skip:hover {
+    @apply text-canvas;
+  }
+  .ml-skip:not(:focus) {
+    @apply sr-only;
+  }
+
   /* Wide content must scroll inside itself, never the page. The cap is the
      content column plus the two gutters this negative margin reaches into: a
      table is `w-full`, so without it a two-column table stretches to 1392px and

@@ -35,9 +35,8 @@ export default defineConfig({
     // silently dropped). The content here is 30 short intro paragraphs, so the
     // unified pipeline's extra ~100ms is not worth hand-rolling a Sätteri
     // equivalent.
-    // The old renderer emitted the author's straight quotes verbatim, and the
-    // .astro templates still do. Leaving smart punctuation on would curl quotes
-    // in Markdown bodies only, so the same page would mix ' and ’.
+    // Off because src/middleware.ts curls the quotes of the whole page; this option
+    // would reach Markdown bodies only.
     processor: unified({
       smartypants: false,
       rehypePlugins: [
