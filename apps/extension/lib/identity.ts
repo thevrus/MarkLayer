@@ -85,6 +85,12 @@ export function randomUserName(): string {
   return `${randomPick(ADJECTIVES)} ${randomPick(ANIMALS)}`;
 }
 
+/** Whether `randomUserName` could have rolled it: a placeholder, not a name somebody chose. */
+export function isRandomUserName(name: string): boolean {
+  const [adjective, animal, ...rest] = name.split(' ');
+  return rest.length === 0 && ADJECTIVES.some((a) => a === adjective) && ANIMALS.some((a) => a === animal);
+}
+
 /** Stable across reloads and rooms, unlike the per-connection peer id, so an op
  *  written last week still points at the person who wrote it. */
 let clientId = nanoid();

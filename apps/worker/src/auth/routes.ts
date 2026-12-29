@@ -12,7 +12,9 @@ import {
   resolveOwnerExpiresAt,
   setLinkPasswordSchema,
   signInRequestSchema,
+  USER_NAME_MAX,
   updateLinkSettingsSchema,
+  updateProfileSchema,
 } from '../../shared/accounts';
 import { inviteTemplate, sendEmail, signInTemplate, UndeliverableAddressError } from '../email';
 import type { WaitUntil } from '../env';
@@ -195,6 +197,13 @@ const requireSession = createMiddleware<AuthApp>(async (c, next) => {
   if (!user) return c.json({ error: 'Sign in first.' }, 401);
   c.set('session', user);
   await next();
+});
+
+auth.patch('/me', requireSession, async (c) => {
+  const body = updateProfileSchema.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: `A name needs 1 to ${USER_NAME_MAX} characters.` }, 400);
+  await authStore(c.env.DB).setName({ id: c.get('session').id, name: body.data.name });
+  return c.json({ updated: true }, 200);
 });
 
 // Two mounts because Hono's `/links/*` does not match `/links` itself.

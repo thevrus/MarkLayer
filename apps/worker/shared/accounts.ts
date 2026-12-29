@@ -13,8 +13,15 @@ export const DAY_SECONDS = 24 * 60 * 60;
  */
 export const MAX_EXPIRES_IN_SECONDS = 30 * DAY_SECONDS;
 
-/** A signed-in person, as the server holds them and as `/auth/me` returns them. */
-export const sessionUserSchema = z.object({ id: z.string(), email: z.string() });
+/** The longest display name a room or an account keeps. */
+export const USER_NAME_MAX = 64;
+
+/** A signed-in person, as the server holds them and as `/auth/me` returns them. `name` is null until they type one. */
+export const sessionUserSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.optional(z.nullable(z.string())),
+});
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
 /**
@@ -137,6 +144,11 @@ export function resolveOwnerExpiresAt({
   if (ownerExpiresIn === null) return null;
   return now + ownerExpiresIn;
 }
+
+/** `PATCH /auth/me`. */
+export const updateProfileSchema = z.object({
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(USER_NAME_MAX)),
+});
 
 export const sessionResponseSchema = z.object({ user: z.nullable(sessionUserSchema) });
 export const ownedLinksResponseSchema = z.object({ links: z.array(ownedLinkSchema) });

@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import { USER_NAME_MAX } from '../shared/accounts';
 
 /**
  * What a socket carries as its attachment.
@@ -40,13 +41,12 @@ export type PeerInfo = z.infer<typeof peerInfoSchema>;
 
 const DEFAULT_COLOR = '#8b5cf6';
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
-const MAX_NAME_LEN = 64;
 /** Client-supplied and stored verbatim, so it is length-capped like the name. */
 const MAX_UID_LEN = 64;
 
 export function sanitizeName(n: unknown, fallback = 'Anonymous'): string {
   if (typeof n !== 'string') return fallback;
-  const trimmed = n.trim().slice(0, MAX_NAME_LEN);
+  const trimmed = n.trim().slice(0, USER_NAME_MAX);
   return trimmed || fallback;
 }
 

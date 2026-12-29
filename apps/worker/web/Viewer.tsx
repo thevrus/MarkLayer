@@ -16,6 +16,7 @@ import { isClaudeAppUrl } from '../shared/claude-app';
 import { AGENT_COMMAND, FRAME_MESSAGE, tellFrameAgent } from '../shared/frame-protocol';
 import type { Firewall } from '../shared/proxy-errors';
 import { isRestrictedUrl } from '../shared/restricted-hosts';
+import { syncAccountName } from './accountName';
 import { placeRedaction } from './anchor-jobs';
 import { publishPanelInsets } from './DockedPanel';
 import { useFrameScrollerMirror } from './iframeOverlay';
@@ -117,6 +118,8 @@ export default function Viewer() {
   usePageTimeline(frameRef);
   useSignalEffect(publishPanelInsets);
   useSignalEffect(watchUse);
+  // Not in a still frame: that is a picture of the board, with nobody in it to name.
+  useSignalEffect(() => (isStillFrame.peek() ? undefined : syncAccountName()));
   useViewerKeymap({ scrollTo: scrollToAnnotation });
   useCommentDeepLink({ scrollTo: scrollToAnnotation });
 

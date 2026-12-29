@@ -122,7 +122,7 @@ describe('authStore.userForSession', () => {
   // person can use this for a month without the sign-in path ever running again.
   test('refreshes last_seen_at when it is older than the bump window', async () => {
     await signIn({ lastSeenAt: now - SEEN_BUMP_SECONDS - 60 });
-    expect(await authStore(db).userForSession('tok')).toEqual({ id: 'u1', email: 'a@b.com' });
+    expect(await authStore(db).userForSession('tok')).toEqual({ id: 'u1', email: 'a@b.com', name: null });
     expect(lastSeen()?.last_seen_at).toBeGreaterThanOrEqual(now);
   });
 
@@ -290,6 +290,39 @@ describe('DELETE /links/:id', () => {
     const res = await release();
     expect(await res.json<{ released: boolean }>()).toEqual({ released: false });
     expect(namespace.pings).toEqual([]);
+  });
+});
+
+describe('PATCH /me', () => {
+  const env = () => ({ DB: db, ANNOTATION_ROOM: fakeRoom() });
+  const headers = { Cookie: `${SESSION_COOKIE}=tok`, 'Content-Type': 'application/json' };
+  const rename = ({ name, signedIn = true }: { name: unknown; signedIn?: boolean }) =>
+    auth.request(
+      '/me',
+      {
+        method: 'PATCH',
+        headers: signedIn ? headers : { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      },
+      env(),
+      testCtx,
+    );
+  const storedName = () =>
+    sqlite.query<{ name: string | null }, []>("SELECT name FROM users WHERE id = 'u1'").get()?.name;
+
+  test('the name is trimmed, kept on the account, and comes back from /me', async () => {
+    await signIn();
+    expect((await rename({ name: '  Ana  ' })).status).toBe(200);
+    const me = await auth.request('/me', { headers }, env(), testCtx);
+    expect(await me.json<{ user: unknown }>()).toEqual({ user: { id: 'u1', email: 'a@b.com', name: 'Ana' } });
+  });
+
+  test('a blank or oversized name, or a signed-out request, changes nothing', async () => {
+    await signIn();
+    expect((await rename({ name: '   ' })).status).toBe(400);
+    expect((await rename({ name: 'x'.repeat(65) })).status).toBe(400);
+    expect((await rename({ name: 'Ana', signedIn: false })).status).toBe(401);
+    expect(storedName()).toBeNull();
   });
 });
 
