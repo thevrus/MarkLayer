@@ -41,12 +41,10 @@ async function renderImage({ blob, root }: { blob: Blob; root: HTMLElement }): P
   try {
     await img.decode();
   } catch (error) {
-    throw new Error(`could not decode the image: ${describeError(error)}`);
-  } finally {
-    // The decoded bitmap outlives the URL, so releasing it here frees the blob
-    // on the success path too rather than keeping both for the page's lifetime.
     URL.revokeObjectURL(objectUrl);
+    throw new Error(`could not decode the image: ${describeError(error)}`);
   }
+  // Not revoked once decoded: a screenshot reads the picture again from `src`, and a dead URL draws it blank.
 
   const scale = Math.min(1, document.documentElement.clientWidth / img.naturalWidth);
   const container = document.createElement('div');
