@@ -13,7 +13,7 @@
     },
     "apps/extension": {
       "name": "@marklayer/extension",
-      "version": "0.12.2",
+      "version": "0.13.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@marklayer/agent-tools": "workspace:*",
@@ -57,7 +57,7 @@
     },
     "apps/mcp": {
       "name": "marklayer-mcp",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "bin": {
         "marklayer-mcp": "dist/cli.js",
       },
@@ -149,7 +149,7 @@
     },
     "packages/agent-tools": {
       "name": "@marklayer/agent-tools",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
         "@marklayer/brand": "workspace:*",
         "@marklayer/types": "workspace:*",
