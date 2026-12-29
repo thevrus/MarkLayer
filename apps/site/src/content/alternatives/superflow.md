@@ -49,7 +49,7 @@ The [head-to-head with Superflow](/vs/superflow) goes row by row. This page is f
 
 ## Which one fits which job
 
-MarkLayer is the free replacement for the human side: comments on the real page, shared by link, with live cursors and a call in the room. It does not scan pages. What it has instead is an MCP server on every link, so the coding agent you already pay for reads the pins, fixes the code and resolves them. Superflow has an MCP server too, read-only until you pay for Growth.
+MarkLayer is the free replacement for the human side: comments on the real page, shared by link, with live cursors and a call in the room. It checks one page at a time for four basic problems (broken images, missing alt text, low contrast, skipped headings) and does not scan or monitor a site. What it has instead is an MCP server on every link, so the coding agent you already pay for reads the pins, fixes the code and resolves them. Superflow has an MCP server too, read-only until you pay for Growth.
 
 Pastel suits agencies that want canvases per client, approvals and versions, with a free plan to try. A small team that wants unlimited projects at a flat rate should look at ruttl. Userback is for feedback that should come from your own users through a widget. If the thing you would pay Superflow for is the automated scan, none of the four replace it, and $0.20 a page is the number to judge. A 40-page site costs $8 to scan once in full.
 

@@ -18,16 +18,21 @@ export function PanelSection({
   label,
   count,
   defaultOpen = false,
+  open,
+  onOpenChange,
   children,
 }: {
   icon?: LucideIcon;
   label: string;
   count?: number;
   defaultOpen?: boolean;
+  /** Pass both to hold the state outside, for a section something else can open. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ComponentChildren;
 }) {
   return (
-    <Collapsible.Root defaultOpen={defaultOpen}>
+    <Collapsible.Root defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange}>
       <Collapsible.Trigger
         className={cn(
           'group flex items-center w-full cursor-pointer appearance-none border-none bg-transparent text-left',

@@ -91,4 +91,18 @@ describe('the frame link', () => {
     expect(await first).toBe(null);
     expect((await second)?.target?.selector).toBe('#b');
   });
+
+  test('a check answers from the page it asked, not one the frame has left', async () => {
+    const { l, sent, state } = link();
+    expect(await l.check()).toBeNull();
+    state('a');
+    state('b');
+    const check = l.check();
+    const req = sent.flatMap((c) => (c.type === AGENT_COMMAND.check ? [c.req] : []))[0] ?? -1;
+    const answer = ({ doc, total }: { doc: string; total: number }) =>
+      l.receive({ type: FRAME_MESSAGE.checked, req, doc, findings: [], total, partial: false });
+    answer({ doc: 'a', total: 9 });
+    answer({ doc: 'b', total: 0 });
+    expect(await check).toEqual({ findings: [], total: 0, partial: false });
+  });
 });

@@ -18,10 +18,12 @@ import { capture } from './analytics';
 import { placeRedaction } from './anchor-jobs';
 import { CursorLayer } from './CursorLayer';
 import { DeviceOverview } from './DeviceOverview';
+import { INFO_PANEL_WIDTH } from './DockedPanel';
 import { audioConstraint } from './devicePrefs';
 import { frameSrc, liveRoomUrl } from './docSource';
 import { shootFrame } from './frameShot';
 import { frameViewport, useFrameMarkPointer, useFrameRectTracker, wheelUnit } from './iframeOverlay';
+import { FindingHighlight } from './PageCheckSection';
 import { annotationId, originalWidth, pageUrl, transcribeVideo, uploadVideo } from './projects';
 import { redactionBoxes } from './redactions';
 import { PlacedMarks, ScrollPlane } from './ScrollPlane';
@@ -29,6 +31,7 @@ import { HOME_LINK_PROPS, Logo, TextInputOverlay } from './shared';
 import { annotationPanelOpen, commentPopover, selectionPopover, showAnnotationPanel, textInput } from './ui-state';
 import { DockedInfoPanel, InfoPanel } from './ViewerInfoPanel';
 import { PagesPanel } from './viewer/PagesPanel';
+import { findingClearance } from './viewer/pageCheck';
 import { viewerLink } from './viewer/viewerLink';
 import {
   compactChrome,
@@ -425,6 +428,7 @@ function PageSurface() {
       </div>
 
       <AnchoredOps />
+      <FindingHighlight />
       <TextPlacement />
 
       {!isReadonly.value && <AuthoringLayers />}
@@ -569,6 +573,7 @@ export function ViewerStage() {
         )}
       >
         {docked && <DockedInfoPanel />}
+        {!docked && findingClearance.value && <div class="shrink-0" style={{ width: INFO_PANEL_WIDTH }} />}
         <PagesPanel />
         <DeviceFrame />
         {docked && <DockedAnnotationPanel {...panels} />}

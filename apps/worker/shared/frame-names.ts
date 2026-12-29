@@ -16,6 +16,7 @@ export const FRAME_MESSAGE = {
   anchorsResolved: 'ml-agent-anchors-resolved',
   picked: 'ml-agent-picked',
   resolved: 'ml-agent-resolved',
+  checked: 'ml-agent-checked',
   docPages: 'ml-doc-pages',
   docThumb: 'ml-doc-thumb',
   demoFailed: 'ml-demo-failed',
@@ -33,6 +34,7 @@ export const AGENT_COMMAND = {
   anchors: 'ml-agent-anchors',
   pick: 'ml-agent-pick',
   resolve: 'ml-agent-resolve',
+  check: 'ml-agent-check',
 } as const;
 
 /** What the viewer asks of doc.html itself, which the agent in every proxied page knows nothing about. */

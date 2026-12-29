@@ -10,6 +10,7 @@ import {
 import { AGENT_COMMAND, FRAME_MESSAGE } from '../../shared/frame-names';
 import type { AgentCommand, FrameMessage } from '../../shared/frame-protocol';
 import { anchorKeeper, resolveJob } from './anchors';
+import { checkPage } from './check';
 import { listenForCommands, parseAgentCommand } from './commands';
 
 const STILL_STYLE_ID = 'ml-still';
@@ -196,6 +197,9 @@ function obey({
         doc: docId,
         result: resolveJob({ job: command.job, doc }),
       });
+      break;
+    case AGENT_COMMAND.check:
+      post({ type: FRAME_MESSAGE.checked, req: command.req, doc: docId, ...checkPage(doc) });
       break;
   }
 }

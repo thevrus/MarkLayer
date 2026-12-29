@@ -11,7 +11,7 @@ import { toggleUiHidden, uiHidden } from '@ext/lib/ui-state';
 import { displayUrl } from '@marklayer/brand/links';
 import { isClosed } from '@marklayer/types/ops';
 import { TOOL_CATALOG } from '@marklayer/types/tools';
-import { Expand, MessageSquare, PanelLeft, SquareKanban } from 'lucide-preact';
+import { Expand, MessageSquare, PanelLeft, ScanSearch, SquareKanban } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { collectAnnotationItems, itemAnchor, itemLabel, opBody } from '../annotationItems';
 import { urlWithComment } from '../comment-link';
@@ -21,6 +21,7 @@ import { openSupportCard } from '../support-ui';
 import { switchTheme, THEMES } from '../theme-ui';
 import { focusedAnnotationId, showAnnotationPanel, showBoard, showInfoPanel } from '../ui-state';
 import { documentPages, pagesPanelOpen, togglePagesPanel } from '../viewer/documentPages';
+import { openPageCheck } from '../viewer/pageCheck';
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { compactChrome, isReadonly, viewerZoom } from '../viewer-state';
 import type { Searchable } from './search';
@@ -146,6 +147,15 @@ function actionCommands(): Command[] {
         showInfoPanel.value = !showInfoPanel.peek();
       },
     },
+    !compactChrome.value &&
+      !elementToolsUnavailable.value && {
+        id: 'check-page',
+        group: 'actions',
+        title: 'Check this page',
+        keywords: 'audit scan accessibility a11y alt text contrast broken images headings',
+        glyph: barGlyph(ScanSearch),
+        run: openPageCheck,
+      },
     !compactChrome.value &&
       documentPages.value.length > 0 && {
         id: 'thumbnails',

@@ -87,6 +87,8 @@ export function parseAgentCommand(data: unknown): AgentCommand | null {
       const job = parseJob(data.job);
       return isNumber(data.req) && job ? { type: AGENT_COMMAND.resolve, req: data.req, job } : null;
     }
+    case AGENT_COMMAND.check:
+      return isNumber(data.req) ? { type: AGENT_COMMAND.check, req: data.req } : null;
     default:
       return null;
   }

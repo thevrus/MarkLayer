@@ -51,6 +51,8 @@ test.each([
   { type: AGENT_COMMAND.pick, req: '3', x: 10, y: 20, orBody: true },
   { type: AGENT_COMMAND.resolve, req: 4, job: { id: 'a', docX: 1, docY: 2 } },
   { type: AGENT_COMMAND.resolve, req: 4, job: { id: 'a' } },
+  { type: AGENT_COMMAND.check, req: 5 },
+  { type: AGENT_COMMAND.check },
   { type: 'ml-agent-unknown' },
   'ml-agent-reload',
   null,

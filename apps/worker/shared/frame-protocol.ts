@@ -92,6 +92,37 @@ export type PageSpan = z.infer<typeof pageSpanSchema>;
 export const frameViewportSchema = z.object({ width: z.number(), height: z.number(), clientWidth: z.number() });
 export type FrameViewport = z.infer<typeof frameViewportSchema>;
 
+const headingLevelSchema = z.int().check(z.gte(1), z.lte(9));
+/** For the private list only: a file name never goes into the comment. */
+const fileNameSchema = z.optional(z.string().check(z.maxLength(80)));
+const hexSchema = z.string().check(z.regex(/^#[0-9a-f]{6}$/));
+
+/**
+ * One thing "Check this page" found. Numbers and colours, not sentences: the page could put any words
+ * it liked in this message, so the viewer writes the comment itself (`findingText`).
+ */
+export const pageFindingSchema = z.object({
+  issue: z.discriminatedUnion('rule', [
+    z.object({ rule: z.literal('image'), file: fileNameSchema }),
+    z.object({ rule: z.literal('alt'), file: fileNameSchema }),
+    z.object({
+      rule: z.literal('contrast'),
+      ratio: z.number(),
+      needed: z.number(),
+      fg: hexSchema,
+      bg: hexSchema,
+      /** Elements on the page set in these same two colours, this one included. */
+      count: z.int(),
+    }),
+    z.object({ rule: z.literal('heading'), level: headingLevelSchema, above: headingLevelSchema }),
+  ]),
+  target: targetElementSchema,
+  /** The element's top left, in document px. */
+  x: z.number(),
+  y: z.number(),
+});
+export type PageFinding = z.infer<typeof pageFindingSchema>;
+
 export const frameMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(FRAME_MESSAGE.navigate), url: z.string() }),
   z.object({
@@ -149,6 +180,14 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     pdf: z.optional(pageAnchorSchema),
   }),
   z.object({ type: z.literal(FRAME_MESSAGE.resolved), req: z.number(), doc: z.string(), result: anchorResultSchema }),
+  z.object({
+    type: z.literal(FRAME_MESSAGE.checked),
+    req: z.number(),
+    doc: z.string(),
+    findings: z.array(pageFindingSchema),
+    total: z.int(),
+    partial: z.boolean(),
+  }),
   // doc.html's pages in order, once they are laid out and again whenever that layout can move.
   z.object({ type: z.literal(FRAME_MESSAGE.docPages), doc: z.string(), pages: z.array(pageSpanSchema) }),
   // One page in miniature, for the viewer's page list.
@@ -185,6 +224,7 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     orBody: z.boolean(),
   }),
   z.object({ type: z.literal(AGENT_COMMAND.resolve), req: z.number(), job: anchorJobSchema }),
+  z.object({ type: z.literal(AGENT_COMMAND.check), req: z.number() }),
 ]);
 
 export type AgentCommand = z.infer<typeof agentCommandSchema>;

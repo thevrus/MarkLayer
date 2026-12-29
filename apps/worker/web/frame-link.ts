@@ -11,6 +11,7 @@ import {
   type FrameViewport,
   type HeldAnchors,
   onFrameMessage,
+  type PageFinding,
   type PageSpan,
   proxyFrameOrigin,
   tellFrameAgent,
@@ -23,10 +24,19 @@ export interface Picked {
 
 /** Long enough for any page that is answering; past it the frame has no agent, which leaves nothing to bind to. */
 const REPLY_TIMEOUT_MS = 2000;
+/** A check reads every element on the page, so it gets longer. */
+const CHECK_TIMEOUT_MS = 10_000;
+
+export interface PageCheckResult {
+  findings: PageFinding[];
+  total: number;
+  partial: boolean;
+}
 
 type Reply =
   | { kind: 'pick'; settle: (picked: Picked | null) => void }
-  | { kind: 'resolve'; settle: (r: AnchorResult | null) => void };
+  | { kind: 'resolve'; settle: (r: AnchorResult | null) => void }
+  | { kind: 'check'; settle: (r: PageCheckResult | null) => void };
 
 /**
  * The viewer's side of one frame's anchors: it hands the agent the jobs, keeps the latest positions
@@ -102,6 +112,14 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         reply.settle(message.result);
         break;
       }
+      case FRAME_MESSAGE.checked: {
+        const reply = pending.get(message.req);
+        if (reply?.kind !== 'check' || !follow(message.doc)) return;
+        pending.delete(message.req);
+        const { findings, total, partial } = message;
+        reply.settle({ findings, total, partial });
+        break;
+      }
     }
   };
 
@@ -110,15 +128,17 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
     req,
     command,
     reply,
+    timeoutMs = REPLY_TIMEOUT_MS,
   }: {
     req: number;
     command: AgentCommand;
     reply: (settle: (v: T | null) => void) => Reply;
+    timeoutMs?: number;
   }) =>
     new Promise<T | null>((resolve) => {
       const timer = setTimeout(() => {
         if (pending.delete(req)) resolve(null);
-      }, REPLY_TIMEOUT_MS);
+      }, timeoutMs);
       pending.set(
         req,
         reply((v) => {
@@ -178,6 +198,17 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         req,
         command: { type: AGENT_COMMAND.resolve, req, job },
         reply: (settle) => ({ kind: 'resolve', settle }),
+      });
+    },
+    /** What is wrong with the page now in the frame; null when it did not answer. */
+    check: async (): Promise<PageCheckResult | null> => {
+      if (!doc) return null;
+      const req = nextReq++;
+      return ask<PageCheckResult>({
+        req,
+        command: { type: AGENT_COMMAND.check, req },
+        reply: (settle) => ({ kind: 'check', settle }),
+        timeoutMs: CHECK_TIMEOUT_MS,
       });
     },
   };

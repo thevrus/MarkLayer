@@ -34,6 +34,7 @@ import { AuthoringChrome } from './viewer/AuthoringChrome';
 import { GuestHint } from './viewer/GuestHint';
 import { PageNav } from './viewer/PageNav';
 import { PhoneBar } from './viewer/PhoneBar';
+import { wirePageCheck } from './viewer/pageCheck';
 import { useCanvasPainter } from './viewer/useCanvasPainter';
 import { useCommentDeepLink } from './viewer/useCommentDeepLink';
 import { useDemoBridge } from './viewer/useDemoBridge';
@@ -119,6 +120,7 @@ export default function Viewer() {
   usePageTimeline(frameRef);
   useSignalEffect(publishPanelInsets);
   useSignalEffect(watchUse);
+  useEffect(() => wirePageCheck(), []);
   // Not in a still frame: that is a picture of the board, with nobody in it to name.
   useSignalEffect(() => (isStillFrame.peek() ? undefined : syncAccountName()));
   useViewerKeymap({ scrollTo: scrollToAnnotation });

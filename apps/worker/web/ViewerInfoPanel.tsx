@@ -5,6 +5,7 @@ import { peerCount } from '@ext/lib/presence';
 import { connected, createdAt, expiresAt, isOwned } from '@ext/lib/realtime';
 import { HOW_IT_WORKS_URL, npxMcpCommand } from '@ext/lib/share';
 import { copyText } from '@ext/lib/toasts';
+import { elementToolsUnavailable } from '@ext/lib/tool-state';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
 import { mcpAddCommand as claudeMcpCommand, displayUrl, isStoredUpload, mcpEndpoint } from '@marklayer/brand/links';
 import type { DrawOp } from '@marklayer/types/ops';
@@ -16,6 +17,7 @@ import { capture } from './analytics';
 import { compareHref } from './compare/url';
 import { DockedPanel, INFO_PANEL_WIDTH, PANEL_SIDEBAR, PANEL_TRANSITION } from './DockedPanel';
 import { IntegrationsSection } from './IntegrationsSection';
+import { PageCheckSection } from './PageCheckSection';
 import { annotationId, pageUrl } from './projects';
 import { PresenceDot } from './shared';
 import { openSupportCard } from './support-ui';
@@ -294,6 +296,7 @@ function InfoPanelBody() {
         {id && (
           <>
             <div class={cn(geist.divider, 'mb-item -mx-panel')} />
+            {!elementToolsUnavailable.value && <PageCheckSection />}
             <AgentSection id={id} />
             {!readonly && <IntegrationsSection id={id} />}
           </>
