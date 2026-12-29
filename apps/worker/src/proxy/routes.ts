@@ -5,6 +5,7 @@ import { Hono } from 'hono/tiny';
 import { isClaudeAppUrl } from '../../shared/claude-app';
 import { PROXY_ERRORS } from '../../shared/proxy-errors';
 import { isRestrictedUrl } from '../../shared/restricted-hosts';
+import { fromArchive } from '../archived-asset';
 import type { Env } from '../env';
 import { captureBlockedSite, captureServer } from '../posthog';
 import { overRateLimit } from '../rate-limit';
@@ -56,11 +57,16 @@ function forwarded(req: HonoRequest): { method: string; accept?: string; body?: 
 }
 
 /**
- * The asset at this path or, for someone who opened a dead link, the site's 404 page: the asset layer
- * answers a miss with an empty body. A frame keeps the empty one, since it is a proxied page straying.
+ * The asset at this path, another build's copy of it, or, for someone who opened a dead link, the site's
+ * 404 page: the asset layer answers a miss with an empty body. A frame keeps the empty one, since it is a proxied page straying.
  */
 async function assetOrNotFound(c: Context<Env>): Promise<Response> {
   const res = await c.env.ASSETS.fetch(c.req.raw);
+  const readable = c.req.method === 'GET' || c.req.method === 'HEAD';
+  if (res.status === 404 && readable) {
+    const archived = await fromArchive({ env: c.env, pathname: new URL(c.req.url).pathname });
+    if (archived) return archived;
+  }
   const opened = c.req.method === 'GET' && c.req.header('Accept')?.includes('text/html');
   if (res.status !== 404 || !opened || c.req.header('Sec-Fetch-Dest') === 'iframe') return res;
   const page = await c.env.ASSETS.fetch(new URL('/404', c.req.url));

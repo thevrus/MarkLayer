@@ -25,8 +25,8 @@ initHost(
   }),
 );
 
-// A deploy deletes the last build's chunks, so a tab opened before it fails its next lazy
-// import. Reload into the new build, at most once a minute so a chunk that is genuinely
+// Old chunks are served from the archive (src/archived-asset.ts); this covers one it lacks,
+// after the entry itself has loaded (web/entry-retry.js covers that). Reload into the new build, at most once a minute so a chunk that is genuinely
 // unreachable (offline, blocked) still surfaces as an error instead of a reload loop.
 const RELOADED_AT = 'marklayer:chunk-reload';
 window.addEventListener('vite:preloadError', (event) => {

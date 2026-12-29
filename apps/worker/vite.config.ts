@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import posthog from '@posthog/rollup-plugin';
@@ -33,10 +34,25 @@ function posthogSourceMaps(mode: string) {
   };
 }
 
+/** Ahead of every asset tag, or a stylesheet could fail before anything is listening. */
+const entryRetry = {
+  name: 'marklayer-entry-retry',
+  apply: 'build' as const,
+  transformIndexHtml: {
+    order: 'post' as const,
+    handler: (html: string) => {
+      const script = readFileSync(resolve(__dirname, 'web/entry-retry.js'), 'utf8').replace(/^\s*\/\/.*\n/gm, '');
+      const charset = /<meta charset="UTF-8"\s*\/?>/i;
+      if (!charset.test(html)) throw new Error('entry-retry: the shell has no charset meta to follow');
+      return html.replace(charset, (meta) => `${meta}<script>${script}</script>`);
+    },
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const sourceMaps = posthogSourceMaps(mode);
   return {
-    plugins: [cloudflare(), tailwindcss(), sourceMaps],
+    plugins: [cloudflare(), tailwindcss(), entryRetry, sourceMaps],
     resolve: {
       alias: {
         '@ext': resolve(__dirname, '../extension'),

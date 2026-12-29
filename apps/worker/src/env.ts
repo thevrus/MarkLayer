@@ -15,6 +15,7 @@ export type Env = {
      * `DurableObjectNamespace<AnnotationRoom>` satisfies, so a test can hand in a fake.
      */
     ANNOTATION_ROOM: RoomNamespace;
+    /** Share cards and, under `build/`, every deployed build's hashed files (src/archived-asset.ts). */
     OG_BUCKET: R2Bucket;
     FILE_BUCKET: R2Bucket;
     /** Workers AI, for voice-note transcripts. */
