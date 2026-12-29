@@ -18,6 +18,9 @@ import { refusedSocket } from './refused-socket';
 
 export type RoomAccess = { open: true; gen: number; guarded: boolean } | { open: false; reason: LockRefusal };
 
+/** All the door reads of an account: whether it owns the room. */
+type Account = Pick<SessionUser, 'id'>;
+
 export type Attempt = 'ok' | 'wrong' | 'throttled';
 
 /** What the room's door needs from the request and the bindings. */
@@ -106,7 +109,7 @@ async function decide({
   id: string;
   lock: RoomLock;
   headers: Headers;
-  user: () => Promise<SessionUser | null>;
+  user: () => Promise<Account | null>;
   tryPassword: boolean;
 }): Promise<RoomAccess> {
   const record = lock.passwordHash;
@@ -147,11 +150,14 @@ export async function openRoom({
   id,
   headers,
   ctx,
+  user,
 }: {
   env: DoorEnv;
   id: string;
   headers: Headers;
   ctx?: WaitUntil;
+  /** Who is asking, when something other than the session cookie settled it (an agent's OAuth grant). */
+  user?: Account;
 }): Promise<OpenRoom> {
   const db = env.DB;
   const stub = () => env.ANNOTATION_ROOM.get(env.ANNOTATION_ROOM.idFromName(id));
@@ -167,7 +173,14 @@ export async function openRoom({
     if (ctx) ctx.waitUntil(sweep);
     return { ok: false, id, reason: 'expired' };
   }
-  const access = await decide({ db, id, lock: door, headers, user: lazyUser({ db, headers }), tryPassword: true });
+  const access = await decide({
+    db,
+    id,
+    lock: door,
+    headers,
+    user: user ? async () => user : lazyUser({ db, headers }),
+    tryPassword: true,
+  });
   if (!access.open) return { ok: false, id, reason: access.reason };
   return { ok: true, id, stub: stub(), gen: access.gen, guarded: access.guarded, exists: true };
 }
@@ -177,14 +190,23 @@ export async function roomAccess({
   db,
   id,
   headers,
+  user,
 }: {
   db: D1Database;
   id: string;
   headers: Headers;
+  user?: Account;
 }): Promise<RoomAccess> {
   const lock = await annotationStore(db).getLock(id);
   if (!lock) return { open: true, gen: 0, guarded: false };
-  return decide({ db, id, lock, headers, user: lazyUser({ db, headers }), tryPassword: true });
+  return decide({
+    db,
+    id,
+    lock,
+    headers,
+    user: user ? async () => user : lazyUser({ db, headers }),
+    tryPassword: true,
+  });
 }
 
 /** Which of a project's pages this request may not see, in page order. */

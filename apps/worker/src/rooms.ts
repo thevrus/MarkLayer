@@ -73,8 +73,8 @@ rooms.get('/s/:id/page.json', async (c) => {
  *
  * A protected room also takes `--header "Authorization: Bearer <password>"`.
  * Checked on every request: the transport is stateless, so a changed password
- * shuts an agent out on its next call. The 401 carries no `WWW-Authenticate`,
- * which would send MCP clients hunting for an OAuth server that does not exist.
+ * shuts an agent out on its next call. The 401 carries no `WWW-Authenticate`:
+ * the OAuth server (oauth.ts) is the account endpoint's, and cannot open a room.
  *
  * `?agent=` names the tool for the people watching the room. Without it the
  * name comes from the client's own `initialize` (`clientInfo.name`), and an

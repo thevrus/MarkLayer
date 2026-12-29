@@ -41,6 +41,8 @@ export type Env = {
     ROOM_LIMITER?: RateLimit;
     /** Caps relay fallbacks for `/px/*` sub-resources per client IP. */
     RELAY_LIMITER?: RateLimit;
+    /** Grants and tokens for the account-wide MCP endpoint (src/oauth.ts). Unbound, the default, the feature is off. */
+    OAUTH_KV?: KVNamespace;
     TURN_KEY_ID?: string;
     TURN_KEY_TOKEN?: string;
     POSTHOG_KEY?: string;

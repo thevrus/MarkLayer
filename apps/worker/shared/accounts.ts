@@ -154,6 +154,12 @@ export const updateProfileSchema = z.object({
 
 export const sessionResponseSchema = z.object({ user: z.nullable(sessionUserSchema) });
 export const ownedLinksResponseSchema = z.object({ links: z.array(ownedLinkSchema) });
+/** `GET /auth/agents`: the account-wide MCP endpoint (null while it is off) and what is connected to it. */
+export const agentsResponseSchema = z.object({
+  url: z.nullable(z.string()),
+  agents: z.array(z.object({ id: z.string(), name: z.string(), createdAt: z.number() })),
+});
+export type ConnectedAgent = z.infer<typeof agentsResponseSchema>['agents'][number];
 export const errorResponseSchema = z.object({ error: z.string() });
 
 /**

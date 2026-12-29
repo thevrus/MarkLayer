@@ -23,6 +23,7 @@ export async function createPreviewRoom({
   agentId,
   origin,
   headers,
+  user,
   id = nanoid(),
   fallbackPrevious = null,
 }: {
@@ -32,6 +33,8 @@ export async function createPreviewRoom({
   origin: string;
   /** The caller's request headers, checked against a named previous room's password. */
   headers: Headers;
+  /** The account behind the call, when it is known without a cookie. */
+  user?: { id: string };
   id?: string;
   fallbackPrevious?: string | null;
 }): Promise<PreviewCreated | { error: string; taken?: boolean }> {
@@ -43,7 +46,7 @@ export async function createPreviewRoom({
       return { error: e instanceof Error ? e.message : 'invalid previous room' };
     }
     // Naming a room is the proof of holding it, and a protected room's id alone proves nothing.
-    if (previousId !== fallbackPrevious && !(await roomAccess({ db: env.DB, id: previousId, headers })).open) {
+    if (previousId !== fallbackPrevious && !(await roomAccess({ db: env.DB, id: previousId, headers, user })).open) {
       return { error: 'the previous room is password-protected; unlock it or send its password' };
     }
   }

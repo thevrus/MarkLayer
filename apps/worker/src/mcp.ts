@@ -25,7 +25,7 @@ import { fetchPage, type RelaySettings } from './proxy';
 import type { RoomStub } from './room-stub';
 
 /** An uploaded page is read from storage; anything else goes through the proxy. */
-type PageSettings = RelaySettings & Pick<Env['Bindings'], 'FILE_BUCKET'>;
+export type PageSettings = RelaySettings & Pick<Env['Bindings'], 'FILE_BUCKET'>;
 
 /**
  * Read a page through the proxy's own path, so it inherits the SSRF guard and the
@@ -52,7 +52,7 @@ export async function readRoomPage({ stub, env }: { stub: RoomStub; env: PageSet
  * A room reached by RPC instead of a socket. Nothing is held between calls: the Durable
  * Object keeps the state, so a request loads it into a core, acts, and goes away.
  */
-async function loadRoom({
+export async function loadRoom({
   stub,
   roomId,
   agentId,
@@ -94,7 +94,7 @@ async function loadRoom({
  * the Zod inputs that own the error text an agent reads. (Zod cannot fill this slot:
  * only the full package carries `~standard.jsonSchema`, and this repo ships `zod/mini`.)
  */
-function describedSchema(json: ToolSpec['inputSchema']) {
+export function describedSchema(json: ToolSpec['inputSchema']) {
   const convert = () => json;
   return {
     '~standard': {
@@ -165,7 +165,9 @@ const initializeRequest = z.object({
  * by the client on every later request. Without this no HTTP client would ever have one.
  * The brand the client announced rides in front of it, since only `initialize` carries it.
  */
-async function mcpSession(request: Request): Promise<{ session: string; brand: string | null; minted: boolean }> {
+export async function mcpSession(
+  request: Request,
+): Promise<{ session: string; brand: string | null; minted: boolean }> {
   const sent = request.headers.get('mcp-session-id');
   const match = sent ? SESSION_ID.exec(sent) : null;
   if (sent && match) return { session: sent, brand: knownBrand(match[1]), minted: false };

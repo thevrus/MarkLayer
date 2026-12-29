@@ -2,6 +2,8 @@ import { lsGet, lsSet } from '@ext/lib/storage';
 import { fetchOrNull, postJson } from '@marklayer/types/http';
 import { signal } from '@preact/signals';
 import {
+  agentsResponseSchema,
+  type ConnectedAgent,
   createFolderResponseSchema,
   deleteLinkResponseSchema,
   errorResponseSchema,
@@ -25,6 +27,10 @@ export const sessionLoading = signal(true);
 export const links = signal<OwnedLink[]>([]);
 export const linksLoading = signal(false);
 export const folders = signal<Folder[]>([]);
+
+/** The account-wide MCP endpoint, or null while the server has it off. */
+export const agentEndpoint = signal<string | null>(null);
+export const agents = signal<ConnectedAgent[]>([]);
 
 export type FolderFilter = { kind: 'all' } | { kind: 'unfiled' } | { kind: 'folder'; id: string };
 export const folderFilter = signal<FolderFilter>({ kind: 'all' });
@@ -67,6 +73,20 @@ export async function loadSession(): Promise<void> {
   const folderList = foldersResponseSchema.safeParse(await readJson(filed));
   folders.value = user.value && folderList.success ? folderList.data.folders : [];
   linksLoading.value = false;
+}
+
+/** The dashboard's own, not `loadSession`'s: the viewer loads a session too and has nowhere to show this. */
+export async function loadAgents(): Promise<void> {
+  const parsed = agentsResponseSchema.safeParse(await readJson(await fetchOrNull('/auth/agents')));
+  if (!parsed.success) return;
+  agentEndpoint.value = parsed.data.url;
+  agents.value = parsed.data.agents;
+}
+
+/** Reloaded rather than patched: an agent must not look disconnected while it still has access. */
+export async function disconnectAgent(id: string): Promise<void> {
+  await fetchOrNull(`/auth/agents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await loadAgents();
 }
 
 async function loadFolders(): Promise<void> {
@@ -113,6 +133,8 @@ export async function signOut(): Promise<void> {
   user.value = null;
   links.value = [];
   folders.value = [];
+  agentEndpoint.value = null;
+  agents.value = [];
   folderFilter.value = { kind: 'all' };
 }
 

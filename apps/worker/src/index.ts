@@ -9,6 +9,7 @@ import { scheduled } from './cron';
 import type { Env } from './env';
 import { hostedPageRoutes } from './hosted-page';
 import { slackRoutes } from './integrations/slack-routes';
+import { oauthRoutes } from './oauth';
 import { ogRoutes } from './og-routes';
 import { relayToPosthog } from './posthog-relay';
 import { proxy } from './proxy';
@@ -42,6 +43,9 @@ app.use('*', async (c, next) => {
     }
   }
 });
+
+// Before `/api`, `/auth` and the agent surface: each of its paths sits inside one of theirs.
+app.route('/', oauthRoutes);
 
 app.route('/api', api);
 

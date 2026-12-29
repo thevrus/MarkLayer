@@ -9,7 +9,7 @@ import { ComparePage } from './compare/Compare';
 import { AppBar } from './dashboard/AppBar';
 import { Dashboard } from './dashboard/Dashboard';
 import { SignIn } from './dashboard/SignIn';
-import { claimLink, loadSession, sessionLoading, user } from './dashboard/session';
+import { claimLink, loadAgents, loadSession, sessionLoading, user } from './dashboard/session';
 import { webHost } from './host';
 import { Spinner } from './shared';
 import './style.css';
@@ -96,5 +96,7 @@ function App() {
 const root = document.getElementById('app');
 if (root) {
   render(<App />, root);
-  void loadSession();
+  void loadSession().then(() => {
+    if (user.value) void loadAgents();
+  });
 }

@@ -25,6 +25,7 @@ import { deleteRooms, dropKeys, thumbnailKey } from '../rooms-lifecycle';
 import { annotationStore, inviteStore, nowInSeconds } from '../store';
 import { classifyUpload, readCapped } from '../uploads';
 import { type AuthVariables, withUser } from './middleware';
+import { NEXT_COOKIE, safeNext } from './next';
 import { roomsActedOn, withSites } from './sites';
 import { authStore, folderStore, ownedStore } from './store';
 import { mintToken } from './tokens';
@@ -184,7 +185,9 @@ auth.post('/verify', csrf(), async (c) => {
   setCookie(c, SESSION_COOKIE, session, sessionCookieOptions(new URL(c.req.url).protocol === 'https:'));
   captureServer(c.env, c.executionCtx, 'sign_in_verified', {});
   // 303 so the browser follows with a GET, and a refresh does not re-post a spent token.
-  return c.redirect(APP_PATH, 303);
+  const next = safeNext(getCookie(c, NEXT_COOKIE));
+  deleteCookie(c, NEXT_COOKIE, { path: '/auth' });
+  return c.redirect(next ?? APP_PATH, 303);
 });
 
 /**

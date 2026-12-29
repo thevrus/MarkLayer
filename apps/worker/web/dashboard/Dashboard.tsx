@@ -8,6 +8,7 @@ import { type Signal, useSignal } from '@preact/signals';
 import { Globe, LayoutGrid, Link2, List, Settings2, Trash2 } from 'lucide-preact';
 import { DAY_SECONDS, deletionDeadline, type OwnedLink } from '../../shared/accounts';
 import { CopyControl } from '../shared';
+import { Agents } from './Agents';
 import { APP_MEASURE } from './AppBar';
 import { FolderBar, FolderDialog, inFilter, MoveMenu } from './Folders';
 import { LinkSettings } from './LinkSettings';
@@ -498,6 +499,8 @@ export function Dashboard() {
           </p>
         </>
       )}
+
+      <Agents />
 
       {/* The address, for the reader who lands here from a magic link and wants
           to know which account it signed them into. The bar carries it on wider
