@@ -52,6 +52,13 @@ listed, the session predates the configuration; start a new one.
 
 ${tools}
 
+## Prompts
+
+The server also lists two MCP prompts. In Claude Code they are slash commands:
+
+- \`/mcp__marklayer__fix\`: work through the open annotations
+- \`/mcp__marklayer__review\`: review the page and leave findings on it
+
 ## Working a review
 
 ${MCP_PROMPTS.work}

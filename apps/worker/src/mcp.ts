@@ -4,6 +4,8 @@ import {
   instructionsFor,
   MCP_SERVER_VERSION,
   type PageReading,
+  promptResult,
+  promptsFor,
   RoomCore,
   type RoomTransport,
   readOnlyReason,
@@ -146,6 +148,10 @@ function buildServer({
         return answered ?? { content: [{ type: 'text', text: `unknown tool: ${tool.name}` }], isError: true };
       },
     );
+  }
+  for (const prompt of promptsFor('http')) {
+    const { name, title, description } = prompt;
+    server.registerPrompt(name, { title, description }, () => promptResult(prompt));
   }
   return server;
 }

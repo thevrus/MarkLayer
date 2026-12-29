@@ -14,6 +14,8 @@ import {
   type PreviewRequest,
   parseRoomRef,
   previewCreatedSchema,
+  promptResult,
+  promptsFor,
   type ToolContent,
   toolsFor,
   type WatchEvent,
@@ -21,7 +23,14 @@ import {
 import { agentFromClientName } from '@marklayer/types/agents';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import {
+  CallToolRequestSchema,
+  ErrorCode,
+  GetPromptRequestSchema,
+  ListPromptsRequestSchema,
+  ListToolsRequestSchema,
+  McpError,
+} from '@modelcontextprotocol/sdk/types.js';
 import { nanoid } from 'nanoid';
 import { z } from 'zod/mini';
 import { type ConnectedRoom, connectRoom } from './room.js';
@@ -45,7 +54,7 @@ export async function startServer(opts: ServerOptions): Promise<void> {
   const server = new Server(
     { name: 'marklayer-mcp', version: MCP_SERVER_VERSION },
     {
-      capabilities: { tools: {}, ...(opts.channel ? { experimental: { 'claude/channel': {} } } : {}) },
+      capabilities: { tools: {}, prompts: {}, ...(opts.channel ? { experimental: { 'claude/channel': {} } } : {}) },
       instructions: instructionsFor({
         transport: 'stdio',
         readOnly: opts.readOnly ? 'session' : null,
@@ -139,6 +148,16 @@ export async function startServer(opts: ServerOptions): Promise<void> {
   }
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolsFor('stdio') }));
+
+  const prompts = promptsFor('stdio');
+  server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+    prompts: prompts.map(({ name, title, description }) => ({ name, title, description })),
+  }));
+  server.setRequestHandler(GetPromptRequestSchema, async (req) => {
+    const prompt = prompts.find((p) => p.name === req.params.name);
+    if (!prompt) throw new McpError(ErrorCode.InvalidParams, `unknown prompt: ${req.params.name}`);
+    return promptResult(prompt);
+  });
 
   server.setRequestHandler(CallToolRequestSchema, async (req): Promise<ToolContent> => {
     const name = req.params.name;

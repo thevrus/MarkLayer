@@ -177,6 +177,16 @@ describe('the HTTP transport', () => {
     expect(text).not.toContain('"marklayer_connect_room"');
   });
 
+  test('serves the prompts, and never sends a URL-bound room to connect_room', async () => {
+    const { stub } = fakeRoom();
+    const list = await (await post({ stub, body: { jsonrpc: '2.0', id: 4, method: 'prompts/list' } })).text();
+    expect(list).toContain('"name":"fix"');
+    const get = { jsonrpc: '2.0', id: 5, method: 'prompts/get', params: { name: 'review' } };
+    const text = await (await post({ stub, body: get })).text();
+    expect(text).toContain('marklayer_read_page');
+    expect(text).not.toContain('marklayer_connect_room');
+  });
+
   test('P4 P99 a watch resumes from the snapshot, and each pass from the last answer', async () => {
     const assigned: ServerMsg = { type: 'update_op', opId: 'c1', patch: { assignee: AGENT } };
     const { stub, watches } = fakeRoom({ answers: [{ messages: [assigned], cursor: 9 }], cursor: 7 });

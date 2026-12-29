@@ -48,6 +48,15 @@ In your agent prompt:
 
 The agent will call `marklayer_watch_annotations` in a loop and process incoming feedback as it arrives.
 
+## Prompts
+
+Clients that support MCP prompts list two, so you don't have to phrase the request. In Claude Code they are slash commands:
+
+| Prompt | What it does |
+|------|-------------|
+| `/mcp__marklayer__fix` | Works through the open annotations: makes each change, then resolves it with a summary. |
+| `/mcp__marklayer__review` | Reads the page and leaves one comment per problem, with exact edits for wording. |
+
 ## Tools
 
 | Tool | Description |

@@ -1,6 +1,7 @@
 import { ORIGIN } from '@marklayer/brand';
 import { mcpAddCommand, mcpEndpoint, sharePath } from '@marklayer/brand/links';
 import { version } from '../package.json' with { type: 'json' };
+import { promptsFor } from './prompts';
 import { toolsFor } from './tools';
 
 /** What both servers announce. A literal here fell three releases behind once; keep this package's version on the npm package's. */
@@ -39,7 +40,8 @@ export const MCP_SERVER_CARD = {
       },
     },
   ],
-  capabilities: { tools: true, resources: false, prompts: false },
+  capabilities: { tools: true, resources: false, prompts: true },
   tools: toolsFor('http').map((tool) => tool.name),
+  prompts: promptsFor('http').map((prompt) => prompt.name),
   documentation: 'https://github.com/thevrus/MarkLayer/tree/main/apps/mcp',
 };

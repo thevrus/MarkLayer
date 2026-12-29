@@ -25,6 +25,7 @@ import {
   WRITE_TOOLS,
 } from './tools';
 
+export * from './prompts';
 export * from './room-core';
 export * from './server-card';
 export * from './tools';
