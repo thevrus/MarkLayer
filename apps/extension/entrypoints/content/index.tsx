@@ -8,7 +8,7 @@ import { localIdentity } from '../../lib/identity-store';
 import { isToggleMessage } from '../../lib/messages';
 import { provideRedactionBoxes, redacts, restoreDraft } from '../../lib/ops';
 import { mountOverlay, OVERLAY_TAG, overlayHost, pageHasMarkLayer } from '../../lib/overlay-mount';
-import { listenForPageErrors } from '../../lib/page-errors';
+import { listenForFailedRequests, listenForPageErrors } from '../../lib/page-errors';
 import { presenceFx } from '../../lib/presence-fx';
 import { redactDocBox } from '../../lib/redact';
 import { visible } from '../../lib/ui-state';
@@ -37,6 +37,7 @@ export default defineContentScript({
     visible.value = true;
     restoreDraft();
     listenForPageErrors();
+    listenForFailedRequests();
 
     browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (!isToggleMessage(msg)) return;

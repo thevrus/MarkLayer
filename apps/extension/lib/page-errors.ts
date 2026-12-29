@@ -1,6 +1,7 @@
 import type { PageError } from '@marklayer/types/ops';
 import { MAX_PAGE_ERROR_TEXT, MAX_PAGE_ERRORS } from '@marklayer/types/relay';
 import { signal } from '@preact/signals';
+import { host } from './host-config';
 import { pageUrl } from './page-url';
 
 /** `href` is the page the error was thrown on; the web proxy's relay does not stamp it. */
@@ -9,6 +10,11 @@ type BufferedError = PageError & { href?: string };
 /** The page's most recent errors, replaced wholesale by whichever relay feeds this runtime. */
 export const pageErrors = signal<BufferedError[]>([]);
 
+/** Kept short of the total, so a page polling a dead endpoint cannot crowd out what it threw. */
+const MAX_FAILED_REQUESTS = 5;
+/** Requests the page made that came back 4xx or 5xx. Only the extension feeds this: see `listenForFailedRequests`. */
+export const failedRequests = signal<BufferedError[]>([]);
+
 const clip = (s: string) => s.slice(0, MAX_PAGE_ERROR_TEXT);
 
 // A source URL's query and hash routinely carry tokens, and a comment's meta is shared.
@@ -16,8 +22,10 @@ const bare = (url: string) => url.split(/[?#]/)[0] ?? '';
 
 /** The buffered errors that belong to the page the user is on now: an SPA navigation leaves the old ones behind. */
 export function errorsForPage(): PageError[] {
-  return pageErrors.value
+  return [...pageErrors.value, ...failedRequests.value]
     .filter((e) => e.href === undefined || pageUrl(e.href) === pageUrl())
+    .sort((a, b) => a.at - b.at)
+    .slice(-MAX_PAGE_ERRORS)
     .map(({ href: _href, ...error }) => error);
 }
 
@@ -106,5 +114,33 @@ export function listenForPageErrors(): void {
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.data?.type !== 'ml-errors') return;
     ingestPageErrors(e.data.errors);
+  });
+}
+
+type TimedRequest = Pick<PerformanceResourceTiming, 'name' | 'responseStatus' | 'responseEnd'>;
+
+/** Adds the failures among `entries`. One endpoint failing the same way again moves up rather than repeating. */
+export function recordFailedRequests(entries: TimedRequest[]): void {
+  const byMessage = new Map(failedRequests.value.map((e) => [e.message, e]));
+  for (const { name, responseStatus, responseEnd } of entries) {
+    // Our own calls land on this timeline too. A cross-origin response without CORS reports 0.
+    if (!(responseStatus >= 400) || name.startsWith(`${host.origin}/`)) continue;
+    const message = clip(`HTTP ${responseStatus}: ${bare(name)}`);
+    byMessage.delete(message);
+    byMessage.set(message, { message, at: Math.round(performance.timeOrigin + responseEnd), href: location.href });
+  }
+  failedRequests.value = [...byMessage.values()].slice(-MAX_FAILED_REQUESTS);
+}
+
+/**
+ * Reads the browser's own record of what the page requested, so nothing of the page's is patched and
+ * failures from before MarkLayer was opened are there too. Not for the web proxy, where a failed request
+ * is as likely the proxy's doing as the site's.
+ */
+export function listenForFailedRequests(): void {
+  const isTimed = (entry: PerformanceEntry): entry is PerformanceResourceTiming => 'responseStatus' in entry;
+  new PerformanceObserver((list) => recordFailedRequests(list.getEntries().filter(isTimed))).observe({
+    type: 'resource',
+    buffered: true,
   });
 }
