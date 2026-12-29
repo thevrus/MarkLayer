@@ -10,6 +10,7 @@ import { isSiteType, siteKey } from './site-bundle';
 import { uploadStore } from './store';
 import { withReservation } from './upload-budget';
 import { type ByteSpan, type RangedObject, rangedGet, spanHeaders, unsatisfiable } from './uploads';
+import { isServiceWorkerScript } from './worker-script';
 
 type Storage = Pick<Env['Bindings'], 'DB' | 'FILE_BUCKET' | 'UPLOAD_BUDGET'>;
 
@@ -189,10 +190,7 @@ app.get('/h/*', async (c) => {
   const ref = parseHostedPath(new URL(c.req.url).pathname);
   if (!ref) return c.notFound();
   const dest = c.req.header('Sec-Fetch-Dest');
-  // A worker registered from here would outlive the frame and answer for this path on later visits.
-  // `Service-Worker: script` is how a browser without that `Sec-Fetch-Dest` value says the same.
-  const worker = dest === 'serviceworker' || c.req.header('Service-Worker') === 'script';
-  if (worker || c.req.header('Sec-Fetch-Site') === 'cross-site') return refuse(c);
+  if (isServiceWorkerScript(c.req) || c.req.header('Sec-Fetch-Site') === 'cross-site') return refuse(c);
 
   const file = await openHosted({ env: c.env, ...ref, range: c.req.header('Range') });
   if (file.kind === 'missing') return c.notFound();

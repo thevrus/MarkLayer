@@ -912,3 +912,25 @@ describe('fetchPage — the relay rescues a direct fetch that never answered', (
     expect(result.status).toBe(500);
   });
 });
+
+describe('service workers', () => {
+  // `/proxy` sits at the root, so a script registered from it would control every page of the app.
+  test.each(['/proxy?url=https%3A%2F%2Fevil.example%2Fsw.js', '/px/evil.example/sw.js', '/sw.js'])(
+    "%s never answers with a stranger's script",
+    async (path) => {
+      for (const [name, value] of [
+        ['Service-Worker', 'script'],
+        ['Sec-Fetch-Dest', 'serviceworker'],
+      ] as const) {
+        const referer = { Referer: 'https://marklayer.app/proxy?url=https%3A%2F%2Fevil.example%2F' };
+        const res = await proxy.request(
+          path,
+          { headers: { [name]: value, ...referer } },
+          fakeEnv(),
+          new FakeExecutionContext(),
+        );
+        expect(res.status).toBe(403);
+      }
+    },
+  );
+});

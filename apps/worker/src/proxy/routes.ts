@@ -8,6 +8,7 @@ import { isRestrictedUrl } from '../../shared/restricted-hosts';
 import type { Env } from '../env';
 import { captureBlockedSite, captureServer } from '../posthog';
 import { overRateLimit } from '../rate-limit';
+import { isServiceWorkerScript } from '../worker-script';
 import { isRefusedSubResource } from './challenge';
 import { proxyErrorResponse } from './error-page';
 import { fetchPage, upstreamRequest } from './fetch';
@@ -56,6 +57,11 @@ function forwarded(req: HonoRequest): { method: string; accept?: string; body?: 
 
 export function proxyRoutes({ breaker }: { breaker: RelayBreaker }) {
   const app = new Hono<Env>();
+
+  app.use('*', async (c, next) => {
+    if (isServiceWorkerScript(c.req)) return c.text('Not available as a service worker', 403);
+    await next();
+  });
 
   app.get('/proxy', async (c) => {
     const url = c.req.query('url');
