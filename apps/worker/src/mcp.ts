@@ -9,7 +9,6 @@ import {
   RoomCore,
   type RoomTransport,
   readOnlyReason,
-  type ToolContent,
   type ToolSpec,
   toolsFor,
 } from '@marklayer/agent-tools';
@@ -20,6 +19,7 @@ import { nanoid } from 'nanoid';
 import { z } from 'zod/mini';
 import type { Env, WaitUntil } from './env';
 import { readHostedPage } from './hosted-page';
+import { captureMcpConnected, countedTool, type McpCaller } from './mcp-telemetry';
 import { outlinePage } from './page-outline';
 import { captureServer } from './posthog';
 import { createPreviewRoom } from './preview';
@@ -58,17 +58,19 @@ export async function loadRoom({
   stub,
   roomId,
   agentId,
-  session,
+  session: named,
   env,
   readOnly,
 }: {
   stub: RoomStub;
   roomId: string;
   agentId: string;
-  session: string;
+  session: string | null;
   env: PageSettings;
   readOnly: boolean;
 }): Promise<RoomCore> {
+  // Clients that never initialized share one presence entry, rather than adding a peer on every call.
+  const session = named ?? 'http';
   const peer = agentPresence({ agentId, session });
   const { missed, ...snapshot } = await stub.join(peer);
   let cursor = snapshot.cursor;
@@ -117,12 +119,12 @@ function buildServer({
   room,
   apiBase,
   createPreview,
-  onToolCall,
+  caller,
 }: {
   room: RoomCore;
   apiBase: string;
   createPreview: Parameters<typeof callTool>[0]['createPreview'];
-  onToolCall: (call: { tool: string; ok: boolean; duration_ms: number }) => void;
+  caller: McpCaller;
 }): McpServer {
   const server = new McpServer(
     { name: 'marklayer', version: MCP_SERVER_VERSION },
@@ -133,20 +135,11 @@ function buildServer({
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: describedSchema(tool.inputSchema), annotations: tool.annotations },
-      async (args: unknown): Promise<ToolContent> => {
-        const started = Date.now();
-        let answered: ToolContent | null = null;
-        try {
-          answered = await callTool({ name: tool.name, args, room, apiBase, createPreview });
-        } finally {
-          onToolCall({
-            tool: tool.name,
-            ok: answered !== null && !answered.isError,
-            duration_ms: Date.now() - started,
-          });
-        }
-        return answered ?? { content: [{ type: 'text', text: `unknown tool: ${tool.name}` }], isError: true };
-      },
+      countedTool({
+        caller,
+        tool: tool.name,
+        run: (args) => callTool({ name: tool.name, args, room, apiBase, createPreview }),
+      }),
     );
   }
   for (const prompt of promptsFor('http')) {
@@ -156,8 +149,6 @@ function buildServer({
   return server;
 }
 
-/** What a client that never initialized shares: one presence entry, not a new peer on every call. */
-const NO_SESSION = 'http';
 /** Echoed into a peer id everyone in the room receives, so only the shape minted below is taken back. */
 const SESSION_ID = /^(?:([a-z]+)\.)?[\w-]{1,64}$/;
 const initializeRequest = z.object({
@@ -173,7 +164,7 @@ const initializeRequest = z.object({
  */
 export async function mcpSession(
   request: Request,
-): Promise<{ session: string; brand: string | null; minted: boolean }> {
+): Promise<{ brand: string | null } & ({ session: string; minted: true } | { session: string | null; minted: false })> {
   const sent = request.headers.get('mcp-session-id');
   const match = sent ? SESSION_ID.exec(sent) : null;
   if (sent && match) return { session: sent, brand: knownBrand(match[1]), minted: false };
@@ -185,7 +176,7 @@ export async function mcpSession(
           .catch(() => null)
       : null;
   const init = initializeRequest.safeParse(body);
-  if (!init.success) return { session: NO_SESSION, brand: null, minted: false };
+  if (!init.success) return { session: null, brand: null, minted: false };
   const name = init.data.params?.clientInfo?.name;
   const brand = name ? agentFromClientName(name) : null;
   return { session: brand ? `${brand}.${nanoid()}` : nanoid(), brand, minted: true };
@@ -214,7 +205,8 @@ export async function handleMcpRequest({
 }): Promise<Response> {
   const { session, brand, minted } = await mcpSession(request);
   const agentId = requestedAgent ?? brand ?? 'agent';
-  if (minted) captureServer(env, ctx, 'mcp_room_connected', { transport: 'http', agent: agentBrand(agentId) });
+  const caller: McpCaller = { env, ctx, session, agentId, transport: 'http' };
+  if (minted) captureMcpConnected(caller);
   // `?readonly=1` narrows an editable link for one agent; the room's own view-only check runs regardless.
   const readOnly = flagOn(new URL(request.url).searchParams.get('readonly'));
   const room = await loadRoom({ stub, roomId, agentId, session, env, readOnly });
@@ -241,8 +233,7 @@ export async function handleMcpRequest({
       }
       return created;
     },
-    // Name, outcome and time only: arguments and results carry room ids, page URLs and comment text.
-    onToolCall: (call) => captureServer(env, ctx, 'mcp_tool_called', call),
+    caller,
   });
   // Each request is self-contained, which is what lets this run on a Worker with nothing held between calls.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });

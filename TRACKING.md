@@ -1,6 +1,6 @@
 # Tracking plan
 
-**Tool:** PostHog (cloud). **Last updated:** 2026-10-02.
+**Tool:** PostHog (cloud). **Last updated:** 2026-12-29.
 
 MarkLayer is open source and people point it at pages we have no business
 knowing about: localhost, internal staging, unlisted docs, URLs with a session
@@ -48,7 +48,14 @@ Naming is `object_action`, lowercase with underscores.
 | `proxy_render_failed` | Worker proxy rejects or fails a fetch | `reason`, `status`, `duration_ms`, `message` (scrubbed) | Which failure mode dominates |
 | `$exception` | Unhandled client error | Stack, URL-stripped | Crash rate |
 | `mcp_room_connected` | An agent joins a room: `initialize` on `/s/:id/mcp` (`http`) or a `mcp-` peer opening `/ws/:id` (`stdio`; reconnects count again) | `transport`, `agent` (a known brand or `other`, never the typed name) | Is MCP used, and through which transport and agent? |
-| `mcp_tool_called` | Each tool call on `/s/:id/mcp` | `tool`, `ok`, `duration_ms` | Which tools agents use and how often they fail |
+| `mcp_tool_called` | Each tool call on `/s/:id/mcp` or the account endpoint | `tool`, `ok`, `duration_ms` | Which tools agents use and how often they fail |
+| `$mcp_initialize`, `$mcp_tool_call` | The same two moments over HTTP (not `stdio`), in the shape PostHog's MCP analytics dashboard reads | tool name, `$mcp_is_error`, `$mcp_error_type` (`internal`/`Error`), `$mcp_duration_ms`, `$mcp_client_name` (a known brand or `other`), `$mcp_server_version`, `transport`, `$session_id` (hash of the random MCP session) | Which tools one agent connection uses in sequence, and where it fails |
+
+The `$mcp_*` events are sent by hand from
+[`mcp-telemetry.ts`](apps/worker/src/mcp-telemetry.ts). PostHog's `@posthog/mcp`
+wrapper is not used: by default it records tool arguments and results, which here
+hold room IDs, page URLs and comment text. `$session_id` groups the calls of one
+agent connection. It is derived from neither the room nor the account.
 
 `annotation_session_ended` is aggregated in the Durable Object
 ([`annotation-room.ts`](apps/worker/src/annotation-room.ts)) and emitted **once

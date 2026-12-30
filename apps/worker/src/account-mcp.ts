@@ -19,6 +19,7 @@ import type { Env, WaitUntil } from './env';
 import { openRoom } from './lock/gate';
 import { asksForPassword, REFUSALS } from './lock/refusals';
 import { describedSchema, loadRoom, mcpSession, type PageSettings } from './mcp';
+import { captureMcpConnected, countedTool, type McpCaller } from './mcp-telemetry';
 import { captureServer } from './posthog';
 import { createPreviewRoom } from './preview';
 import { annotationStore } from './store';
@@ -58,13 +59,10 @@ const MAKES_ROOM = 'marklayer_share_preview';
 /** The OAuth token is not a room password: with no headers the door does not count it as a wrong guess. */
 const NO_HEADERS = new Headers();
 
-interface Caller {
+interface Caller extends McpCaller {
   env: McpEnv;
-  ctx: WaitUntil;
   userId: string;
   origin: string;
-  agentId: string;
-  session: string;
 }
 
 async function listBoards({ env, userId, origin }: Caller): Promise<ToolContent> {
@@ -129,24 +127,6 @@ async function runTool({
 
 function buildAccountServer(caller: Caller): McpServer {
   const server = new McpServer({ name: 'marklayer', version: MCP_SERVER_VERSION }, { instructions: INSTRUCTIONS });
-  /** Name, outcome and time only, as on the per-board endpoint. */
-  const counted =
-    ({ tool, run }: { tool: string; run: (args: unknown) => Promise<ToolContent | null> }) =>
-    async (args: unknown): Promise<ToolContent> => {
-      const started = Date.now();
-      let answered: ToolContent | null = null;
-      try {
-        answered = await run(args);
-      } finally {
-        captureServer(caller.env, caller.ctx, 'mcp_tool_called', {
-          tool,
-          ok: answered !== null && !answered.isError,
-          duration_ms: Date.now() - started,
-        });
-      }
-      return answered ?? err(`unknown tool: ${tool}`);
-    };
-
   server.registerTool(
     'marklayer_list_boards',
     {
@@ -154,7 +134,7 @@ function buildAccountServer(caller: Caller): McpServer {
       inputSchema: describedSchema({ type: 'object', additionalProperties: false, properties: {} }),
       annotations: { readOnlyHint: true },
     },
-    counted({ tool: 'marklayer_list_boards', run: () => listBoards(caller) }),
+    countedTool({ caller, tool: 'marklayer_list_boards', run: () => listBoards(caller) }),
   );
   server.registerTool(
     'marklayer_create_board',
@@ -170,7 +150,7 @@ function buildAccountServer(caller: Caller): McpServer {
       }),
       annotations: { readOnlyHint: false },
     },
-    counted({ tool: 'marklayer_create_board', run: (args) => createBoard({ caller, args }) }),
+    countedTool({ caller, tool: 'marklayer_create_board', run: (args) => createBoard({ caller, args }) }),
   );
   for (const { name, description, inputSchema, annotations } of toolsFor('http')) {
     server.registerTool(
@@ -180,7 +160,7 @@ function buildAccountServer(caller: Caller): McpServer {
         inputSchema: describedSchema(name === MAKES_ROOM ? inputSchema : withRoom(inputSchema)),
         annotations,
       },
-      counted({ tool: name, run: (args) => runTool({ name, args, caller }) }),
+      countedTool({ caller, tool: name, run: (args) => runTool({ name, args, caller }) }),
     );
   }
   return server;
@@ -199,8 +179,10 @@ export async function handleAccountMcpRequest({
 }): Promise<Response> {
   const { session, brand, minted } = await mcpSession(request);
   const agentId = brand ?? 'agent';
-  if (minted) captureServer(env, ctx, 'mcp_room_connected', { transport: 'account', agent: agentId });
-  const server = buildAccountServer({ env, ctx, userId, origin: new URL(request.url).origin, agentId, session });
+  const { origin } = new URL(request.url);
+  const caller: Caller = { env, ctx, userId, origin, agentId, session, transport: 'account' };
+  if (minted) captureMcpConnected(caller);
+  const server = buildAccountServer(caller);
   // Nothing is held between requests, as on the per-board endpoint.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);

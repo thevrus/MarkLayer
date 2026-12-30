@@ -64,12 +64,22 @@ function scrubValue(value: string): string {
 const BARE_DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z][a-z0-9-]*$/;
 
 /**
- * The one property name exempt from URL redaction. Only `blockedDomain()` produces a
- * value for these, and `scrub` re-checks the shape rather than trusting that:
+ * A property name exempt from URL redaction. Only `blockedDomain()` produces a
+ * value for it, and `scrub` re-checks the shape rather than trusting that:
  * the exemption is a key, and a key is easy to reuse by hand at a new call site
  * with a full URL behind it.
  */
 const DOMAIN_KEY = 'blocked_domain';
+
+/** A dotted version reads as a hostname to `URL_IN_TEXT`. Three numbers cannot be one, nor an IPv4 literal. */
+const VERSION_KEY = '$mcp_server_version';
+const VERSION = /^\d+\.\d+\.\d+$/;
+
+/** The only strings let through unredacted, and only in exactly this shape. */
+const UNREDACTED = new Map([
+  [DOMAIN_KEY, BARE_DOMAIN],
+  [VERSION_KEY, VERSION],
+]);
 
 /** Every blocked site files under one issue; `blocked_domain` breaks it down by site. */
 const BLOCKED_ISSUE = {
@@ -78,12 +88,9 @@ const BLOCKED_ISSUE = {
 };
 
 function scrub(props: CaptureProps): CaptureProps {
-  // Exact strings only: the domain is the one value let through unredacted.
-  const raw = props[DOMAIN_KEY];
-  const exempt: Record<string, string> = typeof raw === 'string' && BARE_DOMAIN.test(raw) ? { [DOMAIN_KEY]: raw } : {};
   const out: CaptureProps = {};
   for (const [key, value] of Object.entries(props)) {
-    out[key] = typeof value !== 'string' || exempt[key] === value ? value : scrubValue(value);
+    out[key] = typeof value !== 'string' || UNREDACTED.get(key)?.test(value) ? value : scrubValue(value);
   }
   return out;
 }
@@ -112,6 +119,7 @@ export function captureServer(
   ctx: WaitUntil,
   event: string,
   props: CaptureProps,
+  at: Date = new Date(),
 ): Promise<void> {
   const key = env.POSTHOG_KEY;
   if (!key) {
@@ -130,7 +138,7 @@ export function captureServer(
     // which is the point: these are counters, not visitors.
     distinct_id: 'marklayer-server',
     properties: { source: 'worker', $process_person_profile: false, ...scrub(props) },
-    timestamp: new Date().toISOString(),
+    timestamp: at.toISOString(),
   });
   // Swallowed once, then shared: telemetry must never reject into a caller that
   // awaits it, and a room's teardown is one of those callers.
