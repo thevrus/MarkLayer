@@ -6,6 +6,7 @@ import { nanoid } from 'nanoid';
 import type { Env } from './env';
 import { injectedHead } from './proxy/inject';
 import { hostedRouting, pageRewriter } from './proxy/rewrite';
+import { ensureSample } from './samples';
 import { isSiteType, siteKey } from './site-bundle';
 import { uploadStore } from './store';
 import { withReservation } from './upload-budget';
@@ -192,6 +193,7 @@ app.get('/h/*', async (c) => {
   const dest = c.req.header('Sec-Fetch-Dest');
   if (isServiceWorkerScript(c.req) || c.req.header('Sec-Fetch-Site') === 'cross-site') return refuse(c);
 
+  await ensureSample({ env: c.env, id: ref.id, url: c.req.url });
   const file = await openHosted({ env: c.env, ...ref, range: c.req.header('Range') });
   if (file.kind === 'missing') return c.notFound();
   if (file.kind === 'unsatisfiable') return unsatisfiable(file.size);

@@ -14,6 +14,7 @@ import { toBase64 } from './encoding';
 import type { Env } from './env';
 import { storeUpload } from './hosted-page';
 import { overRateLimit } from './rate-limit';
+import { ensureSample } from './samples';
 import { storeSite } from './site-bundle';
 import { uploadStore } from './store';
 import { BUDGET_SPENT } from './upload-budget';
@@ -75,6 +76,8 @@ app.post('/f', async (c) => {
 app.get('/f/:id', async (c) => {
   const id = c.req.param('id');
   if (!isUploadId(id)) return c.notFound();
+
+  await ensureSample({ env: c.env, id, url: c.req.url });
 
   // Safari will not play an `<audio>` from a server that cannot answer a range
   // request, so a Range header is honoured for every stored type.

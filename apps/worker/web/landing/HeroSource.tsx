@@ -13,7 +13,9 @@ import {
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
 import { ArrowRight, FileCode, FileText, Film, Globe, Image, type LucideIcon } from 'lucide-preact';
+import { nanoid } from 'nanoid';
 import { useRef } from 'preact/hooks';
+import { SAMPLE_WIDTH, sampleOps, samplePath } from '../../shared/samples';
 import { capture } from '../analytics';
 import type { UploadKind } from '../projects';
 import { inputPageUrl, navigateTo, submittedPageUrl } from '../projects';
@@ -44,13 +46,17 @@ const IMAGE_NAMES = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format
   UPLOAD_FORMATS.filter((f) => f.contentType.startsWith('image/')).map((f) => f.extension.toUpperCase()),
 );
 
-const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: string; accept: string; hint: string }> = {
+const FILES: Record<
+  UploadKind,
+  { icon: LucideIcon; prompt: string; action: string; accept: string; hint: string; sample: string }
+> = {
   pdf: {
     icon: FileText,
     prompt: 'Drop a PDF here',
     action: 'Choose PDF',
     accept: 'application/pdf',
     hint: `Any PDF ${LIMIT}`,
+    sample: 'Try a sample PDF',
   },
   image: {
     icon: Image,
@@ -58,6 +64,7 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
     action: 'Choose image',
     accept: UPLOAD_IMAGE_ACCEPT,
     hint: `${IMAGE_NAMES}, ${LIMIT}`,
+    sample: 'Try a sample image',
   },
   video: {
     icon: Film,
@@ -65,15 +72,25 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
     action: 'Choose video',
     accept: CLIP_ACCEPT,
     hint: `MP4, MOV or WebM, up to ${MAX_CLIP_BYTES / 1024 / 1024}MB`,
+    sample: 'Try a sample video',
   },
   html: {
     icon: FileCode,
     prompt: 'Drop an HTML file or a zip',
     action: 'Choose file',
     accept: `${HTML_ACCEPT},${ZIP_ACCEPT}`,
-    hint: `An HTML page up to ${MAX_HTML_BYTES / 1024 / 1024}MB, or a zip with its assets up to ${MAX_ZIP_BYTES / 1024 / 1024}MB`,
+    hint: `HTML up to ${MAX_HTML_BYTES / 1024 / 1024}MB, or a zip up to ${MAX_ZIP_BYTES / 1024 / 1024}MB`,
+    sample: 'Try a sample page',
   },
 };
+
+const openSample = (kind: UploadKind) =>
+  navigateTo({
+    url: samplePath(kind),
+    source: `sample_${kind}`,
+    kind,
+    board: { ops: sampleOps({ kind, newId: nanoid, now: Date.now() }), width: SAMPLE_WIDTH },
+  });
 
 /* The fields share one shell, so switching never moves the hero or the pin measured off it. */
 const FIELD_CLS = 'lp-panel lp-field flex w-full items-center gap-group rounded-full py-item pl-panel pr-item font-ui';
@@ -114,14 +131,14 @@ export function HeroSource() {
       <Tabs.List
         activateOnFocus
         aria-label="What to annotate"
-        className="lp-fade-up relative mt-region grid grid-cols-5 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
+        className="lp-fade-up relative mt-region grid w-full max-w-[560px] grid-cols-5 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
         style={{ animationDelay: '0.15s' }}
       >
         {SOURCES.map(({ id, label }) => (
           <Tabs.Tab
             key={id}
             value={id}
-            className="relative z-1 h-8 w-16 sm:w-24 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-ml-base hover:text-ml-fg data-active:text-ml-fg"
+            className="relative z-1 h-8 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-ml-base hover:text-ml-fg data-active:text-ml-fg"
           >
             {label}
           </Tabs.Tab>
@@ -236,7 +253,17 @@ export function HeroSource() {
             ))}
           </>
         ) : (
-          <span id={`lp-hint-${tab}`}>{FILES[tab].hint}</span>
+          <>
+            <span id={`lp-hint-${tab}`}>{FILES[tab].hint}</span>
+            {/* On the narrowest screens the link takes its own row, clear of the seeded pin. */}
+            <button
+              type="button"
+              onClick={() => openSample(tab)}
+              class={cn(SUGGESTION_CLS, 'justify-center max-[22rem]:basis-full')}
+            >
+              {FILES[tab].sample}
+            </button>
+          </>
         )}
       </div>
 

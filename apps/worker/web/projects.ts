@@ -309,10 +309,13 @@ export async function navigateTo({
   url,
   source = 'viewer',
   kind,
+  board = { ops: [], width: newRoomWidth() },
 }: {
   url: string;
   source?: string;
   kind?: OpenedKind;
+  /** What a fresh share opens with. Read only on the landing: a sample arrives already commented on. */
+  board?: { ops: DrawOp[]; width: number };
 }) {
   if (isClaudeAppUrl(url)) {
     capture('page_open_refused', { reason: 'claude-app', source });
@@ -367,7 +370,7 @@ export async function navigateTo({
 
   // Landing fallback: fresh single-page share
   const id = nanoid();
-  if (!(await saveRoom({ id, ops: [], url, width: newRoomWidth() }))) {
+  if (!(await saveRoom({ id, ...board, url }))) {
     // Instrumented like the other two modes, so a drop at the top of the funnel
     // is a number rather than a mystery. The redirect still runs: the viewer
     // re-creates the row on save, and stranding someone on the landing page is worse.
