@@ -79,9 +79,10 @@ export function parseAgentCommand(data: unknown): AgentCommand | null {
     }
     case AGENT_COMMAND.pick: {
       const anchor = optional(data.anchor, parsePoint);
+      const end = optional(data.end, parsePoint);
       if (!isNumber(data.req) || !isNumber(data.x) || !isNumber(data.y) || anchor === null) return null;
-      if (typeof data.orBody !== 'boolean') return null;
-      return { type: AGENT_COMMAND.pick, req: data.req, x: data.x, y: data.y, anchor, orBody: data.orBody };
+      if (end === null || typeof data.orBody !== 'boolean') return null;
+      return { type: AGENT_COMMAND.pick, req: data.req, x: data.x, y: data.y, anchor, end, orBody: data.orBody };
     }
     case AGENT_COMMAND.resolve: {
       const job = parseJob(data.job);

@@ -1,8 +1,9 @@
 import { Popover } from '@base-ui/react/popover';
-import { type AnnotationOp, opAnchor } from '@marklayer/types/ops';
+import { type AnnotationOp, type CommentSpot, opAnchor } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
+import { Fragment } from 'preact';
 import { track } from '../lib/analytics';
-import { applyAnchorDelta } from '../lib/anchor';
+import { resolveSpot } from '../lib/anchor';
 import { clearArmed, editHeld, heldNote, heldOps, pressClear, removeHeld } from '../lib/batch';
 import { geist } from '../lib/geist';
 import { glass } from '../lib/glass';
@@ -12,6 +13,7 @@ import { sendHeld } from '../lib/ops';
 import { MARKER_LAYER } from '../lib/popover';
 import { portalContainer } from '../lib/portal';
 import { toClient } from '../lib/scroller';
+import { RegionBox } from './RegionBox';
 
 const KIND: Record<AnnotationOp['tool'], string> = {
   comment: 'Comment',
@@ -21,9 +23,8 @@ const KIND: Record<AnnotationOp['tool'], string> = {
 };
 
 /** Where a held note's pin sits, in document coordinates. */
-function heldPoint(op: AnnotationOp): { x: number; y: number } {
-  return op.tool === 'comment' ? applyAnchorDelta(op.target, { docX: op.x, docY: op.y }) : opAnchor(op);
-}
+const heldSpot = (op: AnnotationOp): CommentSpot =>
+  op.tool === 'comment' ? resolveSpot({ target: op.target, spot: op }) : opAnchor(op);
 
 /** Held notes as numbered pins: outlined and tonal, so they read as not yet sent beside the filled live ones. */
 export function HeldPins() {
@@ -34,22 +35,27 @@ export function HeldPins() {
   return (
     <div class={cn(MARKER_LAYER, 'pointer-events-none')}>
       {ops.map((op, i) => {
-        const { x, y } = toClient(heldPoint(op));
+        const held = heldSpot(op);
+        const spot = { ...held, ...toClient(held) };
         return (
-          <div
-            key={op.id}
-            data-marker
-            class={cn(
-              'absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full grid place-items-center',
-              'bg-(--ds-background-100) text-(--ds-gray-1000) text-meta font-semibold tabular-nums leading-none',
-              'border-2 border-dashed border-(--ds-gray-900)',
-              glass.font,
-            )}
-            style={{ left: x, top: y }}
-            title={heldNote(op) || KIND[op.tool]}
-          >
-            {i + 1}
-          </div>
+          <Fragment key={op.id}>
+            {/* The pin's grey, not the author's colour: this one is not sent yet either. */}
+            <RegionBox spot={spot} color="var(--ds-gray-900)" />
+            <div
+              data-marker
+              class={cn(
+                geist.pin,
+                'absolute -translate-x-1/2 -translate-y-1/2',
+                'bg-(--ds-background-100) text-(--ds-gray-1000) tabular-nums leading-none',
+                'border-2 border-dashed border-(--ds-gray-900)',
+                glass.font,
+              )}
+              style={{ left: spot.x, top: spot.y }}
+              title={heldNote(op) || KIND[op.tool]}
+            >
+              {i + 1}
+            </div>
+          </Fragment>
         );
       })}
     </div>

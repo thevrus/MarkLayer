@@ -1,5 +1,5 @@
 import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
-import { canBeSiteWide, isClosed, isSiteWide, type Point } from '@marklayer/types/ops';
+import { type CommentRegion, canBeSiteWide, isClosed, isSiteWide, type Point } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { Check, CheckCheck, Globe, HelpCircle, Loader2 } from 'lucide-preact';
 import type { CSSProperties } from 'preact';
@@ -20,9 +20,11 @@ import type { CommentOp } from '../lib/types';
 import { AgentFixBanner } from './AgentFixBanner';
 import { CommentMedia } from './CommentMedia';
 import { TriageSection } from './CommentTriage';
+import { LostAnchorNote } from './LostAnchorNote';
 import { MentionText } from './MentionText';
 import { PriorityPin } from './PriorityPicker';
 import { Reactions } from './Reactions';
+import { RegionBox } from './RegionBox';
 import { ReplyComposer, ThreadHeader, ThreadReplies } from './ThreadCard';
 
 /**
@@ -96,6 +98,8 @@ function SiteMark() {
   );
 }
 
+const LOST_OPACITY = 0.6;
+
 /**
  * A comment on the page: the pin and its hover card. Hosts own where it sits and how
  * it reaches files; everything a person sees or does here is the same on both.
@@ -104,9 +108,10 @@ export function CommentPinCard({
   op,
   left,
   top,
+  region,
   flipH,
   flipV,
-  drifted,
+  drift,
   cardClass,
   pinStyle,
   onPinClick,
@@ -119,10 +124,12 @@ export function CommentPinCard({
   op: CommentOp;
   left: number;
   top: number;
+  /** The op's region at the size it shows now. */
+  region?: CommentRegion;
   flipH: boolean;
   flipV: boolean;
-  /** Anchored by text fingerprint alone, so the mark may have moved. */
-  drifted: boolean;
+  /** `text`: anchored by text fingerprint alone, so it may have moved. `lost`: its element is gone, and the pin marks where it last was. */
+  drift?: 'text' | 'lost';
   /** The card's surface and height cap, which differ between host page and viewer. */
   cardClass: string;
   pinStyle?: CSSProperties;
@@ -142,6 +149,8 @@ export function CommentPinCard({
   const dismissed = status === 'dismissed';
   const inProgress = status === 'in_progress';
   const styles = STATUS_STYLES[status];
+  const lost = drift === 'lost';
+  const pinOpacity = lost ? Math.min(styles.pinOpacity, LOST_OPACITY) : styles.pinOpacity;
   const inspector = parseInspectorComment(op.text);
   const replies = getReplies(op.id);
   const hold = useHoldLatch();
@@ -192,13 +201,14 @@ export function CommentPinCard({
           glass.font,
         )}
         style={{ left: left + (offset?.x ?? 0), top: top + (offset?.y ?? 0) }}
-        data-anchor-drift={drifted ? 'text' : undefined}
+        data-anchor-drift={drift}
         data-marker
         data-held={hold.held || undefined}
         onContextMenu={onContextMenu}
         onClick={onPinClick}
         onClickCapture={drag.onClickCapture}
       >
+        <RegionBox spot={{ x: 0, y: 0, region }} color={op.color} opacity={pinOpacity} />
         <div class="relative -translate-x-1/2 -translate-y-1/2">
           <div
             onPointerDown={drag.onPointerDown}
@@ -208,14 +218,12 @@ export function CommentPinCard({
             // ring thickens on hover instead of the pin growing. The active pin
             // (the thread open in the sidebar) adds a soft halo in its own colour,
             // inline like the flash ring below because the colour is data.
-            class="relative w-7 h-7 rounded-full text-white text-meta font-semibold
-                 grid place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2
-                 shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
-                 transition-[box-shadow] duration-ml-fast ease-out
-                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
+            class={cn(geist.pin, geist.pinRing, geist.pinHover, 'text-white')}
             style={{
               background: op.color,
-              opacity: styles.pinOpacity,
+              opacity: pinOpacity,
+              outline: lost ? `2px dashed ${op.color}` : undefined,
+              outlineOffset: lost ? 3 : undefined,
               // A finger on a movable pin drags it instead of scrolling the page.
               touchAction: drag.onPointerDown ? 'none' : undefined,
               userSelect: drag.onPointerDown ? 'none' : undefined,
@@ -333,6 +341,7 @@ export function CommentPinCard({
                     </p>
                   )}
                   <CommentMedia op={op} resolveUrl={resolveUrl} />
+                  {lost && <LostAnchorNote op={op} class="mt-item" />}
                   <Reactions class="mt-item" opId={op.id} reactions={op.reactions} />
                 </div>
 

@@ -3,6 +3,7 @@ import { AttachmentGallery, AttachmentThumbs, ComposerActions, useAttachments } 
 import { Avatar } from '@ext/components/Avatar';
 import { CommentMedia } from '@ext/components/CommentMedia';
 import { TriageSection } from '@ext/components/CommentTriage';
+import { LostAnchorNote } from '@ext/components/LostAnchorNote';
 import { MentionText } from '@ext/components/MentionText';
 import { MentionTextarea, useMentions } from '@ext/components/MentionTextarea';
 import { PriorityBadge } from '@ext/components/PriorityPicker';
@@ -24,7 +25,7 @@ import { fileUrl, uploadFile } from '@ext/lib/share';
 import { getCommentStatus, STATUS_LABELS } from '@ext/lib/status-ui';
 import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
-import type { AnnotationOp, CommentPriority, DrawOp } from '@ext/lib/types';
+import type { AnnotationOp, CommentOp, CommentPriority, DrawOp } from '@ext/lib/types';
 import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
 import { canBeSiteWide, isAnchorableOp, isAnnotationOp, isSiteWide, opVideoTime } from '@marklayer/types/ops';
 import { videoClock } from '@marklayer/types/text';
@@ -48,6 +49,7 @@ import {
 import { API_BASE, annotationId } from './projects';
 import { DEVICE_LABELS } from './shared';
 import { seekToOp } from './viewer/videoPlayer';
+import { viewerLink } from './viewer/viewerLink';
 import { isReadonly } from './viewer-state';
 
 /** Local time, spelled out — the detail view has the room the list row does not. */
@@ -381,6 +383,11 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
   );
 }
 
+/** Its own component, so anchors moving re-render this and not the comment above it. */
+function LostNote({ op }: { op: CommentOp }) {
+  return viewerLink.resolved.value.get(op.id)?.lost ? <LostAnchorNote op={op} class="mt-item" /> : null;
+}
+
 /** The body of the annotation, in whatever shape its tool actually produced. */
 function DetailBody({ item }: { item: AnnotationItem }) {
   if (item.kind === 'comment') {
@@ -393,6 +400,7 @@ function DetailBody({ item }: { item: AnnotationItem }) {
           <MentionText text={item.op.text} mentions={item.op.mentions} />
         </p>
         <CommentMedia op={item.op} resolveUrl={fileUrl} />
+        <LostNote op={item.op} />
       </>
     );
   }

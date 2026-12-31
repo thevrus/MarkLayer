@@ -61,10 +61,7 @@ function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number 
         <div
           role="img"
           aria-label={`Site-wide comment from ${from}`}
-          class="relative w-7 h-7 rounded-full text-white grid place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2
-                 shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
-                 transition-[box-shadow] duration-ml-fast ease-out
-                 group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]"
+          class={cn(geist.pin, geist.pinRing, geist.pinHover, 'text-white')}
           style={{ background: op.color, scale: compactChrome.value ? String(1 / cssScale.value) : undefined }}
         >
           {/* A globe, not the number: that number counts comments on the page it came from. */}

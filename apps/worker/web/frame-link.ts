@@ -21,6 +21,8 @@ import {
 export interface Picked {
   target?: TargetElement;
   pdf?: PageAnchor;
+  /** The far corner of the box that was picked, on a document. */
+  pdfEnd?: PageAnchor;
 }
 
 /** Long enough for any page that is answering; past it the frame has no agent, which leaves nothing to bind to. */
@@ -105,7 +107,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         const reply = pending.get(message.req);
         if (reply?.kind !== 'pick' || !follow(message.doc)) return;
         pending.delete(message.req);
-        reply.settle({ target: message.target, pdf: message.pdf });
+        reply.settle({ target: message.target, pdf: message.pdf, pdfEnd: message.pdfEnd });
         break;
       }
       case FRAME_MESSAGE.resolved: {
@@ -174,12 +176,14 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
       x,
       y,
       anchor,
+      end,
       orBody = false,
     }: {
       key: string;
       x: number;
       y: number;
       anchor?: { x: number; y: number };
+      end?: { x: number; y: number };
       orBody?: boolean;
     }): Promise<Picked | null> => {
       const req = nextReq++;
@@ -187,7 +191,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
       const picked = doc
         ? await ask<Picked>({
             req,
-            command: { type: AGENT_COMMAND.pick, req, x, y, anchor, orBody },
+            command: { type: AGENT_COMMAND.pick, req, x, y, anchor, end, orBody },
             reply: (settle) => ({ kind: 'pick', settle }),
           })
         : {};

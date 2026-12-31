@@ -1,3 +1,4 @@
+import { type CommentSpot, commentCenter, commentRect, REGION_STROKE } from '@marklayer/types/ops';
 import { paintRedactions, shootRedacted } from './redact';
 import { inView, opBounds, renderOp } from './renderer';
 import type { DrawOp } from './types';
@@ -17,27 +18,32 @@ export interface Box {
 }
 
 /** CSS px kept around a pin: the element it names plus enough of its surroundings to place it. */
-const SHOT_SIZE = { width: 800, height: 500 };
+export const SHOT_SIZE = { width: 800, height: 500 };
 /** A stalled capture or upload gives up after this long, so it never holds a comment back. */
 const SHOT_TIMEOUT_MS = 10_000;
 const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
 /** The pin's dot in the shot, in CSS px, so it reads the same at any device pixel ratio. */
 const MARKER_RADIUS = 7;
+/** CSS px of page kept around a region bigger than the usual shot. */
+const REGION_MARGIN = 40;
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(Math.max(n, lo), hi);
 
 /**
  * The box to shoot around a pin, in the same coordinates as `pin` and `viewport`.
  * Slid rather than shrunk at an edge, so a pin near the corner sits off-centre in a
- * full-size shot instead of at the middle of a sliver.
+ * full-size shot instead of at the middle of a sliver. A region is centred, and widens
+ * the shot when it would not fit.
  */
-export function pinCrop({ pin, viewport }: { pin: { x: number; y: number }; viewport: Box }): Box {
-  const width = Math.min(SHOT_SIZE.width, viewport.width);
-  const height = Math.min(SHOT_SIZE.height, viewport.height);
+export function pinCrop({ pin, viewport }: { pin: CommentSpot; viewport: Box }): Box {
+  const { region } = pin;
+  const width = Math.min(Math.max(SHOT_SIZE.width, (region?.width ?? 0) + REGION_MARGIN * 2), viewport.width);
+  const height = Math.min(Math.max(SHOT_SIZE.height, (region?.height ?? 0) + REGION_MARGIN * 2), viewport.height);
+  const center = commentCenter(pin);
   return {
-    x: clamp(pin.x - width / 2, viewport.x, viewport.x + viewport.width - width),
-    y: clamp(pin.y - height / 2, viewport.y, viewport.y + viewport.height - height),
+    x: clamp(center.x - width / 2, viewport.x, viewport.x + viewport.width - width),
+    y: clamp(center.y - height / 2, viewport.y, viewport.y + viewport.height - height),
     width,
     height,
   };
@@ -104,7 +110,7 @@ export function snapshotPin({
 }: {
   /** The pixels of `crop` with no MarkLayer UI in them, at whatever density the platform gives. */
   shoot: (crop: Box) => Promise<ImageBitmap>;
-  pin: { x: number; y: number };
+  pin: CommentSpot;
   /** The visible area, in `pin`'s coordinates; only what the author could see is shot. */
   viewport: Box;
   color: string;
@@ -137,6 +143,19 @@ export function snapshotPin({
     layer.width = 0;
   };
   const drawPin = (ctx: CanvasRenderingContext2D, perCssPx: number) => {
+    const box = commentRect(pin);
+    if (box) {
+      ctx.lineWidth = REGION_STROKE.width * perCssPx;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(REGION_STROKE.dash.map((n) => n * perCssPx));
+      ctx.strokeRect(
+        (box.x - crop.x) * perCssPx,
+        (box.y - crop.y) * perCssPx,
+        box.width * perCssPx,
+        box.height * perCssPx,
+      );
+      ctx.setLineDash([]);
+    }
     ctx.beginPath();
     ctx.arc((pin.x - crop.x) * perCssPx, (pin.y - crop.y) * perCssPx, MARKER_RADIUS * perCssPx, 0, Math.PI * 2);
     ctx.fillStyle = color;

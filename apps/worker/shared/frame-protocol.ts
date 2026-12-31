@@ -75,6 +75,8 @@ export const anchorResultSchema = z.object({
   scaleX: z.number(),
   scaleY: z.number(),
   strategy: z.nullable(z.enum(['primary', 'text', 'page'])),
+  /** The page has loaded without the element this was bound to. */
+  lost: z.optional(z.boolean()),
   /** The quote's line boxes now, in doc px, when its words were found. */
   rects: z.optional(z.array(selectionRectSchema)),
 });
@@ -202,6 +204,7 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     doc: z.string(),
     target: z.optional(targetElementSchema),
     pdf: z.optional(pageAnchorSchema),
+    pdfEnd: z.optional(pageAnchorSchema),
   }),
   z.object({ type: z.literal(FRAME_MESSAGE.resolved), req: z.number(), doc: z.string(), result: anchorResultSchema }),
   z.object({
@@ -244,6 +247,8 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     x: z.number(),
     y: z.number(),
     anchor: z.optional(z.object({ x: z.number(), y: z.number() })),
+    /** The far corner of the box being bound, which a document anchors as well. */
+    end: z.optional(z.object({ x: z.number(), y: z.number() })),
     /** An empty spot binds to the body rather than to nothing, as a dragged pin does. */
     orBody: z.boolean(),
   }),

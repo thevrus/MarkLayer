@@ -1,4 +1,4 @@
-import { applyAnchorDelta } from '@ext/lib/anchor';
+import { applyAnchorDelta, isAnchorLost } from '@ext/lib/anchor';
 import { bumpAnchorGeneration } from '@ext/lib/anchor-generation';
 import { frameScroller, scrollOffset } from '@ext/lib/scroller';
 import { captureTarget, pickElementAtPoint } from '@ext/lib/selector';
@@ -18,6 +18,9 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
   }
   const ctx = { doc, win: doc.defaultView ?? undefined };
   const { x, y, dx, dy, scaleX, scaleY, strategy } = applyAnchorDelta(target, { docX, docY }, ctx);
+  // Until the page has loaded, a missing element may just be late.
+  const lost =
+    (doc.readyState === 'complete' && isAnchorLost({ target, strategy, fallback: { docX, docY } })) || undefined;
   // A PDF's text layer is rebuilt on every zoom; its selections keep scaling stored boxes.
   const found =
     job.quote &&
@@ -25,7 +28,7 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
     quoteRects({ target, exact: job.quote.exact, quote: job.quote.context, fallback: { docX, docY }, ctx });
   return found
     ? { id, x, y, dx, dy, scaleX, scaleY, strategy, rects: found.rects }
-    : { id, x, y, dx, dy, scaleX, scaleY, strategy };
+    : { id, x, y, dx, dy, scaleX, scaleY, strategy, lost };
 }
 
 /**
@@ -91,15 +94,19 @@ export function anchorKeeper({
     x,
     y,
     anchor,
+    end,
     orBody,
   }: {
     x: number;
     y: number;
     anchor?: { x: number; y: number };
+    end?: { x: number; y: number };
     orBody: boolean;
   }) => {
     const at = anchor ?? { x, y };
-    if (isPagedDocument(doc)) return { pdf: capturePageAnchorIn({ doc, ...at }) };
+    if (isPagedDocument(doc)) {
+      return { pdf: capturePageAnchorIn({ doc, ...at }), pdfEnd: end && capturePageAnchorIn({ doc, ...end }) };
+    }
     const o = scrollOffset(window);
     const frame = frameScroller(doc);
     const picked = pickElementAtPoint(x - o.x, y - o.y, doc);

@@ -25,6 +25,19 @@ const ctlShape = (size: string, radius: string) =>
 export const GLYPH = { size: 16, strokeWidth: 1.5 } as const;
 
 export const geist = {
+  /** A comment pin's shape and number, wherever one is drawn: a disc with one sharp corner. */
+  pin: 'w-7 h-7 rounded-full rounded-bl-xs grid place-items-center text-meta font-semibold',
+
+  /** The surface-coloured ring and tight shadow that lift a filled pin off the page. */
+  pinRing: 'shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]',
+
+  /** A pin that answers the pointer, inside `group/pin`: its ring thickens on hover, and a finger gets a wider target. */
+  pinHover: trim(`
+    relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2
+    transition-[box-shadow] duration-ml-fast ease-out
+    group-hover/pin:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]
+  `),
+
   /** Floating shell. `shadow-menu` opens with a 1px ring, so no border here. */
   surface: trim(`
     bg-(--ds-background-100)

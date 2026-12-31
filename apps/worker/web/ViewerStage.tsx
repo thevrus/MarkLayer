@@ -1,8 +1,10 @@
 import { CommentPopover, CommentSheet } from '@ext/components/CommentPopover';
 import { PanLayer } from '@ext/components/PanLayer';
+import { RegionBox } from '@ext/components/RegionBox';
 import { operations, redacts } from '@ext/lib/ops';
 import { snapshotPin } from '@ext/lib/pin-shot';
 import { color, lineWidth } from '@ext/lib/prefs';
+import { useRegionDrag } from '@ext/lib/region-drag';
 import { fileUrl, transcribeFile, uploadFile } from '@ext/lib/share';
 import { makeTextOp } from '@ext/lib/text-op';
 import { activeTool, panScrollBy } from '@ext/lib/tool-state';
@@ -10,7 +12,9 @@ import { toolPaintsCanvas } from '@ext/lib/tools';
 import { useCopyToClipboard } from '@ext/lib/useCopy';
 import { CHROME_STORE_URL } from '@marklayer/brand';
 import { displayHost, isHostedPagePath, isUploadPath } from '@marklayer/brand/links';
+import { type CommentSpot, commentCenter, regionEnd } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
+import type { ReadonlySignal } from '@preact/signals';
 import { Loader2 } from 'lucide-preact';
 import { FRAME_SANDBOX } from '../shared/frame-protocol';
 import { AnnotationPanel, AnnotationSheet, DockedAnnotationPanel } from './AnnotationPanel';
@@ -372,6 +376,15 @@ function PageSurface() {
   const { canvasCoords, startDrawing } = actions;
   const { canvasRef, frameRef, innerRef } = meta;
   const modes = pointerModes();
+  const placeComment = (at: CommentSpot) => {
+    commentPopover.value = { ...at, snapshot: shootPin({ frame: frameRef.current, at }) };
+  };
+  const drag = useRegionDrag({
+    toDoc: canvasCoords,
+    onDraw: (spot) => {
+      if (activeTool.peek() === 'comment') placeComment(spot);
+    },
+  });
 
   return (
     <div
@@ -406,6 +419,7 @@ function PageSurface() {
 
       <div
         class="absolute inset-0"
+        {...drag.handlers}
         style={{ pointerEvents: modes.comment ? 'auto' : 'none', cursor: modes.comment ? 'crosshair' : 'default' }}
         onClick={(e) => {
           if (modes.tool !== 'comment') return;
@@ -415,8 +429,7 @@ function PageSurface() {
             showAnnotationPanel.value = false;
             return;
           }
-          const at = canvasCoords(e);
-          commentPopover.value = { ...at, snapshot: shootPin({ frame: frameRef.current, at }) };
+          placeComment(canvasCoords(e));
         }}
       >
         <PlacedMarks
@@ -425,6 +438,7 @@ function PageSurface() {
           render={(op, scrollY) => <WebCommentPin op={op} scrollY={scrollY} movable />}
         />
         <WebSitePins />
+        <DraftRegion drawing={drag.drawing} />
       </div>
 
       <AnchoredOps />
@@ -438,8 +452,19 @@ function PageSurface() {
   );
 }
 
+/** The region being dragged out, then the one its open composer is about. */
+function DraftRegion({ drawing }: { drawing: ReadonlySignal<CommentSpot | null> }) {
+  const spot = drawing.value ?? commentPopover.value;
+  if (!spot?.region) return null;
+  return (
+    <ScrollPlane>
+      <RegionBox spot={{ ...spot, y: spot.y - iframeScrollY.value }} color={color.value} />
+    </ScrollPlane>
+  );
+}
+
 /** Starts the screenshot around a new pin, of what is on screen in the frame right now. */
-function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: number; y: number } }) {
+function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: CommentSpot }) {
   // `clientWidth`, not `innerWidth`: the shot is cut from the root's own box, which stops short of the scrollbar.
   // The agent's report is the first choice, but it only speaks once anchors resolve: a
   // pin dropped before that, or on a page whose agent never reports, shot a zero-size
@@ -477,7 +502,12 @@ function PendingComment() {
   const draft = {
     at,
     capture: async () => ({
-      ...(await viewerLink.pick({ key: `comment:${at.x}:${at.y}`, x: at.x, y: at.y })),
+      ...(await viewerLink.pick({
+        key: `comment:${at.x}:${at.y}`,
+        ...commentCenter(at),
+        anchor: { x: at.x, y: at.y },
+        end: regionEnd(at),
+      })),
       captureViewport: frameViewport(),
     }),
     push: pushDeviceOp,

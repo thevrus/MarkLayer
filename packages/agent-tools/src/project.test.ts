@@ -50,6 +50,11 @@ describe('projectAnnotation — comment', () => {
     });
   });
 
+  test('hands over the whole box of a comment that was dragged out', () => {
+    const boxed = commentOpSchema.parse({ ...comment, x: 110, region: { width: 100, height: 40 } });
+    expect(projectAnnotation(boxed, API_BASE)).toMatchObject({ rect: { x: 10, y: 20, width: 100, height: 40 } });
+  });
+
   test('hands over the page anchor of a mark on an uploaded image or PDF', () => {
     const pdf = { page: 2, x: 0.94, y: 0.27 };
     const onFile = commentOpSchema.parse({ ...comment, pdf });
@@ -67,6 +72,15 @@ describe('projectAnnotation — comment', () => {
     });
     expect(projectAnnotation(onFile, API_BASE)).toMatchObject({ pageAnchor: pdf });
     expect(projectAnnotation(areaOnFile, API_BASE)).toMatchObject({ pageAnchor: pdf });
+  });
+
+  test('hands over both corners of a box dragged out on an image or PDF', () => {
+    const [pdf, pdfEnd] = [
+      { page: 1, x: 0.8, y: 0.2 },
+      { page: 1, x: 0.3, y: 0.5 },
+    ];
+    const boxed = commentOpSchema.parse({ ...comment, pdf, pdfEnd, region: { width: 100, height: 40 } });
+    expect(projectAnnotation(boxed, API_BASE)).toMatchObject({ pageAnchor: pdf, pageAnchorEnd: pdfEnd });
   });
 
   test('hands an area its screenshot as a fetchable URL', () => {

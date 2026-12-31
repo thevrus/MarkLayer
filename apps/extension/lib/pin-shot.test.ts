@@ -15,6 +15,14 @@ describe('pinCrop', () => {
     expect(pin.y).toBeLessThanOrEqual(crop.y + crop.height);
   });
 
+  test('widens to hold a region bigger than the usual shot', () => {
+    const crop = pinCrop({ pin: { x: 1100, y: 1050, region: { width: 1000, height: 600 } }, viewport });
+    expect(crop.x).toBeLessThan(100);
+    expect(crop.x + crop.width).toBeGreaterThan(1100);
+    expect(crop.y).toBeLessThan(1050);
+    expect(crop.y + crop.height).toBeGreaterThan(1650);
+  });
+
   test('never asks for more than the viewport holds', () => {
     const crop = pinCrop({ pin: { x: 150, y: 1200 }, viewport: { x: 0, y: 1000, width: 375, height: 300 } });
     expect(crop).toEqual({ x: 0, y: 1000, width: 375, height: 300 });

@@ -524,6 +524,8 @@ const WORKING_A_ROOM =
   'On an image or PDF, comments and areas carry `pageAnchor` instead: the page and a point as fractions of its ' +
   'size (a comment pin, an area top-left corner); fetch the file and look there. ' +
   'On an uploaded video they also carry `videoTime`, the second they are about. ' +
+  'A comment that also has `pageAnchorEnd` is about a whole box: `pageAnchor` is its top-right corner and ' +
+  '`pageAnchorEnd` its bottom-left. ' +
   'A comment with `scope: "site"` is about an element every page shares (a header, a nav, a footer): fix the ' +
   'shared component, not only the page in its `url`. ' +
   'A selection annotation may also carry a `suggestion`: the exact text the reviewer wants in place of its ' +
