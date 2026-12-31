@@ -19,7 +19,6 @@
     "test": {
       "dependsOn": ["^build"]
     },
-    // Its spacing test reads every app's source, which its own inputs do not cover.
     "@marklayer/ui#test": {
       "dependsOn": ["^build"],
       "cache": false
