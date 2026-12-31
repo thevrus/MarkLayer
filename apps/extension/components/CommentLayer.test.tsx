@@ -119,6 +119,88 @@ test('Post keeps the element geometry from the click, not from after a reflow', 
   expect({ x: op.target?.offsetX, y: op.target?.offsetY }).toEqual({ x: 40, y: 20 });
 });
 
+function pressEscape() {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'getModifierState', { value: () => false });
+  window.dispatchEvent(event);
+}
+
+describe('dragging out a region', () => {
+  const press = (type: string, x: number, y: number, init: PointerEventInit = {}) =>
+    act(() => {
+      root.firstElementChild?.dispatchEvent(
+        new PointerEvent(type, {
+          clientX: x,
+          clientY: y,
+          pointerId: 1,
+          isPrimary: true,
+          pointerType: 'mouse',
+          bubbles: true,
+          ...init,
+        }),
+      );
+    });
+  const click = (x: number, y: number) =>
+    act(() => {
+      root.firstElementChild?.dispatchEvent(
+        new MouseEvent('click', { clientX: x, clientY: y, bubbles: true, cancelable: true }),
+      );
+    });
+  const box = () => root.querySelector<SVGElement>('[data-region]');
+
+  beforeEach(() => {
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [target] });
+  });
+
+  test('posts one comment pinned to the top-right corner, whichever way it was dragged', async () => {
+    press('pointerdown', 260, 180);
+    press('pointermove', 200, 150);
+    press('pointerup', 140, 120);
+    // The browser's own click after the drag must not replace the region with a bare pin.
+    click(140, 120);
+    expect(box()?.style.width).toBe('120px');
+    const field = draft().querySelector('textarea');
+    if (!field) throw new Error('no field');
+    act(() => {
+      field.value = 'Crowded';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button('Post').click());
+    for (let i = 0; i < 50 && !operations.peek().length; i++) await settle();
+    expect(operations.peek()).toHaveLength(1);
+    expect(operations.peek()[0]).toMatchObject({ tool: 'comment', x: 260, y: 120, region: { width: 120, height: 60 } });
+
+    // The element doubles in width: the region covers the same share of it.
+    rect = new DOMRect(100, 100, 400, 100);
+    act(() => {
+      hostMutationTick.value++;
+    });
+    expect(box()?.style.width).toBe('240px');
+  });
+
+  test('a press that barely moves is still a click', () => {
+    press('pointerdown', 140, 120);
+    press('pointermove', 143, 122);
+    press('pointerup', 143, 122);
+    click(143, 122);
+    expect(draft()).toBeTruthy();
+    expect(box()).toBeNull();
+  });
+
+  test('Escape drops the box and opens nothing', () => {
+    press('pointerdown', 140, 120);
+    press('pointermove', 240, 220);
+    expect(box()).not.toBeNull();
+    act(() => {
+      pressEscape();
+    });
+    press('pointerup', 240, 220);
+    click(240, 220);
+    expect(box()).toBeNull();
+    expect(root.querySelector('[aria-label="New comment"]')).toBeNull();
+  });
+});
+
 describe('the pin screenshot', () => {
   let uploads: string[];
   const realFetch = globalThis.fetch;

@@ -2,6 +2,7 @@ import { buildAnnotationsPrompt, openAnnotationCount } from '@marklayer/agent-to
 import {
   applyOpPatch,
   type CaptureViewport,
+  type CommentSpot,
   canBeSiteWide,
   isAnnotationOp,
   isReviewOp,
@@ -330,13 +331,14 @@ export function pinMovePatch({
   anchors,
   captureViewport,
 }: {
-  op: Pick<CommentOp, 'target' | 'pdf'>;
-  to: Point;
-  anchors: { target?: TargetElement; pdf?: PageAnchor };
+  op: Pick<CommentOp, 'target' | 'pdf' | 'pdfEnd'>;
+  /** With its region at the size it shows now: the new anchor scales from here, not from the first capture. */
+  to: CommentSpot;
+  anchors: { target?: TargetElement; pdf?: PageAnchor; pdfEnd?: PageAnchor };
   captureViewport: CaptureViewport;
 }): Record<string, unknown> | null {
-  if ((op.target && !anchors.target) || (op.pdf && !anchors.pdf)) return null;
-  return { x: to.x, y: to.y, ...anchors, captureViewport };
+  if ((op.target && !anchors.target) || (op.pdf && !anchors.pdf) || (op.pdfEnd && !anchors.pdfEnd)) return null;
+  return { ...to, ...anchors, captureViewport };
 }
 
 /** Re-anchor a dropped pin here and on the wire. False when refused, or when the drop lost the pin's anchor. */
@@ -347,7 +349,7 @@ export function movePin({ opId, ...drop }: { opId: string } & Omit<Parameters<ty
   if (!patch) return false;
   // A pin dropped onto a redaction must not carry the hidden element's text out, as a new one would not.
   const scrubbed = scrubUnderRedactions({
-    op: { ...op, ...drop.anchors, x: drop.to.x, y: drop.to.y },
+    op: { ...op, ...drop.anchors, ...drop.to },
     boxes: redactionBoxesNow(),
   });
   const target = 'target' in scrubbed ? scrubbed.target : undefined;

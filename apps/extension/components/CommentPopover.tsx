@@ -1,4 +1,4 @@
-import type { CaptureViewport, CommentPriority, TargetElement } from '@marklayer/types/ops';
+import type { CaptureViewport, CommentPriority, CommentSpot, TargetElement } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
 import { nanoid } from 'nanoid';
@@ -28,8 +28,8 @@ import { useVideoNote, VideoButton, VideoDraft, VideoLive } from './VideoNote';
 import { useVoiceNote, VoiceButton, VoiceDraft } from './VoiceNote';
 
 interface DraftProps {
-  /** Point the comment is pinned to, in the annotated page's document space. */
-  at: { x: number; y: number };
+  /** Point the comment is pinned to, and its region if one was dragged out, in the annotated page's document space. */
+  at: CommentSpot;
   /** Bind the point to the element under it so the pin survives a reflow; the web viewer asks its frame, async. */
   capture: () =>
     | { target?: TargetElement; captureViewport: CaptureViewport }
@@ -126,6 +126,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
           has_voice: voice.id.value !== null,
           has_video: video.id.value !== null,
           has_priority: priority.value !== undefined,
+          has_region: at.region !== undefined,
           site_wide: scope === 'site',
           mentions: mentioned?.length ?? 0,
         });
@@ -140,6 +141,7 @@ function useCommentDraft({ at, capture, push, onClose, media }: DraftProps) {
           text: txt ?? '',
           x: at.x,
           y: at.y,
+          region: at.region,
           color: color.value,
           lineWidth: lineWidth.value,
           ts: Date.now(),

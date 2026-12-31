@@ -1,6 +1,6 @@
 import { mcpEndpoint, parseRoomRef as roomIdIn } from '@marklayer/brand/links';
 import type { AnnotationOp, CommentStatus, DrawOp, QuestionOp, StepOp } from '@marklayer/types/ops';
-import { isRootAnnotation, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
+import { commentRect, isRootAnnotation, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
 import { attachmentUrl, attachmentUrls, formatStyleEdit, noteOf, oneLine } from './prompt';
 import type { PreviewCreated, RoomOps, WatchEvent } from './room-core';
 import {
@@ -79,6 +79,8 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       ...common,
       text: op.text,
       position: { x: op.x, y: op.y },
+      // Dragged out rather than clicked: the comment is about this whole box, and `position` is its corner.
+      ...(op.region ? { rect: commentRect(op) } : {}),
       url: op.meta?.url ?? null,
       // `site`: about an element every page shares, so `url` is only where it was noticed.
       scope: op.scope ?? 'page',
@@ -88,6 +90,8 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
       // On an uploaded image or PDF: the page and the mark as fractions of its width and height.
       // `position` is in viewer pixels, so this is the only zoom-independent way back to the file.
       pageAnchor: op.pdf ?? null,
+      // The box's other corner: `pageAnchor` is its top-right, this its bottom-left.
+      ...(op.pdfEnd ? { pageAnchorEnd: op.pdfEnd } : {}),
       attachments: attachmentUrls({ ids: op.attachments, apiBase }),
       // The recording behind `text`, which is its transcript and may be empty if transcription failed.
       voice: op.voice ? attachmentUrl({ id: op.voice, apiBase }) : null,

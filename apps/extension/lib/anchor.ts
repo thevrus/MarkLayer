@@ -1,4 +1,4 @@
-import type { SelectionRect, TargetElement } from '@marklayer/types/ops';
+import type { CommentRegion, CommentSpot, SelectionRect, TargetElement } from '@marklayer/types/ops';
 import { anchorGeneration } from './anchor-generation';
 import { scrollOffset } from './scroller';
 import { textFingerprint } from './selector';
@@ -148,23 +148,32 @@ function projectAnchor({
   };
 }
 
+/**
+ * Where in its element's box a mark was left; null when it was never bound to one. Legacy ops
+ * without `offsetX/Y` get it from `fallback`, the stored doc-px point, and the captured rect.
+ */
+function anchorOffset({
+  target,
+  fallback,
+}: {
+  target: AnchorTarget | undefined;
+  fallback?: { docX: number; docY: number };
+}): { offsetX: number; offsetY: number } | null {
+  if (!target?.selector) return null;
+  const { offsetX, offsetY, rect } = target;
+  if (offsetX !== undefined && offsetY !== undefined) return { offsetX, offsetY };
+  return rect && fallback ? { offsetX: fallback.docX - rect.x, offsetY: fallback.docY - rect.y } : null;
+}
+
 // Reproject an op's element anchor against the element's CURRENT rect.
-// `fallback` is the stored doc-px anchor; for legacy ops without offsetX/Y we
-// reconstruct the offset from `fallback - target.rect.topLeft` so they still
-// re-anchor against layout shifts.
 export function resolveAnchorPoint(
   target: AnchorTarget | undefined,
   ctx?: AnchorContext,
   fallback?: { docX: number; docY: number },
 ): ResolvedAnchor | null {
-  if (!target?.selector) return null;
-  let offsetX = target.offsetX;
-  let offsetY = target.offsetY;
-  if ((offsetX === undefined || offsetY === undefined) && target.rect && fallback) {
-    offsetX = fallback.docX - target.rect.x;
-    offsetY = fallback.docY - target.rect.y;
-  }
-  if (offsetX === undefined || offsetY === undefined) return null;
+  const offset = anchorOffset({ target, fallback });
+  if (!target || !offset) return null;
+  const { offsetX, offsetY } = offset;
   const doc = ctx?.doc ?? document;
   const win = ctx?.win ?? doc.defaultView ?? window;
 
@@ -194,6 +203,17 @@ export function resolveAnchorPoint(
   const rect = el.getBoundingClientRect();
   return projectAnchor({ el, rect, win, target, offsetX, offsetY, strategy });
 }
+
+/** Whether a mark was bound to an element that is no longer on the page; one never bound to any is not lost. */
+export const isAnchorLost = ({
+  target,
+  strategy,
+  fallback,
+}: {
+  target: AnchorTarget | undefined;
+  strategy: AnchorStrategy | null;
+  fallback: { docX: number; docY: number };
+}): boolean => strategy === null && anchorOffset({ target, fallback }) !== null;
 
 // Returns the resolved point plus the delta from the op's stored anchor —
 // callers shift either a single point (pin) or a multi-rect shape by the
@@ -318,6 +338,23 @@ export function reprojectBox({
 }): { x: number; y: number; width: number; height: number; strategy: AnchorStrategy | null } {
   const delta = applyAnchorDelta(target, { docX: Math.min(startX, endX), docY: Math.min(startY, endY) }, ctx);
   return boxFromDelta({ startX, startY, endX, endY, delta });
+}
+
+/** A comment's region at its element's current size; its corner is the pin, which re-anchors as a point. */
+export const scaleRegion = ({
+  region,
+  delta,
+}: {
+  region: CommentRegion | undefined;
+  delta: Pick<AnchorDelta, 'scaleX' | 'scaleY'>;
+}): CommentRegion | undefined => region && { width: region.width * delta.scaleX, height: region.height * delta.scaleY };
+
+/** A comment's pin and region where its element has them now, in document coordinates. */
+export function resolveSpot({ target, spot }: { target: AnchorTarget | undefined; spot: CommentSpot }): CommentSpot & {
+  strategy: AnchorStrategy | null;
+} {
+  const delta = applyAnchorDelta(target, { docX: spot.x, docY: spot.y });
+  return { x: delta.x, y: delta.y, region: scaleRegion({ region: spot.region, delta }), strategy: delta.strategy };
 }
 
 /** `reprojectBox` given its top-left corner's resolved delta. */

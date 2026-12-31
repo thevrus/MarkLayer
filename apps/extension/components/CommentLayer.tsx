@@ -1,8 +1,8 @@
-import type { CaptureViewport, TargetElement } from '@marklayer/types/ops';
+import { type CaptureViewport, type CommentSpot, commentCenter, type TargetElement } from '@marklayer/types/ops';
 import { cn } from '@marklayer/ui/cn';
-import { useSignalEffect } from '@preact/signals';
-import { useCallback, useState } from 'preact/hooks';
-import { applyAnchorDelta } from '../lib/anchor';
+import { type ReadonlySignal, useSignalEffect } from '@preact/signals';
+import { useState } from 'preact/hooks';
+import { applyAnchorDelta, resolveSpot } from '../lib/anchor';
 import { checkRequest, flashAnnotation } from '../lib/checkFix';
 import { host } from '../lib/host-config';
 import { hostMutationTick, scrollTick } from '../lib/host-mutations';
@@ -11,16 +11,17 @@ import { snapshotPin } from '../lib/pin-shot';
 import { MARKER_LAYER } from '../lib/popover';
 import { color } from '../lib/prefs';
 import { viewportRedactions } from '../lib/redact';
+import { useRegionDrag } from '../lib/region-drag';
 import { scrollOffset, scrollPageTo, toClient, toDoc } from '../lib/scroller';
 import { captureTarget, pickElementAtPoint } from '../lib/selector';
 import { fileUrl, transcribeFile, uploadFile } from '../lib/share';
 import { activeTool } from '../lib/tool-state';
 import { CommentPin } from './CommentPin';
 import { CommentPopover } from './CommentPopover';
+import { RegionBox } from './RegionBox';
 
 interface PopoverState {
-  x: number;
-  y: number;
+  spot: CommentSpot;
   /** Taken at the click: the page can reflow or zoom before Post, and the anchor must match what was clicked. */
   target: TargetElement | undefined;
   captureViewport: CaptureViewport;
@@ -44,11 +45,12 @@ export function CommentLayer() {
     flashAnnotation(id);
   });
 
-  const onClick = useCallback((e: MouseEvent) => {
+  const place = (spot: CommentSpot) => {
     if (activeTool.value !== 'comment') return;
-    const { x, y } = toDoc({ x: e.clientX, y: e.clientY });
-    const el = pickElementAtPoint(e.clientX, e.clientY);
-    const target = el ? captureTarget({ el, anchor: { x, y } }) : undefined;
+    const pin = { ...spot, ...toClient(spot) };
+    const center = commentCenter(pin);
+    const el = pickElementAtPoint(center.x, center.y);
+    const target = el ? captureTarget({ el, anchor: { x: spot.x, y: spot.y } }) : undefined;
     const captureViewport = { width: innerWidth, height: innerHeight };
     const shoot = host.capabilities.capture;
     // Read at the click: the page can scroll before the async capture lands.
@@ -56,15 +58,20 @@ export function CommentLayer() {
     const snapshot = shoot
       ? snapshotPin({
           shoot,
-          pin: { x: e.clientX, y: e.clientY },
+          pin,
           viewport: { x: 0, y: 0, width: innerWidth, height: innerHeight },
           color: color.value,
           redactions: viewportRedactions,
           marks,
         })
       : Promise.resolve(null);
-    setPopover({ x, y, target, captureViewport, snapshot });
-  }, []);
+    setPopover({ spot, target, captureViewport, snapshot });
+  };
+
+  const drag = useRegionDrag({
+    toDoc: (e) => toDoc({ x: e.clientX, y: e.clientY }),
+    onDraw: place,
+  });
 
   return (
     <>
@@ -72,7 +79,8 @@ export function CommentLayer() {
           toolbar while a card is held, and a lifted capture would take the toolbar's clicks. */}
       <div
         class="fixed inset-0 z-2147483646"
-        onClick={onClick}
+        onClick={(e) => place(toDoc({ x: e.clientX, y: e.clientY }))}
+        {...drag.handlers}
         style={{
           pointerEvents: activeTool.value === 'comment' ? 'auto' : 'none',
           cursor: activeTool.value === 'comment' ? 'crosshair' : 'default',
@@ -83,30 +91,43 @@ export function CommentLayer() {
           <CommentPin key={c.id} op={c} />
         ))}
 
+        <Drawing drawing={drag.drawing} />
         {popover && <Draft popover={popover} onClose={() => setPopover(null)} />}
       </div>
     </>
   );
 }
 
+/** The box being dragged out. Its own component so a move re-renders it and not the pins. */
+function Drawing({ drawing }: { drawing: ReadonlySignal<CommentSpot | null> }) {
+  scrollTick.value;
+  const spot = drawing.value;
+  return spot && <RegionBox spot={{ ...spot, ...toClient(spot) }} color={color.value} />;
+}
+
 /** Its own component so scroll and reflow re-render the open card, not every pin beside it. */
 function Draft({ popover, onClose }: { popover: PopoverState; onClose: () => void }) {
   scrollTick.value;
   hostMutationTick.value;
-  const { target, captureViewport } = popover;
+  const { spot, target, captureViewport } = popover;
+  const now = resolveSpot({ target, spot });
+  const anchorAt = toClient(now);
   return (
-    <CommentPopover
-      at={{ x: popover.x, y: popover.y }}
-      anchorAt={toClient(applyAnchorDelta(target, { docX: popover.x, docY: popover.y }))}
-      capture={() => ({ target, captureViewport })}
-      push={pushOp}
-      onClose={onClose}
-      media={{
-        upload: uploadFile,
-        resolveUrl: fileUrl,
-        voice: { transcribe: transcribeFile },
-        snapshot: popover.snapshot,
-      }}
-    />
+    <>
+      <RegionBox spot={{ ...now, ...anchorAt }} color={color.value} />
+      <CommentPopover
+        at={spot}
+        anchorAt={anchorAt}
+        capture={() => ({ target, captureViewport })}
+        push={pushOp}
+        onClose={onClose}
+        media={{
+          upload: uploadFile,
+          resolveUrl: fileUrl,
+          voice: { transcribe: transcribeFile },
+          snapshot: popover.snapshot,
+        }}
+      />
+    </>
   );
 }

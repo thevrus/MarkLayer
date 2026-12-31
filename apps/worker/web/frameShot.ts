@@ -1,4 +1,4 @@
-import type { Box } from '@ext/lib/pin-shot';
+import { type Box, SHOT_SIZE } from '@ext/lib/pin-shot';
 
 /** The library's own empty placeholder, handed back for assets outside the crop so they are never fetched. */
 const OFF_CROP_ASSET = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -22,10 +22,10 @@ interface DocRect {
   bottom: number;
 }
 
-/** The crop grown by its own size on every side — the halo shadows, sticky bars and overflow bleed paint into. */
+/** The crop grown by its own size on every side, up to a usual shot's — the halo shadows, sticky bars and overflow bleed paint into. */
 function nearCrop(crop: Box): DocRect {
-  const marginX = crop.width;
-  const marginY = crop.height;
+  const marginX = Math.min(crop.width, SHOT_SIZE.width);
+  const marginY = Math.min(crop.height, SHOT_SIZE.height);
   return {
     left: crop.x - marginX,
     top: crop.y - marginY,

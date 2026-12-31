@@ -52,6 +52,8 @@ areas have no `target`; each carries `pageAnchor: { page, x, y }` instead: the
 1-based page (an image is one page) and a point as fractions of its width and
 height, the pin of a comment or the top-left corner of an area. To see what was
 marked, fetch the file and look around `x × width, y × height` on that page.
+A comment about a whole box adds `pageAnchorEnd`: `pageAnchor` is then the box's
+top-right corner and `pageAnchorEnd` its bottom-left, so look at everything between.
 Ignore `position` and `rect`: they are viewer pixels and shift with the
 reviewer's zoom. A mark dropped beside or between pages snaps to the nearest
 one, so read the text first when the point lands on empty space.

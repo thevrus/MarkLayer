@@ -1,4 +1,5 @@
 import { Tooltip } from '@ext/components/Tooltip';
+import { geist } from '@ext/lib/geist';
 import { useDismissible } from '@ext/lib/keymap';
 import { rootComments } from '@ext/lib/ops';
 import type { CommentOp, DeviceMode } from '@ext/lib/types';
@@ -192,12 +193,14 @@ function FrameChrome({
           aria-label={`Comment ${pin.op.num} on ${DEVICE_LABELS[mode].toLowerCase()}`}
           onClick={() => onPin({ pin, mode })}
           // Matches the stage's pin: flat fill, a surface ring that thickens on hover, one tight shadow.
-          class="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-none text-white text-meta font-semibold
-                 grid place-items-center cursor-pointer outline-none
-                 shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]
-                 hover:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]
-                 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-focus-color)
-                 transition-shadow duration-ml-fast ease-out"
+          class={cn(
+            geist.pin,
+            geist.pinRing,
+            'absolute -translate-x-1/2 -translate-y-1/2 border-none text-white cursor-pointer outline-none',
+            'hover:shadow-[0_0_0_3px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.3)]',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-focus-color)',
+            'transition-shadow duration-ml-fast ease-out',
+          )}
           style={{ left: left + pin.x * z, top: cy + (pin.y - scrollY) * z, background: pin.op.color }}
         >
           {pin.op.num}

@@ -12,7 +12,12 @@ import type { Tool } from '../lib/types';
 import { uiHidden, visible } from '../lib/ui-state';
 import { Tooltip } from './Tooltip';
 
-type Hint = { keys: string[]; verb: string };
+type Hint = {
+  keys: string[];
+  verb: string;
+  /** Not offered to a finger, whose drag scrolls the page. */
+  mouseOnly?: boolean;
+};
 
 const EXIT: Hint = { keys: ['Esc'], verb: 'exit' };
 
@@ -30,7 +35,7 @@ const HINTS: Partial<Record<Tool, Hint[]>> = {
     { keys: ['Alt'], verb: 'from center' },
     EXIT,
   ],
-  comment: [{ keys: ['Click'], verb: 'to pin' }, EXIT],
+  comment: [{ keys: ['Click'], verb: 'to pin' }, { keys: ['Drag'], verb: 'mark an area', mouseOnly: true }, EXIT],
   selection: [{ keys: ['Select'], verb: 'text' }, { keys: ['Double-click'], verb: 'edit text' }, EXIT],
 };
 
@@ -72,7 +77,10 @@ export function HintRow() {
       >
         <div class="flex min-w-0 items-center gap-group overflow-x-auto [scrollbar-width:none]">
           {hints.map((h) => (
-            <span key={h.keys.join('')} class="inline-flex items-center gap-item">
+            <span
+              key={h.keys.join('')}
+              class={cn('inline-flex items-center gap-item', h.mouseOnly && 'pointer-coarse:hidden')}
+            >
               <span class="inline-flex items-center gap-bond">
                 {h.keys.map((k) => (
                   <kbd key={k} class={KEYCAP}>

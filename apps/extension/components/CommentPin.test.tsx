@@ -112,7 +112,6 @@ describe('the active pin, its thread open in the sidebar', () => {
           top={10}
           flipH={false}
           flipV={false}
-          drifted={false}
           cardClass="w-[300px]"
           active={active}
           upload={async () => null}
@@ -176,5 +175,34 @@ describe('on an app-shell page, where one container scrolls and the document nev
     findPageScroller(document);
     operations.value = [];
     expect(top).toBe('100px');
+  });
+});
+
+describe('a pin whose element is gone', () => {
+  afterEach(() => {
+    operations.value = [];
+    document.getElementById('bound')?.remove();
+  });
+
+  const bound = (): CommentOp => ({
+    ...comment('open'),
+    target: { selector: '#bound', tag: 'p', markdown: '', offsetX: 1, offsetY: 1 },
+  });
+  const read = (op: CommentOp) =>
+    withPin(op, (root) => ({
+      drift: root.querySelector('[data-marker]')?.getAttribute('data-anchor-drift'),
+      note: root.querySelector('[data-lost-anchor]') !== null,
+    }));
+
+  test('says so, on the pin and in its card', () => {
+    expect(read(bound())).toEqual({ drift: 'lost', note: true });
+  });
+
+  test('stays quiet while the element is there, or when it never had one', () => {
+    const el = document.createElement('p');
+    el.id = 'bound';
+    document.body.appendChild(el);
+    expect(read(bound())).toEqual({ drift: null, note: false });
+    expect(read(comment('open'))).toEqual({ drift: null, note: false });
   });
 });

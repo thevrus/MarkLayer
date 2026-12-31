@@ -377,6 +377,38 @@ const triageable = {
 export const commentScopeSchema = z.enum(['page', 'site']);
 export type CommentScope = z.infer<typeof commentScopeSchema>;
 
+/**
+ * The box a comment is about, when it was dragged out rather than clicked. The comment's own
+ * point is the box's top-right corner, so the box follows wherever the pin goes. Document px.
+ */
+export const commentRegionSchema = z.object({
+  width: z.number().check(z.gt(0)),
+  height: z.number().check(z.gt(0)),
+});
+export type CommentRegion = z.infer<typeof commentRegionSchema>;
+
+/** Where a comment sits: its point, and the region hanging off it. */
+export type CommentSpot = Pick<CommentOp, 'x' | 'y' | 'region'>;
+
+/** The box of a comment's region, or null for one placed by a click. */
+export const commentRect = ({ x, y, region }: CommentSpot): SelectionRect | null =>
+  region ? { x: x - region.width, y, width: region.width, height: region.height } : null;
+
+/** The region's corner opposite the comment's point: the second of the two page anchors that place it on a document. */
+export function regionEnd(spot: CommentSpot): Point | undefined {
+  const box = commentRect(spot);
+  return box ? { x: box.x, y: box.y + box.height } : undefined;
+}
+
+/** What a comment is about, so what it anchors to: the middle of its region, else its point. */
+export function commentCenter(spot: CommentSpot): Point {
+  const box = commentRect(spot);
+  return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : { x: spot.x, y: spot.y };
+}
+
+/** One outline for a region live and in its screenshot, in CSS px. */
+export const REGION_STROKE = { width: 2, dash: [12, 8] } as const;
+
 export const commentOpSchema = z.object({
   ...baseOp,
   ...anchorable,
@@ -403,6 +435,9 @@ export const commentOpSchema = z.object({
   parentId: z.optional(z.string()),
   meta: z.optional(commentMetaSchema),
   scope: z.optional(commentScopeSchema),
+  region: z.optional(commentRegionSchema),
+  /** The region's bottom-left corner beside `pdf`'s top-right, so on a document its size follows the page. */
+  pdfEnd: z.optional(pageAnchorSchema),
 });
 export type CommentOp = z.infer<typeof commentOpSchema>;
 
@@ -982,7 +1017,7 @@ function contentRects(op: DrawOp): SelectionRect[] {
   if ('target' in op && op.target?.rect) rects.push(op.target.rect);
   switch (op.tool) {
     case 'comment':
-      rects.push({ x: op.x, y: op.y, width: 0, height: 0 });
+      rects.push(commentRect(op) ?? { x: op.x, y: op.y, width: 0, height: 0 });
       break;
     case 'area':
       rects.push({

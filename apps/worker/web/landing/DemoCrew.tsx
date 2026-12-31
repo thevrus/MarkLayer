@@ -87,7 +87,7 @@ function Pin({ step, at }: { step: number; at: Point }) {
   const status = step >= STEP.resolved ? 'resolved' : step === STEP.fixing ? 'in_progress' : null;
   return (
     <div
-      class="lp-crew-in absolute z-1 grid size-7 place-items-center rounded-full text-meta font-semibold text-white shadow-[0_0_0_2px_var(--ds-background-100),0_1px_2px_oklch(0_0_0/0.25)]"
+      class={cn(geist.pin, geist.pinRing, 'lp-crew-in absolute z-1 text-white')}
       style={{ left: at.x - PIN_RADIUS, top: at.y - PIN_RADIUS, background: MAYA.color }}
     >
       1

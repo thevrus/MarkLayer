@@ -47,6 +47,8 @@ test.each([
   { type: AGENT_COMMAND.anchors, jobs: 'all' },
   { type: AGENT_COMMAND.pick, req: 3, x: 10, y: 20, orBody: false },
   { type: AGENT_COMMAND.pick, req: 3, x: 10, y: 20, anchor: { x: 1, y: 2 }, orBody: true },
+  { type: AGENT_COMMAND.pick, req: 3, x: 10, y: 20, anchor: { x: 1, y: 2 }, end: { x: 0, y: 9 }, orBody: true },
+  { type: AGENT_COMMAND.pick, req: 3, x: 10, y: 20, end: { x: 0 }, orBody: true },
   { type: AGENT_COMMAND.pick, req: 3, x: 10, y: 20 },
   { type: AGENT_COMMAND.pick, req: '3', x: 10, y: 20, orBody: true },
   { type: AGENT_COMMAND.resolve, req: 4, job: { id: 'a', docX: 1, docY: 2 } },
