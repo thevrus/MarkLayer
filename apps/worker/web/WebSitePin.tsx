@@ -38,9 +38,9 @@ function openThread({ op, pageIdx }: SiteComment) {
  */
 function WebSitePin({ mirror, scrollY }: { mirror: SiteComment; scrollY: number }) {
   const { op, pageIdx, replies } = mirror;
-  const { x, y, strategy } = pointAt({ resolved: viewerLink.resolved.value, id: siteJobId(op.id), at: op });
-  // No element, no pin: the stored point belongs to another page's layout. Unanswered counts as none.
-  if (strategy === null) return null;
+  const { x, y, strategy, hidden } = pointAt({ resolved: viewerLink.resolved.value, id: siteJobId(op.id), at: op });
+  // No element showing, no pin: the stored point belongs to another page's layout. Unanswered counts as none.
+  if (strategy === null || hidden) return null;
   const left = x;
   const top = y - scrollY;
   const { flipH, flipV } = cardFlip({ x: left, y: top, reach: { x: 320, y: 240 } });

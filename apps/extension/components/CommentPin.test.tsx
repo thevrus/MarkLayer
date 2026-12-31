@@ -198,6 +198,14 @@ describe('a pin whose element is gone', () => {
     expect(read(bound())).toEqual({ drift: 'lost', note: true });
   });
 
+  test('a hidden element is reported as hidden, not gone', () => {
+    const el = document.createElement('p');
+    el.id = 'bound';
+    Object.defineProperty(el, 'getClientRects', { value: () => [] });
+    document.body.appendChild(el);
+    expect(read(bound())).toEqual({ drift: 'hidden', note: true });
+  });
+
   test('stays quiet while the element is there, or when it never had one', () => {
     const el = document.createElement('p');
     el.id = 'bound';

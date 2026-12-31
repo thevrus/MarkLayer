@@ -77,6 +77,8 @@ export const anchorResultSchema = z.object({
   strategy: z.nullable(z.enum(['primary', 'text', 'page'])),
   /** The page has loaded without the element this was bound to. */
   lost: z.optional(z.boolean()),
+  /** The element is there but not rendered, so the point is the stored one. */
+  hidden: z.optional(z.boolean()),
   /** The quote's line boxes now, in doc px, when its words were found. */
   rects: z.optional(z.array(selectionRectSchema)),
 });

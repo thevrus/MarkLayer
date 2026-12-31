@@ -82,7 +82,7 @@ describe('resolveAnchorPoint', () => {
   test('degrades to an unscaled offset when either box has no usable size', () => {
     mount('<h1 id="hero">Pricing</h1>');
     layout(pick('#hero'), { x: 0, y: 0, width: 0, height: 0 });
-    // A display:none element must not produce a division by zero.
+    // A collapsed element must not produce a division by zero.
     expect(resolveAnchorPoint(target(), ctx)).toMatchObject({ scaleX: 1, scaleY: 1, x: 40, y: 20 });
 
     mount('<h1 id="hero">Pricing</h1>');
@@ -172,6 +172,41 @@ describe('resolveAnchorPoint', () => {
   test('survives a selector the browser refuses to parse', () => {
     mount('<h1 id="hero">Pricing</h1>');
     expect(resolveAnchorPoint(target({ selector: 'h1[[[' }), ctx)).toBeNull();
+  });
+});
+
+describe('an element that is on the page but not rendered', () => {
+  const hide = (el: Element) => {
+    layout(el, { x: 0, y: 0, width: 0, height: 0 });
+    Object.defineProperty(el, 'getClientRects', { value: () => [], configurable: true });
+  };
+  const at = { docX: 140, docY: 220 };
+
+  test('keeps its mark at the stored point, and gives it back once it shows', () => {
+    mount('<h1 id="hero">Pricing</h1>');
+    const t = target();
+    hide(pick('#hero'));
+    // Found, not lost: a null strategy would refuse a phone screenshot over a redaction with nothing to cover.
+    expect(applyAnchorDelta(t, at, ctx)).toMatchObject({ x: 140, y: 220, dx: 0, strategy: 'primary', hidden: true });
+
+    layout(pick('#hero'), { x: 100, y: 260, width: 400, height: 100 });
+    const shown = applyAnchorDelta(t, at, ctx);
+    expect(shown).toMatchObject({ x: 140, y: 280 });
+    expect(shown.hidden).toBeUndefined();
+  });
+
+  test('is not called hidden when it never had a box to begin with', () => {
+    mount('<h1 id="hero">Pricing</h1>');
+    hide(pick('#hero'));
+    const boxless = target({ rect: { x: 0, y: 0, width: 0, height: 0 } });
+    expect(applyAnchorDelta(boxless, at, ctx).hidden).toBeUndefined();
+  });
+
+  test('loses a text match to the copy that is showing', () => {
+    mount('<h1 id="a">Add to cart</h1><h1 id="b">Add to cart</h1>');
+    hide(pick('#a'));
+    layout(pick('#b'), { x: 0, y: 1000, width: 400, height: 100 });
+    expect(resolveAnchorPoint(target({ selector: '#gone', text: 'Add to cart' }), ctx)?.el).toBe(pick('#b'));
   });
 });
 

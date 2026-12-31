@@ -28,6 +28,8 @@ export interface ResolvedAnchor {
   /** Current element size / captured element size (Y axis). 1 when unknown. */
   scaleY: number;
   strategy: AnchorStrategy;
+  /** The element is on the page but not rendered (a closed tab), so `x`/`y` point nowhere. */
+  hidden?: true;
   el: Element;
 }
 
@@ -44,12 +46,18 @@ const TEXT_FALLBACK_SCAN_LIMIT = 1000;
 type ResolveMemo = { el: Element; strategy: AnchorStrategy } | { failedGen: number; doc: Document };
 const RESOLVE_MEMO = new WeakMap<AnchorTarget, ResolveMemo>();
 
+/** `display: none`, on it or around it: no boxes at all, unlike an element collapsed to zero size. */
+const isUnrendered = ({ el, rect }: { el: Element; rect: DOMRect }) =>
+  rect.width === 0 && rect.height === 0 && el.getClientRects().length === 0;
+
 // Squared distance from `el`'s current center to the captured center —
 // tiebreaker when text-fingerprint matches multiple nodes.
 function distanceToCaptured(el: Element, target: AnchorTarget, win: Window): number {
   const cap = target.rect;
   if (!cap) return Number.POSITIVE_INFINITY;
   const r = el.getBoundingClientRect();
+  // A hidden twin sits at 0,0, which could otherwise win over the one on screen.
+  if (isUnrendered({ el, rect: r })) return Number.POSITIVE_INFINITY;
   const o = scrollOffset(win);
   const cx = r.x + r.width / 2 + o.x;
   const cy = r.y + r.height / 2 + o.y;
@@ -137,6 +145,8 @@ function projectAnchor({
   strategy: AnchorStrategy;
 }): ResolvedAnchor {
   const { scaleX, scaleY } = elementScale({ rect, target });
+  // Captured without a box (`display: contents`, an image map's area): having none now says nothing.
+  const hadBox = !target.rect || target.rect.width > 0 || target.rect.height > 0;
   const o = scrollOffset(win);
   return {
     x: rect.x + o.x + offsetX * scaleX,
@@ -144,6 +154,7 @@ function projectAnchor({
     scaleX,
     scaleY,
     strategy,
+    ...(hadBox && isUnrendered({ el, rect }) && { hidden: true }),
     el,
   };
 }
@@ -217,7 +228,7 @@ export const isAnchorLost = ({
 
 // Returns the resolved point plus the delta from the op's stored anchor —
 // callers shift either a single point (pin) or a multi-rect shape by the
-// delta. When resolution fails, returns the fallback with zero delta.
+// delta. When resolution fails, or the element is hidden, returns the fallback with zero delta.
 export interface AnchorDelta {
   x: number;
   y: number;
@@ -233,7 +244,9 @@ export interface AnchorDelta {
   scaleX: number;
   /** Element-relative size scale since capture (Y axis). 1 when unresolved. */
   scaleY: number;
+  /** Set for a hidden element too: it was found, so its mark is not lost. */
   strategy: AnchorStrategy | null;
+  hidden?: true;
 }
 export function applyAnchorDelta(
   target: AnchorTarget | undefined,
@@ -241,7 +254,10 @@ export function applyAnchorDelta(
   ctx?: AnchorContext,
 ): AnchorDelta {
   const anchor = resolveAnchorPoint(target, ctx, fallback);
-  if (!anchor) return { x: fallback.docX, y: fallback.docY, dx: 0, dy: 0, scaleX: 1, scaleY: 1, strategy: null };
+  if (!anchor || anchor.hidden) {
+    const { strategy = null, hidden } = anchor ?? {};
+    return { x: fallback.docX, y: fallback.docY, dx: 0, dy: 0, scaleX: 1, scaleY: 1, strategy, hidden };
+  }
   return {
     x: anchor.x,
     y: anchor.y,
@@ -352,9 +368,11 @@ export const scaleRegion = ({
 /** A comment's pin and region where its element has them now, in document coordinates. */
 export function resolveSpot({ target, spot }: { target: AnchorTarget | undefined; spot: CommentSpot }): CommentSpot & {
   strategy: AnchorStrategy | null;
+  hidden?: true;
 } {
   const delta = applyAnchorDelta(target, { docX: spot.x, docY: spot.y });
-  return { x: delta.x, y: delta.y, region: scaleRegion({ region: spot.region, delta }), strategy: delta.strategy };
+  const { x, y, strategy, hidden } = delta;
+  return { x, y, region: scaleRegion({ region: spot.region, delta }), strategy, hidden };
 }
 
 /** `reprojectBox` given its top-left corner's resolved delta. */

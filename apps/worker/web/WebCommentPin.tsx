@@ -23,7 +23,7 @@ export function WebCommentPin({ op, scrollY, movable = false }: Props) {
   // The frame agent keeps this current through reflows; until it answers, the stored point holds.
   const { x: docX, y: docY, strategy } = pointAt({ resolved: viewerLink.resolved.value, id: op.id, at: op });
   const region = regionNow({ op, resolved: viewerLink.resolved.value });
-  const lost = viewerLink.resolved.value.get(op.id)?.lost;
+  const { lost, hidden } = viewerLink.resolved.value.get(op.id) ?? {};
   const left = docX;
   const top = docY - scrollY;
   const { flipH, flipV } = cardFlip({ x: left, y: top, reach: { x: 320, y: 400 } });
@@ -39,7 +39,7 @@ export function WebCommentPin({ op, scrollY, movable = false }: Props) {
       region={region}
       flipH={flipH}
       flipV={flipV}
-      drift={lost ? 'lost' : strategy === 'text' ? 'text' : undefined}
+      drift={hidden ? 'hidden' : lost ? 'lost' : strategy === 'text' ? 'text' : undefined}
       cardClass={cn(threadCard, 'max-h-[400px]')}
       // A phone fits a desktop page at a quarter size; the pin is a control, not
       // part of the page, so it keeps its own size to stay tappable. The dot only:

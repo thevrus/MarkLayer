@@ -128,8 +128,8 @@ export function CommentPinCard({
   region?: CommentRegion;
   flipH: boolean;
   flipV: boolean;
-  /** `text`: anchored by text fingerprint alone, so it may have moved. `lost`: its element is gone, and the pin marks where it last was. */
-  drift?: 'text' | 'lost';
+  /** `text`: anchored by text fingerprint alone, so it may have moved. `lost`, `hidden`: its element is gone or not showing, and the pin marks where it last was. */
+  drift?: 'text' | 'lost' | 'hidden';
   /** The card's surface and height cap, which differ between host page and viewer. */
   cardClass: string;
   pinStyle?: CSSProperties;
@@ -149,7 +149,7 @@ export function CommentPinCard({
   const dismissed = status === 'dismissed';
   const inProgress = status === 'in_progress';
   const styles = STATUS_STYLES[status];
-  const lost = drift === 'lost';
+  const lost = drift === 'lost' || drift === 'hidden';
   const pinOpacity = lost ? Math.min(styles.pinOpacity, LOST_OPACITY) : styles.pinOpacity;
   const inspector = parseInspectorComment(op.text);
   const replies = getReplies(op.id);
@@ -341,7 +341,7 @@ export function CommentPinCard({
                     </p>
                   )}
                   <CommentMedia op={op} resolveUrl={resolveUrl} />
-                  {lost && <LostAnchorNote op={op} class="mt-item" />}
+                  {lost && <LostAnchorNote op={op} hidden={drift === 'hidden'} class="mt-item" />}
                   <Reactions class="mt-item" opId={op.id} reactions={op.reactions} />
                 </div>
 

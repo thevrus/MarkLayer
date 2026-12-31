@@ -17,7 +17,7 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
     return { id, x: page.x, y: page.y, dx: page.x - docX, dy: page.y - docY, scaleX: 1, scaleY: 1, strategy: 'page' };
   }
   const ctx = { doc, win: doc.defaultView ?? undefined };
-  const { x, y, dx, dy, scaleX, scaleY, strategy } = applyAnchorDelta(target, { docX, docY }, ctx);
+  const { x, y, dx, dy, scaleX, scaleY, strategy, hidden } = applyAnchorDelta(target, { docX, docY }, ctx);
   // Until the page has loaded, a missing element may just be late.
   const lost =
     (doc.readyState === 'complete' && isAnchorLost({ target, strategy, fallback: { docX, docY } })) || undefined;
@@ -28,7 +28,7 @@ export function resolveJob({ job, doc }: { job: AnchorJob; doc: Document }): Anc
     quoteRects({ target, exact: job.quote.exact, quote: job.quote.context, fallback: { docX, docY }, ctx });
   return found
     ? { id, x, y, dx, dy, scaleX, scaleY, strategy, rects: found.rects }
-    : { id, x, y, dx, dy, scaleX, scaleY, strategy, lost };
+    : { id, x, y, dx, dy, scaleX, scaleY, strategy, lost, hidden };
 }
 
 /**

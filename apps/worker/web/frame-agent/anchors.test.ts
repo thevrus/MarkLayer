@@ -29,6 +29,15 @@ test('an element missing from a loaded page is reported lost, at its stored poin
   expect(resolveJob({ job, doc: document })).toMatchObject({ x: 5, y: 6 });
 });
 
+test('a hidden element is reported hidden rather than lost, at its stored point', () => {
+  during('complete');
+  document.body.innerHTML = '<p id="gone"></p>';
+  Object.defineProperty(document.getElementById('gone'), 'getClientRects', { value: () => [] });
+  const result = anchorResultSchema.parse(resolveJob({ job: { ...job, target: { ...job.target } }, doc: document }));
+  expect(result).toMatchObject({ x: 5, y: 6, hidden: true });
+  expect(result.lost).toBeUndefined();
+});
+
 test('a page still loading, a found element and an unbound mark are not lost', () => {
   during('interactive');
   expect(lost(job)).toBe(false);

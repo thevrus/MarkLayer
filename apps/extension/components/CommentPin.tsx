@@ -13,7 +13,7 @@ const CARD_WIDTH = 320;
 export function CommentPin({ op }: { op: CommentOp }) {
   scrollTick.value; // subscribe so positions track host-page scroll without parent re-renders
   hostMutationTick.value; // re-resolve anchor on SPA route / DOM reflow
-  const { x: docX, y: docY, region, strategy } = resolveSpot({ target: op.target, spot: op });
+  const { x: docX, y: docY, region, strategy, hidden } = resolveSpot({ target: op.target, spot: op });
   const lost = isAnchorLost({ target: op.target, strategy, fallback: { docX: op.x, docY: op.y } });
   const { x: left, y: top } = toClient({ x: docX, y: docY });
 
@@ -25,7 +25,7 @@ export function CommentPin({ op }: { op: CommentOp }) {
       region={region}
       flipH={left + CARD_WIDTH + 20 > window.innerWidth}
       flipV={top > window.innerHeight / 2}
-      drift={lost ? 'lost' : strategy === 'text' ? 'text' : undefined}
+      drift={hidden ? 'hidden' : lost ? 'lost' : strategy === 'text' ? 'text' : undefined}
       cardClass={cn(geist.surfaceSmall, 'max-h-[70vh] overscroll-contain')}
       move={{ scale: 1, drop: (by) => dropPinOnPage({ opId: op.id, from: { x: docX, y: docY, region }, delta: by }) }}
       upload={uploadFile}

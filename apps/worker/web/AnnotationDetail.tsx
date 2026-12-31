@@ -385,7 +385,8 @@ function Replies({ op }: { op: { id: string; x: number; y: number } }) {
 
 /** Its own component, so anchors moving re-render this and not the comment above it. */
 function LostNote({ op }: { op: CommentOp }) {
-  return viewerLink.resolved.value.get(op.id)?.lost ? <LostAnchorNote op={op} class="mt-item" /> : null;
+  const { lost, hidden } = viewerLink.resolved.value.get(op.id) ?? {};
+  return lost || hidden ? <LostAnchorNote op={op} hidden={hidden} class="mt-item" /> : null;
 }
 
 /** The body of the annotation, in whatever shape its tool actually produced. */

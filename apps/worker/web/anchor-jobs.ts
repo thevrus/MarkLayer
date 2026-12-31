@@ -51,7 +51,7 @@ interface Point {
 /** Where an anchor's point is now, or the stored point until the page has answered for it. */
 export function pointAt({ resolved, id, at }: { resolved: Resolved; id: string; at: Point }) {
   const r = resolved.get(id);
-  return r ? { x: r.x, y: r.y, strategy: r.strategy } : { x: at.x, y: at.y, strategy: null };
+  return r ? { x: r.x, y: r.y, strategy: r.strategy, hidden: r.hidden } : { x: at.x, y: at.y, strategy: null };
 }
 
 const NO_DELTA = { dx: 0, dy: 0, scaleX: 1, scaleY: 1, strategy: null } satisfies Pick<
