@@ -2,6 +2,7 @@
 import 'preact/compat';
 import { initHost } from '@ext/lib/host';
 import { render } from 'preact';
+import { ANALYTICS_KEY_META } from '../shared/analytics-key';
 import { App } from './App';
 import { initAnalytics, markReloading } from './analytics';
 import { applyTheme } from './applyTheme';
@@ -45,10 +46,11 @@ window.addEventListener('vite:preloadError', (event) => {
 applyTheme();
 
 // Before render, so events from the first mount are counted rather than dropped.
-// `.env.local` holds the production key, so `bun dev` would otherwise fill PostHog
-// with our own localhost sessions and replays. Nothing here is a real user.
+// Off in dev: a key in `.dev.vars` would otherwise fill PostHog with our own localhost
+// sessions and replays. Nothing here is a real user.
+const analyticsKey = document.querySelector<HTMLMetaElement>(`meta[name="${ANALYTICS_KEY_META}"]`)?.content;
 initAnalytics({
-  key: import.meta.env.DEV ? undefined : import.meta.env.VITE_PUBLIC_POSTHOG_KEY,
+  key: import.meta.env.DEV ? undefined : analyticsKey,
   surface: isLanding.peek() ? 'landing' : isStillFrame.value ? 'demo' : 'viewer',
 });
 

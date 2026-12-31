@@ -76,6 +76,8 @@
   //                 `proxy_render_failed` never recorded a single event while
   //                 client-side telemetry looked healthy. Verify a deploy by
   //                 checking the PostHog event list, not the code.
+  //                 The web app gets it too, in the shell's markup (src/shell.ts),
+  //                 so it must be the public `phc_` project key.
   //   POSTHOG_HOST  Optional. Defaults to https://us.i.posthog.com. Also the
   //                 upstream of the browser's /_r relay.
   //   SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET
