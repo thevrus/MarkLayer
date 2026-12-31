@@ -75,7 +75,11 @@ function sources(): string[] {
   return out
     .split('\n')
     .filter(
-      (f) => f && !/\.(test|spec)\.tsx?$|\.d\.ts$|\.generated\.ts$|\/generated\.ts$|\/scripts\/spacing\.ts$/.test(f),
+      (f) =>
+        f &&
+        // The landing samples are an invented client's artwork, not our interface.
+        !f.startsWith('apps/worker/scripts/samples/') &&
+        !/\.(test|spec)\.tsx?$|\.d\.ts$|\.generated\.ts$|\/generated\.ts$|\/scripts\/spacing\.ts$/.test(f),
     );
 }
 
