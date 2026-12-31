@@ -30,6 +30,8 @@ export const PHONE_TOOLS = [
 export const iframeScrollY = signal(0);
 /** CSS transform scale — how much the locked container is visually scaled to fit the viewer */
 export const cssScale = signal(1);
+/** Where a phone puts the scaled frame so that the video in it fills the stage; null when the frame is laid out as usual. */
+export const videoOffset = signal<{ left: number; top: number } | null>(null);
 /** The frame's box in the viewport, for layers portalled over it. Kept by `useFrameRectTracker`. */
 export const frameRect = signal<RectLike | null>(null);
 

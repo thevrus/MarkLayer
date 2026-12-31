@@ -207,7 +207,8 @@ export default function Viewer() {
 
   return (
     <ViewerFrameProvider value={frame}>
-      <div class={cn('h-screen overflow-hidden flex flex-col bg-ml-bg-device', glass.font)}>
+      {/* dvh: on iOS a 100vh column runs on under Safari's own bar, taking the video controls with it. */}
+      <div class={cn('h-dvh overflow-hidden flex flex-col bg-ml-bg-device', glass.font)}>
         {voiceMounted && (
           <Suspense fallback={null}>
             <VoiceEngine localPeerId={localPeerId} />

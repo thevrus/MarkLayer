@@ -327,7 +327,7 @@
   }
 
   #app {
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   /* Force light theme on landing page regardless of system/manual dark mode */

@@ -4,7 +4,7 @@ import { opVideoTime } from '@marklayer/types/ops';
 import { computed, useSignalEffect } from '@preact/signals';
 import { DOC_COMMAND, type DocCommand } from '../../shared/frame-protocol';
 import { commentPopover, seekVideoTo, textInput } from '../ui-state';
-import { placedMoment, videoMoment } from '../viewer-state';
+import { compactChrome, placedMoment, videoMoment } from '../viewer-state';
 import { tellViewerFrame, viewerLink } from './viewerLink';
 
 /** The player of the video in the frame, or null when the page is anything else. */
@@ -12,6 +12,11 @@ export const videoState = viewerLink.video;
 
 /** For a reader that only asks whether there is one: `videoState` changes on every frame of playback. */
 export const hasVideo = computed(() => videoState.value !== null);
+
+/** The video's box in the frame, on a phone, where the stage zooms to it. */
+export const phoneVideoBox = computed(() =>
+  compactChrome.value && hasVideo.value ? (viewerLink.pages.value?.spans[0] ?? null) : null,
+);
 
 export const VIDEO_RATES = [0.5, 1, 1.5, 2];
 

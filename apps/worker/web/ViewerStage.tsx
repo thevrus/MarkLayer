@@ -51,6 +51,7 @@ import {
   screenAreas,
   screenComments,
   screenSelections,
+  videoOffset,
 } from './viewer-state';
 import { FIREWALL_ADVICE, useViewerFrame } from './viewerFrame';
 import { WebAreaLayer } from './WebAreaLayer';
@@ -390,8 +391,10 @@ function PageSurface() {
     <div
       ref={innerRef}
       onWheel={isStillFrame.value ? undefined : forwardWheel}
-      class="absolute top-0 left-0 will-change-transform"
+      class="absolute will-change-transform"
       style={{
+        left: videoOffset.value?.left ?? 0,
+        top: videoOffset.value?.top ?? 0,
         width: deviceMode.value === 'desktop' ? originalWidth.value || '100%' : DEVICE_WIDTHS[deviceMode.value],
         height: `${100 / cssScale.value}%`,
         transform: cssScale.value !== 1 ? `scale(${cssScale.value})` : undefined,
@@ -541,6 +544,7 @@ function DeviceFrame() {
   const dev = deviceMode.value;
   const scale = cssScale.value;
   const width = originalWidth.value;
+  const zoomedToVideo = videoOffset.value !== null;
   const scaled = dev === 'desktop' ? width > 0 || scale !== 1 : true;
 
   return (
@@ -551,16 +555,24 @@ function DeviceFrame() {
         // shrink-0: a docked panel must push the frame into the scroll area,
         // never compress it — a squeezed frame is no longer that viewport.
         'relative h-full mx-auto shrink-0',
-        dev === 'desktop' ? (scaled ? FRAME_SHADOW : 'w-full overflow-hidden') : cn(FRAME_SHADOW, 'bg-white'),
+        zoomedToVideo
+          ? 'w-full overflow-hidden bg-black'
+          : dev === 'desktop'
+            ? scaled
+              ? FRAME_SHADOW
+              : 'w-full overflow-hidden'
+            : cn(FRAME_SHADOW, 'bg-white'),
       )}
       style={
-        dev === 'desktop'
-          ? width > 0
-            ? { width: width * scale }
-            : scale !== 1
-              ? { width: `${scale * 100}%` }
-              : undefined
-          : { width: DEVICE_WIDTHS[dev] * scale }
+        zoomedToVideo
+          ? undefined
+          : dev === 'desktop'
+            ? width > 0
+              ? { width: width * scale }
+              : scale !== 1
+                ? { width: `${scale * 100}%` }
+                : undefined
+            : { width: DEVICE_WIDTHS[dev] * scale }
       }
     >
       <PageSurface />

@@ -14,8 +14,11 @@ import {
   isStillFrame,
   MAX_AUTO_UPSCALE,
   opOnScreen,
+  videoOffset,
   viewerZoom,
 } from '../viewer-state';
+import { fitVideo } from './videoFit';
+import { phoneVideoBox } from './videoPlayer';
 
 /** Narrowest space auto-fit will size a device frame into before letting it overflow and scroll. */
 const MIN_DEVICE_FIT_WIDTH = 320;
@@ -61,7 +64,14 @@ export function useCanvasPainter({
     // The landing's embedded room fills a desk as wide as the screen; upscaling a
     // narrower capture there reads as zoomed in, so it only ever fits down.
     const ceiling = isStillFrame.value ? 1 : MAX_AUTO_UPSCALE;
-    const cs = !refW || !availW ? 1 : z === 'auto' ? Math.min(ceiling, availW / refW) : z;
+    const box = phoneVideoBox.value;
+    const fit =
+      box && z === 'auto' && refW && containerW && viewerH
+        ? fitVideo({ box, stage: { width: containerW, height: viewerH }, frameWidth: refW, maxScale: ceiling })
+        : null;
+    const cs = fit ? fit.scale : !refW || !availW ? 1 : z === 'auto' ? Math.min(ceiling, availW / refW) : z;
+    const at = videoOffset.peek();
+    if (at?.left !== fit?.left || at?.top !== fit?.top) videoOffset.value = fit && { left: fit.left, top: fit.top };
     if (cssScale.value !== cs) cssScale.value = cs;
     const canvasW = refW;
     const frameH = Math.round(viewerH / cs);
@@ -105,9 +115,10 @@ export function useCanvasPainter({
   });
 
   // A device switch lands before the layout it causes, so refit once the boxes `renderAll` measures settle.
+  // The player's controls take their height from a phone's stage the same way.
   useSignalEffect(() => {
     const viewer = viewerRef.current;
-    if (deviceMode.value === 'desktop' || !viewer) return;
+    if ((deviceMode.value === 'desktop' && !phoneVideoBox.value) || !viewer) return;
     const observer = new ResizeObserver(() => renderAll());
     observer.observe(viewer);
     if (viewer.parentElement) observer.observe(viewer.parentElement);
