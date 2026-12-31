@@ -112,6 +112,8 @@ function Results() {
 function summary(): string {
   const state = pageCheck.value;
   if (state.phase === 'running') return 'Checking…';
+  if (state.phase === 'blank')
+    return 'Could not check this page: there is no text or image on it to read. It may not have loaded properly here.';
   if (state.phase !== 'done') return '';
   if (state.total === 0) return 'Nothing found. Text over photos and gradients still needs your eye.';
   return `${state.total} ${state.total === 1 ? 'thing' : 'things'} to look at. Only you see this list until you pin one.`;
@@ -145,7 +147,7 @@ export function PageCheckSection() {
             if (phase !== 'running') void runPageCheck();
           }}
         >
-          {phase === 'done' || phase === 'failed' ? 'Check again' : 'Check page'}
+          {phase === 'idle' || phase === 'running' ? 'Check page' : 'Check again'}
         </button>
         <p class={cn(note, !text && 'sr-only')} role="status">
           {text}

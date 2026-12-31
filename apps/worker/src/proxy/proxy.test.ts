@@ -505,6 +505,17 @@ describe('GET /proxy — entity-encoded attribute URLs (#4)', () => {
     );
   });
 
+  test('a comma inside a srcset address does not split it', async () => {
+    const inline = 'data:image/avif;base64,AAAAHGZ0eXBhdmlm';
+    const body = await rewrite(
+      `<img srcset="${inline}"><img srcset="${inline} 1x, /w_300,h_200/a.png 2x,/b.png 3x"><img srcset="/c.png, /d.png 2x">`,
+    );
+    const px = 'http://localhost/px/example.com';
+    expect(body).toContain(`srcset="${inline}"`);
+    expect(body).toContain(`srcset="${inline} 1x, ${px}/w_300,h_200/a.png 2x,${px}/b.png 3x"`);
+    expect(body).toContain(`srcset="${px}/c.png, ${px}/d.png 2x"`);
+  });
+
   test('an ampersand in a rewritten query is re-escaped, so &copy= stays a parameter', async () => {
     const body = await rewrite('<img src="/i.png?a=1&amp;copy=2">');
     expect(body).toContain('src="http://localhost/px/example.com/i.png?a=1&amp;copy=2"');

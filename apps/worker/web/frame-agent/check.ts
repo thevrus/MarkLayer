@@ -1,7 +1,7 @@
 import { isInsideMarkLayer } from '@ext/lib/overlay-tags';
 import { scrollOffset } from '@ext/lib/scroller';
 import { captureTarget } from '@ext/lib/selector';
-import type { PageFinding } from '../../shared/frame-protocol';
+import type { PageCheck, PageFinding } from '../../shared/frame-protocol';
 import { type Color, contrastRatio, opaque, over, parseColor, toHex, WHITE } from './color';
 
 /** Rows past this say the same thing again; `total` still counts them. */
@@ -198,12 +198,19 @@ function contrastHits({ doc, deadline }: { doc: Document; deadline: number }): {
   return { hits: [...pairs.values()], partial: false };
 }
 
-export interface PageCheck {
-  findings: PageFinding[];
-  /** Everything found, `findings` being capped per rule. */
-  total: number;
-  /** Time ran out before the end of the page. */
-  partial: boolean;
+const MEDIA = 'img,svg,canvas,video,iframe,object,embed';
+
+/** No text or media showing, as when a page's own script failed in the frame. Text in a shadow root is out of reach too. */
+export function isBlank(doc: Document): boolean {
+  if (!doc.body) return true;
+  const shows = (el: Element | null) =>
+    !!el && !isInsideMarkLayer(el) && isRendered(el) && !isTiny(el.getBoundingClientRect());
+  if (Array.from(doc.body.querySelectorAll(MEDIA)).some(shows)) return false;
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.textContent?.trim() && shows(node.parentElement)) return false;
+  }
+  return true;
 }
 
 /** What code alone can tell is wrong with a page. Anything it cannot be sure of it leaves out. */
@@ -224,5 +231,6 @@ export function checkPage(doc: Document): PageCheck {
       return { issue, ...anchor, target: captureTarget({ el, anchor }) };
     }),
   );
-  return { findings, total: rules.reduce((n, hits) => n + hits.length, 0), partial: contrast.partial };
+  const total = rules.reduce((n, hits) => n + hits.length, 0);
+  return { findings, total, partial: contrast.partial, blank: total === 0 && isBlank(doc) };
 }

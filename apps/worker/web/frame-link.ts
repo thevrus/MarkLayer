@@ -11,7 +11,7 @@ import {
   type FrameViewport,
   type HeldAnchors,
   onFrameMessage,
-  type PageFinding,
+  type PageCheck,
   type PageSpan,
   proxyFrameOrigin,
   tellFrameAgent,
@@ -27,16 +27,10 @@ const REPLY_TIMEOUT_MS = 2000;
 /** A check reads every element on the page, so it gets longer. */
 const CHECK_TIMEOUT_MS = 10_000;
 
-export interface PageCheckResult {
-  findings: PageFinding[];
-  total: number;
-  partial: boolean;
-}
-
 type Reply =
   | { kind: 'pick'; settle: (picked: Picked | null) => void }
   | { kind: 'resolve'; settle: (r: AnchorResult | null) => void }
-  | { kind: 'check'; settle: (r: PageCheckResult | null) => void };
+  | { kind: 'check'; settle: (r: PageCheck | null) => void };
 
 /**
  * The viewer's side of one frame's anchors: it hands the agent the jobs, keeps the latest positions
@@ -116,8 +110,8 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
         const reply = pending.get(message.req);
         if (reply?.kind !== 'check' || !follow(message.doc)) return;
         pending.delete(message.req);
-        const { findings, total, partial } = message;
-        reply.settle({ findings, total, partial });
+        const { type: _type, req: _req, doc: _doc, ...check } = message;
+        reply.settle(check);
         break;
       }
     }
@@ -201,10 +195,10 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
       });
     },
     /** What is wrong with the page now in the frame; null when it did not answer. */
-    check: async (): Promise<PageCheckResult | null> => {
+    check: async (): Promise<PageCheck | null> => {
       if (!doc) return null;
       const req = nextReq++;
-      return ask<PageCheckResult>({
+      return ask<PageCheck>({
         req,
         command: { type: AGENT_COMMAND.check, req },
         reply: (settle) => ({ kind: 'check', settle }),
