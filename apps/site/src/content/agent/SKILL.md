@@ -56,6 +56,10 @@ Ignore `position` and `rect`: they are viewer pixels and shift with the
 reviewer's zoom. A mark dropped beside or between pages snaps to the nearest
 one, so read the text first when the point lands on empty space.
 
+An uploaded video is a document of one page that also plays: its annotations add
+`videoTime`, the second they are about. Go to that moment before looking at the
+point; a comment's screenshot in `attachments` already shows the frame.
+
 Selections have no `pageAnchor`. On a PDF a selection does carry a `target`
 from the text layer, but it can go stale after a zoom, so go by its `text`.
 

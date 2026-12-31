@@ -36,7 +36,7 @@ import { PresenceMenu } from './PresenceMenu';
 import { navigateTo, pageUrl, submittedPageUrl } from './projects';
 import { type PreviewInfo, previewInfo } from './review';
 import { SharePopover } from './SharePopover';
-import { DEVICE_ICONS, HOME_LINK_PROPS, Logo } from './shared';
+import { DEVICE_ICONS, HOME_LINK_PROPS, Logo, releaseSliderFocus } from './shared';
 import { openSupportCard } from './support-ui';
 import { switchTheme, THEMES } from './theme-ui';
 import { presenting, setPresenting, showAnnotationPanel, showBoard, showInfoPanel } from './ui-state';
@@ -272,16 +272,7 @@ function ZoomControl() {
       >
         <Slider.Control
           className="group flex items-center w-24 h-8 touch-none select-none cursor-pointer data-dragging:cursor-grabbing [--thumb:14px]"
-          // Base UI focuses the thumb's input on press, and tinykeys ignores keys aimed
-          // at an input, so a focused slider would swallow tool keys and hand ⌘+ to the
-          // browser's own zoom. Waiting a frame lets Base UI's deferred focus land first.
-          onPointerUp={(e) => {
-            const control = e.currentTarget;
-            requestAnimationFrame(() => {
-              const focused = document.activeElement;
-              if (focused instanceof HTMLElement && control.contains(focused)) focused.blur();
-            });
-          }}
+          onPointerUp={releaseSliderFocus}
         >
           <Slider.Track
             className={cn(

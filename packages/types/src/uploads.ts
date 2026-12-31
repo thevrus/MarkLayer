@@ -16,6 +16,16 @@ export const MAX_VIDEO_SECONDS = 120;
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 
 /**
+ * A video uploaded to be reviewed, as opposed to a note recorded in a comment. Streamed into storage,
+ * so it is not held to what fits in a Worker's memory.
+ */
+export const MAX_CLIP_BYTES = 50 * 1024 * 1024;
+/** A picker's `accept`: some systems give `.mov` and `.m4v` no MIME type, so the extensions are listed too. */
+export const CLIP_ACCEPT = 'video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm';
+export const isClipFile = ({ type, name }: { type: string; name: string }): boolean =>
+  type.startsWith('video/') || (!type && /\.(mp4|m4v|mov|webm)$/i.test(name));
+
+/**
  * A self-contained HTML page (a Claude artifact, a design export). Not in `UPLOAD_FORMATS`: HTML has
  * no magic number and must never come back out of `/f/{id}` as a document, so it is stored on its own
  * path and only rendered at `/h/{id}`, framed by the viewer.
@@ -122,7 +132,7 @@ export const UPLOAD_FORMATS: UploadFormat[] = [
 /** Recordings come from the composer's mic button, so no file picker or drop zone should offer them. */
 export const isAudioType = (contentType: string): boolean => contentType.startsWith('audio/');
 
-/** Video notes come from the composer's camera/screen recorder, never a picker, like audio. */
+/** Left out of `PICKABLE_TYPES`: a video to review is picked through `CLIP_ACCEPT` and stored by its own route. */
 export const isVideoType = (contentType: string): boolean => contentType.startsWith('video/');
 
 /** What a picker, drop zone or paste accepts, derived so it cannot drift from what the sniffer takes. */

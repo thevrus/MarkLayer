@@ -149,7 +149,12 @@ export type PageAnchor = z.infer<typeof pageAnchorSchema>;
  * exclusive in practice. The key predates images being one of those documents
  * and is kept as it is: it is on every mark already stored on a PDF.
  */
-const anchorable = { target: z.optional(targetElementSchema), pdf: z.optional(pageAnchorSchema) };
+const anchorable = {
+  target: z.optional(targetElementSchema),
+  pdf: z.optional(pageAnchorSchema),
+  /** Seconds into an uploaded video, which is a one-page document that also has a when. */
+  videoTime: z.optional(z.number().check(z.gte(0))),
+};
 
 export const freehandOpSchema = z.object({
   ...baseOp,
@@ -926,6 +931,9 @@ export function isSettled(status: CommentStatus): boolean {
 export function isClosed(status: CommentStatus): boolean {
   return isSettled(status) || status === 'dismissed';
 }
+
+/** The moment of the video an op was left on, or undefined on anything that does not play. */
+export const opVideoTime = (op: DrawOp): number | undefined => ('videoTime' in op ? op.videoTime : undefined);
 
 /** Threads still waiting on someone. Replies are not threads, and a closed one is finished. */
 export function countOpen(ops: readonly DrawOp[]): number {

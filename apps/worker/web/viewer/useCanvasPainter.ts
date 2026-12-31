@@ -13,7 +13,7 @@ import {
   iframeScrollY,
   isStillFrame,
   MAX_AUTO_UPSCALE,
-  opMatchesDevice,
+  opOnScreen,
   viewerZoom,
 } from '../viewer-state';
 
@@ -82,7 +82,7 @@ export function useCanvasPainter({
     ctx.translate(0, -top);
     for (const op of operations.value) {
       if (op.tool === 'comment' || op.tool === 'selection') continue;
-      if (!opMatchesDevice(op)) continue;
+      if (!opOnScreen(op)) continue;
       if (!inView(opBounds(op), 0, top, canvasW, canvasH)) continue;
       renderOp(ctx, op, 0, 0);
     }

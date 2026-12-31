@@ -1,6 +1,7 @@
 import { uploadPath } from '@marklayer/brand/links';
 import type { AnnotationOp, DrawOp, StyleEdit } from '@marklayer/types/ops';
-import { indexOps, isRootAnnotation, isSiteWide, resolveOpStatus } from '@marklayer/types/ops';
+import { indexOps, isRootAnnotation, isSiteWide, opVideoTime, resolveOpStatus } from '@marklayer/types/ops';
+import { videoClock } from '@marklayer/types/text';
 
 export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -83,6 +84,8 @@ export function buildAnnotationsPrompt({
   const blocks = items.map((op, i) => {
     const lines = [`${i + 1}. ${noteOf(op) || recordingLabel(op)}`];
     if (op.priority) lines.push(`   - Priority: ${op.priority}`);
+    const videoTime = opVideoTime(op);
+    if (videoTime !== undefined) lines.push(`   - At: ${videoClock(videoTime)} in the video`);
     if (isSiteWide(op)) lines.push('   - Scope: site-wide (an element every page shares)');
     const el = elementLine(op);
     if (el) lines.push(`   - Element: ${el}`);

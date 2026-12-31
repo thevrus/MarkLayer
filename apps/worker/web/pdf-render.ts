@@ -7,7 +7,7 @@
 
 import type { PageViewport, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { GlobalWorkerOptions, getDocument, TextLayer } from 'pdfjs-dist';
-import { DOC_PAGE_ATTR } from './docAnchor';
+import { createDocPage } from './docAnchor';
 
 // Vite only rewrites this exact `new URL(literal, import.meta.url)` shape.
 GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
@@ -28,12 +28,7 @@ function cssBox(viewport: PageViewport) {
 /** The container's border-box must equal the PDF page box exactly — the host
  * converts a click to a page-relative fraction via getBoundingClientRect(). */
 function createPageContainer({ pageNumber, viewport }: { pageNumber: number; viewport: PageViewport }): HTMLDivElement {
-  const { widthPx, heightPx } = cssBox(viewport);
-  const container = document.createElement('div');
-  container.className = 'doc-page';
-  container.setAttribute(DOC_PAGE_ATTR, String(pageNumber));
-  container.style.width = `${widthPx}px`;
-  container.style.height = `${heightPx}px`;
+  const container = createDocPage({ page: pageNumber, width: viewport.width, height: viewport.height });
   // TextLayer sizes its own box as `round(down, var(--total-scale-factor) * Npx,
   // var(--scale-round-x))`. Those are the embedder's to define (pdf_viewer.css
   // does not); left undefined the declaration is invalid and the layer

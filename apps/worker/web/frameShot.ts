@@ -1,4 +1,5 @@
 import type { Box } from '@ext/lib/pin-shot';
+import { DOC_PAGE_ATTR } from './docAnchor';
 
 /** The library's own empty placeholder, handed back for assets outside the crop so they are never fetched. */
 const OFF_CROP_ASSET = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -85,6 +86,21 @@ export function belowCropFilter({ root, crop }: { root: Element; crop: Box }): (
   };
 }
 
+/** The frame an uploaded video is stopped on. Painted straight from the player: a clone would have to load and seek it again. */
+function shootVideo({ video, shot, scale }: { video: HTMLVideoElement; shot: Box; scale: number }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(shot.width * scale);
+  canvas.height = Math.round(shot.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No canvas');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const at = docRectOf(video);
+  ctx.scale(scale, scale);
+  ctx.drawImage(video, at.left - shot.x, at.top - shot.y, at.right - at.left, at.bottom - at.top);
+  return createImageBitmap(canvas);
+}
+
 const CSS_URL = /url\(["']?([^"')]+)["']?\)/g;
 
 /**
@@ -152,9 +168,11 @@ export async function shootFrame({
 }): Promise<ImageBitmap> {
   const root = frame?.contentDocument?.documentElement;
   if (!root) throw new Error('Page not readable');
-  const { domToCanvas } = await import('modern-screenshot');
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   const shot = shotCrop({ crop, rootWidth: root.clientWidth });
+  const video = root.querySelector<HTMLVideoElement>(`[${DOC_PAGE_ATTR}] > video`);
+  if (video) return shootVideo({ video, shot, scale });
+  const { domToCanvas } = await import('modern-screenshot');
   const assets = cropAssets({ root, crop: shot });
   const canvas = await domToCanvas(root, {
     width: root.clientWidth,

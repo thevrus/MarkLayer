@@ -26,7 +26,8 @@ import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
 import type { AnnotationOp, CommentPriority, DrawOp } from '@ext/lib/types';
 import { agentLabel, isAgentAuthored } from '@marklayer/types/agents';
-import { canBeSiteWide, isAnchorableOp, isAnnotationOp, isSiteWide } from '@marklayer/types/ops';
+import { canBeSiteWide, isAnchorableOp, isAnnotationOp, isSiteWide, opVideoTime } from '@marklayer/types/ops';
+import { videoClock } from '@marklayer/types/text';
 import { cn } from '@marklayer/ui/cn';
 import { useSignalEffect } from '@preact/signals';
 import { ClipboardCopy, Crosshair, Minus } from 'lucide-preact';
@@ -46,6 +47,7 @@ import {
 } from './integrations';
 import { API_BASE, annotationId } from './projects';
 import { DEVICE_LABELS } from './shared';
+import { seekToOp } from './viewer/videoPlayer';
 import { isReadonly } from './viewer-state';
 
 /** Local time, spelled out — the detail view has the room the list row does not. */
@@ -620,6 +622,7 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
   const author = 'author' in op ? op.author : undefined;
   const agent = 'assignedAgent' in op && isAgentAuthored(op) ? op.author : undefined;
   const ts = 'ts' in op ? op.ts : undefined;
+  const videoTime = opVideoTime(op);
   const anchor = itemAnchor(item);
 
   return (
@@ -641,11 +644,17 @@ export function AnnotationDetail({ item, onScrollTo }: { item: AnnotationItem; o
             <span class="text-ui text-(--ds-gray-1000) font-semibold block truncate">
               {agent ? agentLabel(agent) : author || 'Anonymous'}
             </span>
-            {ts !== undefined && <span class="text-meta text-(--ds-gray-900) block">{stamp(ts)}</span>}
+            {ts !== undefined && (
+              <span class="text-meta text-(--ds-gray-900) block">
+                {videoTime !== undefined && `At ${videoClock(videoTime)} · `}
+                {stamp(ts)}
+              </span>
+            )}
           </div>
           <button
             type="button"
             onClick={() => {
+              seekToOp(op);
               onScrollTo(anchor.y);
               capture('annotation_located', { tool: item.kind });
             }}

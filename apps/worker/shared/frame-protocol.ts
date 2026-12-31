@@ -92,6 +92,18 @@ export type PageSpan = z.infer<typeof pageSpanSchema>;
 export const frameViewportSchema = z.object({ width: z.number(), height: z.number(), clientWidth: z.number() });
 export type FrameViewport = z.infer<typeof frameViewportSchema>;
 
+/** An uploaded video's player: where it is, and what its controls should show. */
+export const videoStateSchema = z.object({
+  doc: z.string(),
+  duration: z.number(),
+  time: z.number(),
+  paused: z.boolean(),
+  muted: z.boolean(),
+  /** Playback speed, 1 being normal. */
+  rate: z.number(),
+});
+export type VideoState = z.infer<typeof videoStateSchema>;
+
 const headingLevelSchema = z.int().check(z.gte(1), z.lte(9));
 /** For the private list only: a file name never goes into the comment. */
 const fileNameSchema = z.optional(z.string().check(z.maxLength(80)));
@@ -207,6 +219,8 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     page: z.number(),
     src: z.string().check(z.startsWith('data:image/')),
   }),
+  // doc.html's video: once it can play, then on every frame it plays and every change to it.
+  z.object({ type: z.literal(FRAME_MESSAGE.docVideo), ...videoStateSchema.shape }),
   // The embedded demo room to the landing page: its page did not render, so the poster should stand in.
   z.object({ type: z.literal(FRAME_MESSAGE.demoFailed) }),
   // The line boxes of `DEMO_ROOM.quote` in the room's own viewport px; empty when the article no longer has it.
@@ -239,12 +253,19 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
 
 export type AgentCommand = z.infer<typeof agentCommandSchema>;
 
-/** The thumbnails wanted now, in order. Each list replaces the last, so pages scrolled past are never drawn. */
-export const docCommandSchema = z.object({
-  type: z.literal(DOC_COMMAND.thumbs),
-  doc: z.string(),
-  pages: z.array(z.number()),
-});
+export const docCommandSchema = z.discriminatedUnion('type', [
+  /** The thumbnails wanted now, in order. Each list replaces the last, so pages scrolled past are never drawn. */
+  z.object({ type: z.literal(DOC_COMMAND.thumbs), doc: z.string(), pages: z.array(z.number()) }),
+  /** What to change about the video; anything left out stays as it is. */
+  z.object({
+    type: z.literal(DOC_COMMAND.video),
+    doc: z.string(),
+    time: z.optional(z.number()),
+    playing: z.optional(z.boolean()),
+    muted: z.optional(z.boolean()),
+    rate: z.optional(z.number().check(z.gte(0.25), z.lte(4))),
+  }),
+]);
 export type DocCommand = z.infer<typeof docCommandSchema>;
 
 /** Commands travel by `postMessage` alone, so they work the same once the frame is cross-origin. */

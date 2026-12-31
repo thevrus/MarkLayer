@@ -112,7 +112,7 @@ export async function loadAnnotations(id: string): Promise<DrawOp[] | null> {
 /** Stores a file and answers with what the server made of it: its id and the path it serves at. Null on failure; `onRefused` hears the server's no. */
 export async function storeFile(
   file: File | Blob,
-  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' | 'html' | 'zip' } = {},
+  { onRefused, kind }: { onRefused?: (status: number) => void; kind?: 'video' | 'clip' | 'html' | 'zip' } = {},
 ): Promise<{ id: string; url: string } | null> {
   const path = kind ? `/f?kind=${kind}` : '/f';
   const res = await postBody(`${host.origin}${path}`, file, file.type || 'application/octet-stream');

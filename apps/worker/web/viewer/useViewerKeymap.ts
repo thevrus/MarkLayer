@@ -14,6 +14,7 @@ import { focusedAnnotationId, showAnnotationPanel, showBoard, showCommandPanel, 
 import { openAnnotation, setBoardOpen } from '../viewer-actions';
 import { deviceOverview, isReadonly, stepZoom, viewerZoom } from '../viewer-state';
 import { documentPages, goToPage, pageOnScreen } from './documentPages';
+import { nudgeVideo, togglePlaying, videoState } from './videoPlayer';
 import { viewerEscape } from './viewerEscape';
 
 type Handler = (e: KeyboardEvent) => void;
@@ -39,14 +40,29 @@ const inOverview =
 const OWNS_ARROWS =
   'input, textarea, select, video, audio, [contenteditable], [role="menu"], [role="listbox"], [role="tablist"], [role="slider"], [role="dialog"]';
 
+/** Nothing open over the document, and nothing focused that wants the key itself. */
+const documentHasKey = (e: KeyboardEvent) =>
+  !showBoard.value && !deviceOverview.value && !(e.target instanceof Element && e.target.closest(OWNS_ARROWS));
+
 /** Turns the page of a PDF. A web page keeps these keys, as does whatever is focused or open over the document. */
 const turnPage =
   (to: () => number): Handler =>
   (e) => {
-    if (e.defaultPrevented || !documentPages.value.length || showBoard.value || deviceOverview.value) return;
-    if (e.target instanceof Element && e.target.closest(OWNS_ARROWS)) return;
+    if (e.defaultPrevented || !documentPages.value.length || !documentHasKey(e)) return;
     e.preventDefault();
     goToPage(to());
+  };
+
+const FRAME_SECONDS = 1 / 30;
+
+/** A key the video takes while one is open; `otherwise` is what the key does on any other page. */
+const onVideo =
+  ({ run, otherwise }: { run: () => void; otherwise?: Handler }): Handler =>
+  (e) => {
+    if (!videoState.value) return otherwise?.(e);
+    if (!documentHasKey(e)) return;
+    e.preventDefault();
+    run();
   };
 
 const BINDINGS: KeyBinding[] = [
@@ -75,8 +91,23 @@ const BINDINGS: KeyBinding[] = [
   },
   { keys: 'Shift+Digit1', on: inOverview(refit) },
   { keys: 'Shift+Digit0', on: inOverview(() => zoomCanvasTo(1)) },
-  { keys: 'ArrowLeft', on: turnPage(() => pageOnScreen.value - 1) },
-  { keys: 'ArrowRight', on: turnPage(() => pageOnScreen.value + 1) },
+  {
+    keys: 'ArrowLeft',
+    on: onVideo({ run: () => nudgeVideo(-1), otherwise: turnPage(() => pageOnScreen.value - 1) }),
+  },
+  {
+    keys: 'ArrowRight',
+    on: onVideo({ run: () => nudgeVideo(1), otherwise: turnPage(() => pageOnScreen.value + 1) }),
+  },
+  // One frame at 30fps, the way video editors step.
+  { keys: 'Comma', on: onVideo({ run: () => nudgeVideo(-FRAME_SECONDS) }) },
+  { keys: 'Period', on: onVideo({ run: () => nudgeVideo(FRAME_SECONDS) }) },
+  {
+    keys: 'Space',
+    on: (e) => {
+      if (!e.repeat) onVideo({ run: togglePlaying })(e);
+    },
+  },
   { keys: 'Home', on: turnPage(() => 1) },
   { keys: 'End', on: turnPage(() => documentPages.value.length) },
   { keys: 'Escape', on: viewerEscape },

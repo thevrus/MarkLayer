@@ -87,6 +87,9 @@ export function follow(peerId: string | null) {
 /** Callback for follow-mode scrolling — set by Viewer (owns iframe ref) */
 export const onFollowScroll = signal<((y: number) => void) | null>(null);
 
+/** Takes the video to a moment and stops there. Set by the viewer, which owns the frame. */
+export const seekVideoTo = signal<((time: number) => void) | null>(null);
+
 /** The full-screen triage board — a second view of the annotations, by status. */
 export const showBoard = signal(false);
 
