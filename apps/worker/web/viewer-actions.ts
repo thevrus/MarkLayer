@@ -1,8 +1,9 @@
 import { operations } from '@ext/lib/ops';
 import { getCommentStatus } from '@ext/lib/status-ui';
+import { opVideoTime } from '@marklayer/types/ops';
 import { batch } from '@preact/signals';
 import { capture } from './analytics';
-import { commentFilter, focusedAnnotationId, showAnnotationPanel, showBoard } from './ui-state';
+import { commentFilter, focusedAnnotationId, seekVideoTo, showAnnotationPanel, showBoard } from './ui-state';
 
 /** Shows an annotation's detail. Focus without the panel renders nothing, so the two are written together. */
 export function openAnnotation(id: string) {
@@ -15,6 +16,8 @@ export function openAnnotation(id: string) {
     focusedAnnotationId.value = id;
     showAnnotationPanel.value = true;
   });
+  const time = op && opVideoTime(op);
+  if (time !== undefined) seekVideoTo.value?.(time);
 }
 
 /** Every door to the board. It replaces the panel rather than stacking over it. */

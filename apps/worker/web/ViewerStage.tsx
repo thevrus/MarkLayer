@@ -37,16 +37,16 @@ import {
   compactChrome,
   cssScale,
   DEVICE_WIDTHS,
-  deviceAreas,
-  deviceComments,
   deviceMode,
-  deviceSelections,
   iframeScrollY,
   isReadonly,
   isStillFrame,
-  opMatchesDevice,
+  opOnScreen,
   panelsDocked,
   pushDeviceOp,
+  screenAreas,
+  screenComments,
+  screenSelections,
 } from './viewer-state';
 import { FIREWALL_ADVICE, useViewerFrame } from './viewerFrame';
 import { WebAreaLayer } from './WebAreaLayer';
@@ -280,14 +280,14 @@ function AnchoredOps() {
     <>
       <div class="absolute inset-0 pointer-events-none overflow-clip">
         <PlacedMarks
-          items={deviceSelections.value}
+          items={screenSelections.value}
           jobId={opId}
           render={(op, scrollY) => <WebSelectionHighlight op={op} scrollY={scrollY} />}
         />
       </div>
       <div class="absolute inset-0 pointer-events-none overflow-clip">
         <PlacedMarks
-          items={deviceAreas.value}
+          items={screenAreas.value}
           jobId={opId}
           render={(op, scrollY) => <WebAreaShape op={op} scrollY={scrollY} />}
         />
@@ -420,7 +420,7 @@ function PageSurface() {
         }}
       >
         <PlacedMarks
-          items={deviceComments.value}
+          items={screenComments.value}
           jobId={opId}
           render={(op, scrollY) => <WebCommentPin op={op} scrollY={scrollY} movable />}
         />
@@ -457,7 +457,7 @@ function shootPin({ frame, at }: { frame: HTMLIFrameElement | null; at: { x: num
     },
     color: color.value,
     // `at` is already in the frame's document px, so the marks need no offset.
-    marks: { ops: operations.peek().filter(opMatchesDevice), origin: { x: 0, y: 0 } },
+    marks: { ops: operations.peek().filter(opOnScreen), origin: { x: 0, y: 0 } },
     // The crop is in the frame's document px, as the stored boxes are.
     redactions: () => {
       return redactionBoxes({

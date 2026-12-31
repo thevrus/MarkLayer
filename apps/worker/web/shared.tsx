@@ -6,6 +6,18 @@ import { cn } from '@marklayer/ui/cn';
 import { Check, Copy, Loader2, Monitor, Smartphone, Tablet } from 'lucide-preact';
 import { siGithub } from 'simple-icons';
 
+/**
+ * For a slider's `onPointerUp`. Base UI focuses the thumb's input on press, and tinykeys ignores keys
+ * aimed at an input, so a focused slider would swallow tool keys and hand ⌘+ to the browser's own zoom.
+ * Waiting a frame lets Base UI's deferred focus land first.
+ */
+export function releaseSliderFocus({ currentTarget }: { currentTarget: HTMLElement }) {
+  requestAnimationFrame(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && currentTarget.contains(focused)) focused.blur();
+  });
+}
+
 /** Item of a panel's Base UI menu. */
 export const menuItem = cn(
   'flex items-center gap-item h-8 px-group rounded-md cursor-pointer border-none bg-transparent outline-none',

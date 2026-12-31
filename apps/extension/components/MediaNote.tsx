@@ -1,12 +1,10 @@
+import { videoClock } from '@marklayer/types/text';
 import { cn } from '@marklayer/ui/cn';
 import { Square, X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { geist } from '../lib/geist';
 import type { Recorder } from '../lib/recorder';
 import { Tooltip } from './Tooltip';
-
-export const clock = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** What a recording control turns into while it records: stop, with the running clock. */
 export function RecorderStop({ recorder }: { recorder: Pick<Recorder, 'elapsed' | 'stop'> }) {
@@ -18,7 +16,7 @@ export function RecorderStop({ recorder }: { recorder: Pick<Recorder, 'elapsed' 
       class={cn(geist.ctlXs, geist.ctlOn, 'w-auto gap-bond px-item text-meta tabular-nums')}
     >
       <Square size={10} fill="currentColor" aria-hidden="true" />
-      {clock(recorder.elapsed.value)}
+      {videoClock(recorder.elapsed.value)}
       <Tooltip text="Stop recording" />
     </button>
   );

@@ -1,4 +1,5 @@
 import { Menu } from '@base-ui/react/menu';
+import { videoClock } from '@marklayer/types/text';
 import { MAX_VIDEO_SECONDS } from '@marklayer/types/uploads';
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
@@ -9,7 +10,6 @@ import { glass } from '../lib/glass';
 import { portalContainer } from '../lib/portal';
 import { type OpenedStream, type RecorderSlot, useRecorder } from '../lib/recorder';
 import { toast } from '../lib/toasts';
-import { clock } from './MediaNote';
 import { Tooltip } from './Tooltip';
 import { AUDIO_MIME_CANDIDATES } from './VoiceNote';
 
@@ -213,8 +213,8 @@ export function VideoLive({ video }: { video: VideoNote }) {
       />
       <div class={cn(overlayChip, 'absolute top-2 left-2 tabular-nums pointer-events-none')}>
         <span class="size-1.5 rounded-full bg-(--ds-red-700)" aria-hidden="true" />
-        {clock(video.elapsed.value)}
-        <span class="text-white/60">/ {clock(MAX_VIDEO_SECONDS)}</span>
+        {videoClock(video.elapsed.value)}
+        <span class="text-white/60">/ {videoClock(MAX_VIDEO_SECONDS)}</span>
       </div>
       <button
         type="button"

@@ -30,7 +30,7 @@ const NON_VIDEO_FORMATS = UPLOAD_FORMATS.filter((format) => !isVideoType(format.
 const VIDEO_FORMATS = UPLOAD_FORMATS.filter((format) => isVideoType(format.contentType));
 
 /** Why an upload was turned away, as the status and text `POST /f` answers with. */
-export type Refusal = { status: 413 | 415 | 422 | 503; message: string };
+export type Refusal = { status: 411 | 413 | 415 | 422 | 503; message: string };
 
 /** `POST /f`'s verdict on a body: the type to store it as, or why it is refused. */
 export type UploadVerdict = { contentType: string } | Refusal;
@@ -51,11 +51,14 @@ export function classifyHtml(bytes: Uint8Array): UploadVerdict {
   return { contentType: HTML_CONTENT_TYPE };
 }
 
+/** A video container by its opening bytes; the caller has already said it is one (`kind=video`, `kind=clip`). */
+export const sniffVideo = (bytes: Uint8Array): string | undefined => sniffAmong(VIDEO_FORMATS, bytes);
+
 /** `kind=video` is the caller's word that a WebM/MP4 is a camera or screen clip rather than a voice note. */
 export function classifyUpload({ bytes, kind }: { bytes: Uint8Array; kind?: string }): UploadVerdict {
   if (kind === 'html') return classifyHtml(bytes);
   if (kind === 'video') {
-    const contentType = sniffAmong(VIDEO_FORMATS, bytes);
+    const contentType = sniffVideo(bytes);
     if (!contentType) return { status: 415, message: 'Not a video recording' };
     if (bytes.byteLength > MAX_VIDEO_BYTES) return { status: 413, message: 'Video note too large' };
     return { contentType };

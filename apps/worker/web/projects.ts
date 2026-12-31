@@ -19,7 +19,7 @@ import { capture } from './analytics';
 import { findPageIndex, normalizePageUrl, siteCommentsFor } from './pageMatch';
 import { iframeScrollY } from './viewer-state';
 
-export type UploadKind = 'pdf' | 'image' | 'html';
+export type UploadKind = 'pdf' | 'image' | 'video' | 'html';
 /** What analytics calls an upload. A zip rides the HTML tab but is counted as its own kind. */
 export type OpenedKind = UploadKind | 'zip';
 

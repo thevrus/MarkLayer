@@ -1,6 +1,6 @@
 import { mcpEndpoint, parseRoomRef as roomIdIn } from '@marklayer/brand/links';
 import type { AnnotationOp, CommentStatus, DrawOp, QuestionOp, StepOp } from '@marklayer/types/ops';
-import { isRootAnnotation, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
+import { isRootAnnotation, opVideoTime, orderedSteps, resolveOpStatus, tallyQuestion } from '@marklayer/types/ops';
 import { attachmentUrl, attachmentUrls, formatStyleEdit, noteOf, oneLine } from './prompt';
 import type { PreviewCreated, RoomOps, WatchEvent } from './room-core';
 import {
@@ -60,6 +60,7 @@ function targetFromParts({
  * which MarkLayer deployment this room lives on.
  */
 export function projectAnnotation(op: AnnotationOp, apiBase: string) {
+  const videoTime = opVideoTime(op);
   const common = {
     id: op.id,
     kind: op.tool,
@@ -73,6 +74,8 @@ export function projectAnnotation(op: AnnotationOp, apiBase: string) {
     ts: op.ts,
     // The room's own word, unlike `author`: its signed-in owner wrote this and nobody has reworded it since.
     ...(op.fromOwner === true ? { fromOwner: true } : {}),
+    // On an uploaded video: the second the note is about.
+    ...(videoTime === undefined ? {} : { videoTime }),
   };
   if (op.tool === 'comment') {
     return {

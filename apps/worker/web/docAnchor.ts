@@ -14,6 +14,27 @@ import type { PageAnchor } from '@marklayer/types/ops';
 export const DOC_PAGE_ATTR = 'data-ml-page';
 const PAGE_SELECTOR = `[${DOC_PAGE_ATTR}]`;
 
+/**
+ * One page's box. Floored to whole pixels: the host turns a click into a fraction of this box via
+ * getBoundingClientRect(), so it has to be the box the content actually paints into.
+ */
+export function createDocPage({
+  page,
+  width,
+  height,
+}: {
+  page: number;
+  width: number;
+  height: number;
+}): HTMLDivElement {
+  const box = document.createElement('div');
+  box.className = 'doc-page';
+  box.setAttribute(DOC_PAGE_ATTR, String(page));
+  box.style.width = `${Math.floor(width)}px`;
+  box.style.height = `${Math.floor(height)}px`;
+  return box;
+}
+
 export function isPagedDocument(doc: Document | null | undefined): boolean {
   return Boolean(doc?.querySelector(PAGE_SELECTOR));
 }

@@ -40,8 +40,30 @@
       }
 
       .doc-page canvas,
-      .doc-page img {
+      .doc-page img,
+      .doc-page video {
         display: block;
+      }
+
+      /* A video is pinned to the top rather than centred: drawings on it are kept in document px, and
+         centring would move the picture with each window's height. */
+      .doc-plays #doc-root {
+        justify-content: flex-start;
+      }
+
+      .doc-plays,
+      .doc-plays body,
+      .doc-plays .doc-page {
+        background: #000;
+      }
+
+      .doc-plays .doc-page {
+        margin: 0;
+      }
+
+      .doc-page video {
+        width: 100%;
+        height: 100%;
       }
 
       .doc-error {

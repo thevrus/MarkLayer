@@ -110,7 +110,7 @@
       "simple": { "limit": 30, "period": 60 }
     },
     {
-      // POST /f?kind=html|zip per client IP: a page is rendered, a zip is inflated and written
+      // POST /f?kind=html|zip|clip per client IP: a page is rendered, a video is large, a zip is inflated and written
       // file by file. Approximate and per location like the rest; the exact cap is UPLOAD_BUDGET.
       "name": "SITE_UPLOAD_LIMITER",
       "namespace_id": "4277",

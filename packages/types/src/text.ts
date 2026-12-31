@@ -47,3 +47,12 @@ export const taskNote = {
     return { task: text.slice(TASK_HEADING.length, split).trim() || null, body: text.slice(split) };
   },
 };
+
+/** A moment in a video as people say it: `0:14`, `1:02:09`. */
+export function videoClock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor(whole / 60) % 60;
+  return hours ? `${hours}:${pad(minutes)}:${pad(whole % 60)}` : `${minutes}:${pad(whole % 60)}`;
+}

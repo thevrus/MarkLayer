@@ -46,6 +46,8 @@ import { useSelectionPopover } from './viewer/useSelectionPopover';
 import { useStrokeInput } from './viewer/useStrokeInput';
 import { useThumbnailCapture } from './viewer/useThumbnailCapture';
 import { useViewerKeymap } from './viewer/useViewerKeymap';
+import { VideoDock } from './viewer/VideoDock';
+import { useVideoPlayer } from './viewer/videoPlayer';
 import { useViewerLink, viewerLink } from './viewer/viewerLink';
 import { compactChrome, cssScale, iframeScrollY, isReadonly, isStillFrame } from './viewer-state';
 import { FAILURE_COPY, type RenderFailure, type ViewerFrame, ViewerFrameProvider } from './viewerFrame';
@@ -116,6 +118,7 @@ export default function Viewer() {
 
   useFrameSession({ frameRef });
   useViewerLink(frameRef);
+  useVideoPlayer();
   useFrameScrollerMirror(frameRef);
   usePageTimeline(frameRef);
   useSignalEffect(publishPanelInsets);
@@ -219,6 +222,7 @@ export default function Viewer() {
         {/* Only renders anything when the URL is /p/:id */}
         {!chromeHidden && <ProjectTabs />}
         <ViewerStage />
+        {!chromeHidden && <VideoDock />}
         {!chromeHidden && !isStillFrame.value && (
           <RoomBrief class={compactChrome.value ? 'top-3 left-1/2 -translate-x-1/2' : 'top-14 left-3'} />
         )}

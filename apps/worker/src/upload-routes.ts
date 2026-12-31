@@ -9,6 +9,7 @@ import {
 } from '@marklayer/types/uploads';
 import { cors } from 'hono/cors';
 import { Hono } from 'hono/tiny';
+import { storeClip } from './clip-upload';
 import { toBase64 } from './encoding';
 import type { Env } from './env';
 import { storeUpload } from './hosted-page';
@@ -39,10 +40,17 @@ app.use('/f/:id', cors());
 app.post('/f', async (c) => {
   const kind = c.req.query('kind');
   // Before the body is read: a refused upload should cost a request, not ten megabytes of one.
-  // A page or a zip is rendered or unpacked, so those answer to a tighter limit of their own.
-  const limiter = kind === 'html' || kind === 'zip' ? c.env.SITE_UPLOAD_LIMITER : c.env.UPLOAD_LIMITER;
+  // A page is rendered, a zip unpacked and a video is large, so those answer to a tighter limit of their own.
+  const costly = kind === 'html' || kind === 'zip' || kind === 'clip';
+  const limiter = costly ? c.env.SITE_UPLOAD_LIMITER : c.env.UPLOAD_LIMITER;
   if (await overRateLimit({ limiter, req: c.req })) return c.text('Too many requests', 429);
   if (!c.req.raw.body) return c.text('Empty body', 400);
+  // A video to review: streamed into storage, since two copies of it would not fit in memory.
+  if (kind === 'clip') {
+    const length = Number(c.req.header('Content-Length'));
+    const clip = await storeClip({ env: c.env, stream: c.req.raw.body, length });
+    return 'status' in clip ? c.text(clip.message, clip.status) : c.json({ id: clip.id, url: uploadPath(clip.id) });
+  }
   const cap = kind === 'video' ? MAX_VIDEO_BYTES : kind === 'zip' ? MAX_ZIP_BYTES : MAX_UPLOAD_BYTES;
   const body = await readCapped({ stream: c.req.raw.body, cap });
   if (!body) return c.text('File too large', 413);

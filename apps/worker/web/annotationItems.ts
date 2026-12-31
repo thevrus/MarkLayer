@@ -1,7 +1,7 @@
 import { areas, getReplies, inspects, operations, rootComments } from '@ext/lib/ops';
 import { getCommentStatus } from '@ext/lib/status-ui';
 import type { AreaOp, CommentOp, InspectOp, SelectionOp, TextOp } from '@ext/lib/types';
-import { type AnnotationOp, opAnchor } from '@marklayer/types/ops';
+import { type AnnotationOp, opAnchor, opVideoTime } from '@marklayer/types/ops';
 import { commentFilter } from './ui-state';
 
 // `opAnchor` lives in packages/types — the MCP server needs the same answer, and
@@ -16,7 +16,7 @@ export type AnnotationItem =
   | { kind: 'area'; op: AreaOp }
   | { kind: 'inspect'; op: InspectOp };
 
-/** Every annotation in the room, top of the page first. The panel and the ⌘K list both read this one answer. */
+/** Every annotation in the room, top of the page first, or as it plays on a video. The panel and the ⌘K list both read this one answer. */
 export function collectAnnotationItems(): AnnotationItem[] {
   const items: AnnotationItem[] = rootComments.value.map((op) => ({
     kind: 'comment',
@@ -30,8 +30,8 @@ export function collectAnnotationItems(): AnnotationItem[] {
   for (const op of areas.value) items.push({ kind: 'area', op });
   for (const op of inspects.value) items.push({ kind: 'inspect', op });
   return items
-    .map((item) => ({ item, y: itemAnchor(item).y }))
-    .sort((a, b) => a.y - b.y)
+    .map((item) => ({ item, time: opVideoTime(item.op) ?? 0, y: itemAnchor(item).y }))
+    .sort((a, b) => a.time - b.time || a.y - b.y)
     .map(({ item }) => item);
 }
 

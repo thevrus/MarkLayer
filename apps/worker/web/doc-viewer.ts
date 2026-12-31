@@ -1,5 +1,5 @@
 // Standalone viewer hosted at /doc.html for the documents MarkLayer paginates
-// itself: a PDF, or an image. Plain TS, no framework — the frame agent reports
+// itself: a PDF, an image, or a video. Plain TS, no framework — the frame agent reports
 // this page's own `window` scroll to the viewer, so everything must sit in
 // normal document flow.
 //
@@ -7,8 +7,15 @@
 // url: an upload is served from `/f/{id}`, a path that says nothing about what
 // is in it, and the proxy has already settled the question for a remote one.
 
-import { docCommandSchema, FRAME_MESSAGE, type FrameMessage } from '../shared/frame-protocol';
-import { DOC_PAGE_ATTR, measurePages } from './docAnchor';
+import {
+  DOC_COMMAND,
+  type DocCommand,
+  docCommandSchema,
+  FRAME_MESSAGE,
+  type FrameMessage,
+} from '../shared/frame-protocol';
+import { renderVideo, serveVideo } from './doc-video';
+import { createDocPage, DOC_PAGE_ATTR, measurePages } from './docAnchor';
 import { bytesUrl, parseUrl } from './docSource';
 import { startFrameAgent } from './frame-agent';
 import { listenForCommands } from './frame-agent/commands';
@@ -47,40 +54,39 @@ async function renderImage({ blob, root }: { blob: Blob; root: HTMLElement }): P
   // Not revoked once decoded: a screenshot reads the picture again from `src`, and a dead URL draws it blank.
 
   const scale = Math.min(1, document.documentElement.clientWidth / img.naturalWidth);
-  const container = document.createElement('div');
-  container.className = 'doc-page';
-  container.setAttribute(DOC_PAGE_ATTR, '1');
-  // Floored to whole pixels for the same reason a PDF page is: the host turns a
-  // click into a fraction of this box via getBoundingClientRect(), so the box has
-  // to be the one the image actually paints into.
-  container.style.width = `${Math.floor(img.naturalWidth * scale)}px`;
-  container.style.height = `${Math.floor(img.naturalHeight * scale)}px`;
+  const container = createDocPage({ page: 1, width: img.naturalWidth * scale, height: img.naturalHeight * scale });
   img.style.width = '100%';
   img.style.height = '100%';
   container.appendChild(img);
   root.appendChild(container);
 }
 
-/** Puts the document on the page. A PDF hands back the way to draw its thumbnails. */
-async function main(): Promise<RenderThumb | null> {
+/** Puts the document on the page. A PDF hands back the way to draw its thumbnails, a video its player. */
+async function main(): Promise<{ thumbs?: RenderThumb; video?: HTMLVideoElement }> {
   const url = new URLSearchParams(location.search).get('url');
   if (!url) throw new Error('Missing "url" query parameter.');
 
   const root = document.getElementById('doc-root');
   if (!root) throw new Error('Missing #doc-root mount point.');
 
-  const response = await fetch(bytesUrl({ url, origin: location.origin }));
+  const source = bytesUrl({ url, origin: location.origin });
+  const response = await fetch(source);
   if (!response.ok) throw new Error(`fetch failed: ${response.status} ${response.statusText}`);
   const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
 
   if (contentType.startsWith('image/')) {
     await renderImage({ blob: await response.blob(), root });
-    return null;
+    return {};
+  }
+  if (contentType.startsWith('video/')) {
+    // Only the type was wanted: the player asks for the bytes itself, a range at a time.
+    await response.body?.cancel();
+    return { video: await renderVideo({ url: source, root }) };
   }
 
   // pdf.js and its worker are ~1MB, and an image never needs a byte of it.
   const { renderPdf } = await import('./pdf-render');
-  return renderPdf({ bytes: await response.arrayBuffer(), root });
+  return { thumbs: await renderPdf({ bytes: await response.arrayBuffer(), root }) };
 }
 
 /**
@@ -130,14 +136,12 @@ function reportPages({ post, doc }: { post: (message: FrameMessage) => void; doc
 function serveThumbs({
   render,
   post,
-  origin,
   doc,
 }: {
   render: RenderThumb;
   post: (message: FrameMessage) => void;
-  origin: string;
   doc: string;
-}) {
+}): (command: DocCommand) => void {
   const started = new Set<number>();
   let wanted: number[] = [];
   let drawing = false;
@@ -156,25 +160,32 @@ function serveThumbs({
     }
     drawing = false;
   };
-  listenForCommands({
-    win: window,
-    appOrigin: origin,
-    parse: (data) => docCommandSchema.safeParse(data).data ?? null,
-    run: (command) => {
-      if (command.doc !== doc) return;
-      wanted = command.pages;
-      void draw();
-    },
-  });
+  return (command) => {
+    if (command.type !== DOC_COMMAND.thumbs) return;
+    wanted = command.pages;
+    void draw();
+  };
 }
 
 const { post, origin, doc } = speakFrameProtocol();
 
 main()
-  .then((render) => {
+  .then(({ thumbs, video }) => {
     if (!doc) return;
     // Listening before the pages are announced, which is what makes the viewer ask.
-    if (render) serveThumbs({ render, post, origin, doc });
+    const run = thumbs
+      ? serveThumbs({ render: thumbs, post, doc })
+      : video
+        ? serveVideo({ video, post, doc })
+        : undefined;
+    if (run) {
+      listenForCommands({
+        win: window,
+        appOrigin: origin,
+        parse: (data) => docCommandSchema.safeParse(data).data ?? null,
+        run: (command) => command.doc === doc && run(command),
+      });
+    }
     reportPages({ post, doc });
   })
   .catch((error: unknown) => {

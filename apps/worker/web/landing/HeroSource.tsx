@@ -1,6 +1,8 @@
 import { Tabs } from '@base-ui/react/tabs';
 import {
+  CLIP_ACCEPT,
   HTML_ACCEPT,
+  MAX_CLIP_BYTES,
   MAX_HTML_BYTES,
   MAX_UPLOAD_BYTES,
   MAX_ZIP_BYTES,
@@ -10,7 +12,7 @@ import {
 } from '@marklayer/types/uploads';
 import { cn } from '@marklayer/ui/cn';
 import { useSignal } from '@preact/signals';
-import { ArrowRight, FileCode, FileText, Globe, Image, type LucideIcon } from 'lucide-preact';
+import { ArrowRight, FileCode, FileText, Film, Globe, Image, type LucideIcon } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 import { capture } from '../analytics';
 import type { UploadKind } from '../projects';
@@ -25,6 +27,7 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'website', label: 'Website' },
   { id: 'pdf', label: 'PDF' },
   { id: 'image', label: 'Image' },
+  { id: 'video', label: 'Video' },
   { id: 'html', label: 'HTML' },
 ];
 
@@ -56,6 +59,13 @@ const FILES: Record<UploadKind, { icon: LucideIcon; prompt: string; action: stri
     accept: UPLOAD_IMAGE_ACCEPT,
     hint: `${IMAGE_NAMES}, ${LIMIT}`,
   },
+  video: {
+    icon: Film,
+    prompt: 'Drop a video here',
+    action: 'Choose video',
+    accept: CLIP_ACCEPT,
+    hint: `MP4, MOV or WebM, up to ${MAX_CLIP_BYTES / 1024 / 1024}MB`,
+  },
   html: {
     icon: FileCode,
     prompt: 'Drop an HTML file or a zip',
@@ -73,7 +83,7 @@ const SUGGESTION_CLS =
   '-my-group inline-flex min-h-11 cursor-pointer items-center rounded border-none bg-transparent py-group text-ui-lg text-ml-fg underline underline-offset-2 decoration-ml-fg/30 transition-colors hover:text-ml-fg';
 
 /**
- * Website, PDF, image or HTML page, picked from a segmented control over one field. A file or link dropped
+ * Website, PDF, image, video or HTML page, picked from a segmented control over one field. A file or link dropped
  * anywhere on the page is taken under any segment: the control follows what is being dragged, and
  * a file's kind while it uploads.
  */
@@ -104,14 +114,14 @@ export function HeroSource() {
       <Tabs.List
         activateOnFocus
         aria-label="What to annotate"
-        className="lp-fade-up relative mt-region grid grid-cols-4 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
+        className="lp-fade-up relative mt-region grid grid-cols-5 rounded-full bg-white/85 p-bond shadow-(--ds-shadow-border-small) backdrop-blur-sm"
         style={{ animationDelay: '0.15s' }}
       >
         {SOURCES.map(({ id, label }) => (
           <Tabs.Tab
             key={id}
             value={id}
-            className="relative z-1 h-8 w-20 sm:w-24 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-ml-base hover:text-ml-fg data-active:text-ml-fg"
+            className="relative z-1 h-8 w-16 sm:w-24 cursor-pointer rounded-full border-none bg-transparent font-ui text-ui-lg font-medium tracking-ui text-ml-fg/70 transition-colors duration-ml-base hover:text-ml-fg data-active:text-ml-fg"
           >
             {label}
           </Tabs.Tab>
@@ -169,7 +179,7 @@ export function HeroSource() {
           </form>
         </Tabs.Panel>
 
-        {(['pdf', 'image', 'html'] as const).map((kind) => {
+        {(['pdf', 'image', 'video', 'html'] as const).map((kind) => {
           const { icon: Icon, prompt, action } = FILES[kind];
           const busy = uploading.value === kind;
           return (

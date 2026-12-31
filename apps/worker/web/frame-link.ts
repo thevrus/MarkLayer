@@ -15,6 +15,7 @@ import {
   type PageSpan,
   proxyFrameOrigin,
   tellFrameAgent,
+  type VideoState,
 } from '../shared/frame-protocol';
 
 export interface Picked {
@@ -51,6 +52,8 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
   const pages = signal<{ doc: string; spans: PageSpan[] } | null>(null);
   /** Thumbnails of those pages drawn so far, by page number. */
   const thumbs = signal<ReadonlyMap<number, string>>(new Map());
+  /** The player of the video in the frame; null for anything that does not play, or before it can. */
+  const video = signal<VideoState | null>(null);
   /** The document in the frame, by the id its agent stamps on everything it says. */
   let doc: string | null = null;
   /** Documents the frame has moved on from: a late word from one of them describes nothing on screen. */
@@ -64,6 +67,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
   const clearPages = () => {
     pages.value = null;
     thumbs.value = new Map();
+    video.value = null;
   };
 
   /** Follows the frame onto a document it has not seen; false for one it already left. */
@@ -98,6 +102,11 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
       case FRAME_MESSAGE.docThumb:
         if (follow(message.doc)) thumbs.value = new Map(thumbs.peek()).set(message.page, message.src);
         break;
+      case FRAME_MESSAGE.docVideo: {
+        const { type: _type, ...state } = message;
+        if (follow(message.doc)) video.value = state;
+        break;
+      }
       case FRAME_MESSAGE.picked: {
         const reply = pending.get(message.req);
         if (reply?.kind !== 'pick' || !follow(message.doc)) return;
@@ -155,6 +164,7 @@ export function createFrameLink({ send }: { send: (command: AgentCommand) => voi
     held,
     pages,
     thumbs,
+    video,
     clearPages,
     receive,
     setJobs: (next: AnchorJob[]) => {

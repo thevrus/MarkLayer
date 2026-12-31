@@ -3,7 +3,9 @@ import { toast } from '@ext/lib/toasts';
 import { isStoredUpload } from '@marklayer/brand/links';
 import {
   HTML_CONTENT_TYPE,
+  isClipFile,
   isZipFile,
+  MAX_CLIP_BYTES,
   MAX_HTML_BYTES,
   MAX_UPLOAD_BYTES,
   MAX_ZIP_BYTES,
@@ -25,7 +27,7 @@ const MB = 1024 * 1024;
 /** The refusals a person can act on: too big, or not a kind we render. */
 const FILE_REFUSALS = {
   413: `That file is larger than ${MAX_UPLOAD_BYTES / MB}MB`,
-  415: 'That has to be a PDF or an image',
+  415: 'That has to be a PDF, an image or a video',
 };
 /** Not about the file: the per-IP limiter, and the product-wide daily upload budget. */
 const BUSY: Record<number, string> = {
@@ -35,6 +37,10 @@ const BUSY: Record<number, string> = {
 const REFUSALS: Record<OpenedKind, Record<number, string>> = {
   pdf: FILE_REFUSALS,
   image: FILE_REFUSALS,
+  video: {
+    413: `That video is larger than ${MAX_CLIP_BYTES / MB}MB`,
+    415: "That video can't be played here. Export it as an H.264 MP4 and try again",
+  },
   html: {
     413: `That page is larger than ${MAX_HTML_BYTES / MB}MB`,
     415: "That file isn't a readable HTML page",
@@ -52,8 +58,40 @@ const DRAG_IDLE_MS = 800;
 /** A file with no type (some drags report none) is judged by its name; the server sniffs either way. */
 function kindOf(file: File): OpenedKind {
   if (isZipFile(file)) return 'zip';
+  if (isClipFile(file)) return 'video';
   if (file.type === HTML_CONTENT_TYPE || /\.html?$/i.test(file.name)) return 'html';
   return file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)) ? 'pdf' : 'image';
+}
+
+const PROBE_TIMEOUT_MS = 8000;
+
+/** Whether this browser can show the video, asked before a long upload rather than after it. */
+async function playsHere(file: File): Promise<boolean> {
+  const src = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.preload = 'metadata';
+  video.muted = true;
+  try {
+    return await new Promise<boolean>((resolve) => {
+      // No picture means the container opened but its video track has no decoder.
+      video.onloadedmetadata = () => resolve(video.videoWidth > 0);
+      video.onerror = () => resolve(false);
+      // A browser that will not say is not a reason to refuse.
+      setTimeout(() => resolve(true), PROBE_TIMEOUT_MS);
+      video.src = src;
+    });
+  } finally {
+    video.removeAttribute('src');
+    // Lets go of the file, which would otherwise be read again through a dead URL.
+    video.load();
+    URL.revokeObjectURL(src);
+  }
+}
+
+/** What is wrong with a video as the status the server would answer with, or 0. */
+async function clipRefusal(file: File): Promise<number> {
+  if (file.size > MAX_CLIP_BYTES) return 413;
+  return (await playsHere(file)) ? 0 : 415;
 }
 
 const carriesSource = (dt: DataTransfer) => dt.types.includes('Files') || dt.types.includes('text/uri-list');
@@ -65,6 +103,7 @@ function draggedKind(dt: DataTransfer): DragKind | null {
     if (item.type === 'application/pdf') return 'pdf';
     if (item.type === HTML_CONTENT_TYPE || isZipFile({ type: item.type, name: '' })) return 'html';
     if (item.type.startsWith('image/')) return 'image';
+    if (item.type.startsWith('video/')) return 'video';
   }
   return dt.types.includes('text/uri-list') ? 'link' : null;
 }
@@ -109,13 +148,15 @@ export function useLandingUpload(): {
     const kind = kindOf(file);
     uploading.value = kind === 'zip' ? 'html' : kind;
     try {
-      let refused = 0;
-      const stored = await storeFile(file, {
-        kind: kind === 'html' || kind === 'zip' ? kind : undefined,
-        onRefused: (status) => {
-          refused = status;
-        },
-      });
+      let refused = kind === 'video' ? await clipRefusal(file) : 0;
+      const stored = refused
+        ? null
+        : await storeFile(file, {
+            kind: kind === 'video' ? 'clip' : kind === 'html' || kind === 'zip' ? kind : undefined,
+            onRefused: (status) => {
+              refused = status;
+            },
+          });
       // The server names the path: a zip's entry page is wherever it was found.
       if (stored && isStoredUpload(stored.url)) navigateTo({ url: stored.url, source: 'hero_upload', kind });
       else {

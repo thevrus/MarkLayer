@@ -50,6 +50,12 @@ describe('buildAnnotationsPrompt', () => {
     expect(out).not.toContain('legacy');
   });
 
+  test('says when in a video a note was left, the first second included', () => {
+    const out = buildAnnotationsPrompt({ ops: [comment({ videoTime: 0 }), comment({ id: 'b', videoTime: 74.6 })] });
+    expect(out).toContain('At: 0:00 in the video');
+    expect(out).toContain('At: 1:14 in the video');
+  });
+
   test('keeps a recording-only thread, labelled by what was recorded', () => {
     const out = buildAnnotationsPrompt({
       ops: [comment({ id: 'v', text: '', video: 'abc123def456ghi789jkl' })],

@@ -22,7 +22,8 @@ import { timeAgo } from '@ext/lib/time';
 import { copyText, toast } from '@ext/lib/toasts';
 import type { CommentOp, CommentStatus, DeviceMode, DrawOp } from '@ext/lib/types';
 import { isUploadPath } from '@marklayer/brand/links';
-import { isClosed, isSiteWide } from '@marklayer/types/ops';
+import { isClosed, isSiteWide, opVideoTime } from '@marklayer/types/ops';
+import { videoClock } from '@marklayer/types/text';
 import { cn } from '@marklayer/ui/cn';
 import { signal } from '@preact/signals';
 import {
@@ -61,6 +62,7 @@ import { ReviewSection } from './ReviewPanel';
 import { redactionBoxes } from './redactions';
 import { DEVICE_ICONS, DEVICE_LABELS, menuItem } from './shared';
 import { annotationPanelOpen, commentFilter, focusedAnnotationId, showAnnotationPanel } from './ui-state';
+import { hasVideo } from './viewer/videoPlayer';
 import { setBoardOpen } from './viewer-actions';
 import { compactChrome, deviceMode, isReadonly, opMatchesDevice } from './viewer-state';
 import { useViewerFrame } from './viewerFrame';
@@ -181,6 +183,13 @@ function ReplyCount({ n }: { n: number }) {
   );
 }
 
+/** Where on a video this was left; nothing on any other page. */
+function VideoTime({ op }: { op: DrawOp }) {
+  const time = opVideoTime(op);
+  if (time === undefined) return null;
+  return <span class="text-meta font-medium tabular-nums text-(--ds-gray-1000)">{videoClock(time)}</span>;
+}
+
 /**
  * A comment in the list: identity, triage at a glance, and the first two lines.
  * Everything else — replies, assignee, context, the reply box — lives one click
@@ -210,6 +219,7 @@ function CommentRow({ op, onOpen }: { op: CommentOp; onOpen: () => void }) {
           </div>
           <span class="text-meta text-(--ds-gray-1000) font-semibold flex-1 truncate">{op.author || 'Anonymous'}</span>
           <span class={rowMeta}>
+            <VideoTime op={op} />
             {isSiteWide(op) && <SiteLabel />}
             {op.priority && <PriorityBadge priority={op.priority} />}
             <DeviceBadge device={op.device} />
@@ -589,7 +599,7 @@ function AnnotationPanelView({ onScrollTo }: BodyProps) {
               onCopyForAi={handleCopyForAi}
               onCopy={handleCopy}
               onDownload={handleDownload}
-              onDownloadFile={isUploadPath(pageUrl.value) ? handleDownloadFile : undefined}
+              onDownloadFile={isUploadPath(pageUrl.value) && !hasVideo.value ? handleDownloadFile : undefined}
             />
             <button
               type="button"

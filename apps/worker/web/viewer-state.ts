@@ -1,7 +1,8 @@
 import type { RectLike } from '@ext/lib/measure';
-import { areas, comments, placeOp, pushOp, selections } from '@ext/lib/ops';
+import { areas, comments, operations, placeOp, pushOp, selections } from '@ext/lib/ops';
 import { canWrite } from '@ext/lib/session-rights';
 import type { DeviceMode, DrawOp } from '@ext/lib/types';
+import { opVideoTime } from '@marklayer/types/ops';
 import { computed, signal } from '@preact/signals';
 import { captureOnce } from './analytics';
 import { nextLargeStop } from './zoomScale';
@@ -66,11 +67,58 @@ export function stepZoom(dir: 1 | -1) {
   if (next !== null) viewerZoom.value = next;
 }
 
+/** Where the video in the frame is, in seconds; null when the page does not play. */
+export const videoMoment = signal<number | null>(null);
+/** The moment a note still being written was placed on, which holds if the video is played on meanwhile. */
+export const placedMoment = signal<number | null>(null);
+
+/** How long a mark stays up once its moment has passed, so it can be read while the video plays. */
+const MARK_HOLD_SECONDS = 2;
+/** A seek lands on the nearest frame, which can be a little before the moment asked for. */
+const SEEK_SLACK_SECONDS = 0.05;
+
+const showsAt = ({ at, now }: { at: number; now: number }) =>
+  now >= at - SEEK_SLACK_SECONDS && now <= at + MARK_HOLD_SECONDS;
+
+/** Ids of the marks from other moments. A string first: the clock ticks every frame, and only a changed list re-renders. */
+const awayKey = computed(() => {
+  const now = videoMoment.value;
+  const away: string[] = [];
+  for (const op of operations.value) {
+    const at = opVideoTime(op);
+    if (at !== undefined && (now === null || !showsAt({ at, now }))) away.push(op.id);
+  }
+  return away.join('\n');
+});
+const awayIds = computed(() => new Set(awayKey.value.split('\n')));
+
+/** A redaction hides its spot for the whole video, and a guide is a ruler; every other mark belongs to one moment. */
+function atMoment(op: DrawOp): DrawOp {
+  const time = placedMoment.peek() ?? videoMoment.peek();
+  if (time === null) return op;
+  const videoTime = Math.round(time * 1000) / 1000;
+  switch (op.tool) {
+    case 'comment':
+    case 'area':
+    case 'text':
+    case 'selection':
+    case 'rectangle':
+    case 'circle':
+    case 'line':
+    case 'pen':
+    case 'eraser':
+    case 'highlight':
+      return { ...op, videoTime };
+    default:
+      return op;
+  }
+}
+
 export function pushDeviceOp(op: DrawOp) {
   // Gates session replay, which needs a stable event name of its own — the first
   // `annotation_created` of a session would do as a number, but not as a trigger.
   captureOnce('annotation_started', { tool: op.tool });
-  return pushOp({ ...op, device: deviceMode.value });
+  return pushOp({ ...atMoment(op), device: deviceMode.value });
 }
 
 /** Same device tagging, for ops the app places itself — never counts as the visitor annotating. */
@@ -83,12 +131,20 @@ export function opMatchesDevice(op: { device?: string }): boolean {
   return (op.device ?? 'desktop') === deviceMode.value;
 }
 
+/** Drawn at this width and, on a video, at the moment now showing. */
+export const opOnScreen = (op: DrawOp): boolean => opMatchesDevice(op) && !awayIds.value.has(op.id);
+
 /**
- * The device-filtered op views, computed once rather than per render. The stage
+ * The on-screen op views, computed once rather than per render. The stage
  * re-renders on every scroll frame of the proxied page, and scrolling changes
  * neither the op list nor `deviceMode` — filtering inline redid the whole pass
  * each frame.
  */
+export const screenSelections = computed(() => selections.value.filter(opOnScreen));
+export const screenAreas = computed(() => areas.value.filter(opOnScreen));
+export const screenComments = computed(() => comments.value.filter(opOnScreen));
+
+/** At this width whatever the moment, for anchoring: a mark coming on screen already has its place. */
 export const deviceSelections = computed(() => selections.value.filter(opMatchesDevice));
 export const deviceAreas = computed(() => areas.value.filter(opMatchesDevice));
 export const deviceComments = computed(() => comments.value.filter(opMatchesDevice));

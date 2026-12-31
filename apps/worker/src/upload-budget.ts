@@ -19,21 +19,28 @@ export const DEFAULT_DAILY_PUTS = 50_000;
 export const DEFAULT_DAILY_SITE_BYTES = 500 * 1024 * 1024;
 export const DEFAULT_DAILY_SITE_PUTS = 10_000;
 
+/** Videos to review spend from a day of their own, so a few of them cannot refuse everybody's screenshots. */
+export const DEFAULT_DAILY_CLIP_BYTES = 5 * 1024 * 1024 * 1024;
+
 export interface BudgetVars {
+  UPLOAD_DAILY_CLIP_BYTES?: string | number;
   UPLOAD_DAILY_BYTES?: string | number;
   UPLOAD_DAILY_PUTS?: string | number;
   UPLOAD_DAILY_SITE_BYTES?: string | number;
   UPLOAD_DAILY_SITE_PUTS?: string | number;
 }
 
-/** A spend, and whether it is a page or zip, which counts against `site` too. */
+/** A spend, and whether it is a page or zip, which counts against `site` too, or a video, which has its own ledger. */
 export interface Ask extends Spend {
   site: boolean;
+  clip?: boolean;
 }
 
 export interface Limits extends Spend {
   site: Spend;
 }
+
+const ZERO: Spend = { bytes: 0, puts: 0 };
 
 const limitFrom = ({ raw, fallback }: { raw: string | number | undefined; fallback: number }): number => {
   const value = Number(raw);
@@ -49,14 +56,18 @@ export const budgetLimits = (env: BudgetVars): Limits => ({
   },
 });
 
+export const clipLimits = (env: BudgetVars): Limits => ({
+  bytes: limitFrom({ raw: env.UPLOAD_DAILY_CLIP_BYTES, fallback: DEFAULT_DAILY_CLIP_BYTES }),
+  puts: DEFAULT_DAILY_PUTS,
+  site: ZERO,
+});
+
 export const utcDay = (now: Date): string => now.toISOString().slice(0, 10);
 
 export interface Ledger extends Spend {
   day: string;
   site: Spend;
 }
-
-const ZERO: Spend = { bytes: 0, puts: 0 };
 
 const spendSchema = z.object({ bytes: z.number(), puts: z.number() });
 const storedLedgerSchema = z.object({ day: z.string(), ...spendSchema.shape, site: z.optional(spendSchema) });
@@ -117,8 +128,8 @@ export interface BudgetNamespace {
   get(id: DurableObjectId): BudgetStub;
 }
 
-/** One object for the whole product: the point is a single count. */
-const SINGLETON = 'global';
+/** One object per ledger for the whole product: the point is a single count. */
+const ledgerName = ({ clip }: Ask): string => (clip ? 'clips' : 'global');
 
 export interface Reservation {
   /** Hands back `part` of the reservation, all of it by default. Only the first call counts. */
@@ -133,7 +144,7 @@ export async function withReservation<T>(
   { env, ask }: { env: { UPLOAD_BUDGET: BudgetNamespace }; ask: Ask },
   write: (reservation: Reservation) => Promise<T>,
 ): Promise<T | null> {
-  const stub = env.UPLOAD_BUDGET.get(env.UPLOAD_BUDGET.idFromName(SINGLETON));
+  const stub = env.UPLOAD_BUDGET.get(env.UPLOAD_BUDGET.idFromName(ledgerName(ask)));
   const day = await stub.reserve(ask);
   if (day === null) return null;
   let released = false;
@@ -141,7 +152,7 @@ export async function withReservation<T>(
     release: async (part = ask) => {
       if (released) return;
       released = true;
-      await stub.release({ ...part, site: ask.site, day });
+      await stub.release({ ...ask, ...part, day });
     },
   };
   try {

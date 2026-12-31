@@ -19,6 +19,7 @@ export const FRAME_MESSAGE = {
   checked: 'ml-agent-checked',
   docPages: 'ml-doc-pages',
   docThumb: 'ml-doc-thumb',
+  docVideo: 'ml-doc-video-state',
   demoFailed: 'ml-demo-failed',
   demoQuote: 'ml-demo-quote',
 } as const;
@@ -38,4 +39,4 @@ export const AGENT_COMMAND = {
 } as const;
 
 /** What the viewer asks of doc.html itself, which the agent in every proxied page knows nothing about. */
-export const DOC_COMMAND = { thumbs: 'ml-doc-thumbs' } as const;
+export const DOC_COMMAND = { thumbs: 'ml-doc-thumbs', video: 'ml-doc-video' } as const;
