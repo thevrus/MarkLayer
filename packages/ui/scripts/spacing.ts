@@ -72,15 +72,13 @@ function sources(): string[] {
     ],
     { cwd: root, encoding: 'utf8' },
   );
-  return out
-    .split('\n')
-    .filter(
-      (f) =>
-        f &&
-        // The landing samples are an invented client's artwork, not our interface.
-        !f.startsWith('apps/worker/scripts/samples/') &&
-        !/\.(test|spec)\.tsx?$|\.d\.ts$|\.generated\.ts$|\/generated\.ts$|\/scripts\/spacing\.ts$/.test(f),
-    );
+  return out.split('\n').filter(
+    (f) =>
+      f &&
+      // The landing samples are an invented client's artwork, not our interface.
+      !f.startsWith('apps/worker/scripts/samples/') &&
+      !/\.(test|spec)\.tsx?$|\.d\.ts$|\.generated\.ts$|\/generated\.ts$|\/scripts\/spacing\.ts$/.test(f),
+  );
 }
 
 /** `file:line  token  reason` for every off-scale spacing in tracked source. */
