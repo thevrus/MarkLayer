@@ -7,6 +7,7 @@ import { listenForCommands, parseAgentCommand } from '../../../web/frame-agent/c
 
 GlobalRegistrator.register({ url: 'https://marklayer.test/proxied' });
 const { hasBody } = await import('../../../web/frame-agent/index');
+const { isBlank } = await import('../../../web/frame-agent/check');
 
 afterAll(async () => {
   await GlobalRegistrator.unregister();
@@ -29,6 +30,24 @@ describe('the frame agent', () => {
     expect(hasBody(document)).toBe(false);
     document.body.innerHTML = '<div></div>';
     expect(hasBody(document)).toBe(true);
+  });
+
+  test('a page showing no text or media is blank, whatever scripts it holds', () => {
+    // No layout here, so every box is given a size; what is left to decide is what counts as content.
+    const real = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
+    try {
+      const blank = (html: string) => {
+        document.body.innerHTML = html;
+        return isBlank(document);
+      };
+      expect(blank('<script style="display:none">boot()</script><div></div>')).toBe(true);
+      expect(blank('<p style="display:none">Loading</p>')).toBe(true);
+      expect(blank('<p>Hello</p>')).toBe(false);
+      expect(blank('<canvas></canvas>')).toBe(false);
+    } finally {
+      Element.prototype.getBoundingClientRect = real;
+    }
   });
 
   test('obeys only its parent at the app origin', () => {

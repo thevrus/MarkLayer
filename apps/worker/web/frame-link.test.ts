@@ -100,9 +100,9 @@ describe('the frame link', () => {
     const check = l.check();
     const req = sent.flatMap((c) => (c.type === AGENT_COMMAND.check ? [c.req] : []))[0] ?? -1;
     const answer = ({ doc, total }: { doc: string; total: number }) =>
-      l.receive({ type: FRAME_MESSAGE.checked, req, doc, findings: [], total, partial: false });
+      l.receive({ type: FRAME_MESSAGE.checked, req, doc, findings: [], total, partial: false, blank: false });
     answer({ doc: 'a', total: 9 });
     answer({ doc: 'b', total: 0 });
-    expect(await check).toEqual({ findings: [], total: 0, partial: false });
+    expect(await check).toEqual({ findings: [], total: 0, partial: false, blank: false });
   });
 });

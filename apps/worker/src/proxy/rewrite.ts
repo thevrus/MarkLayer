@@ -5,6 +5,7 @@ import { fetchShimScript, hostedFetchShimScript } from './inject/fetch-shim';
 import { redirectGuardScript } from './inject/redirect-guard';
 import { hostedStampScript, stampScript } from './inject/stamp';
 import { pxTarget } from './px-path';
+import { rewriteSrcset } from './srcset';
 
 // URL schemes that must never be routed through the proxy (non-fetchable or in-page).
 const SKIP_SCHEME = /^(data:|blob:|javascript:|mailto:|tel:|about:|#)/i;
@@ -162,16 +163,7 @@ export function pageRewriter({ inject, routing }: { inject: string; routing: Url
           const raw = el.getAttribute('srcset');
           if (!raw) return;
           const srcset = decodeAttr(raw);
-          const rewritten = srcset
-            .split(',')
-            .map((entry) => {
-              const trimmed = entry.trim();
-              const idx = trimmed.search(/\s/);
-              if (idx === -1) return rewriteUrl(trimmed) || trimmed;
-              const u = trimmed.slice(0, idx);
-              return (rewriteUrl(u) || u) + trimmed.slice(idx);
-            })
-            .join(', ');
+          const rewritten = rewriteSrcset({ srcset, url: rewriteUrl });
           if (rewritten !== srcset) el.setAttribute('srcset', encodeAttr(rewritten));
         },
       })

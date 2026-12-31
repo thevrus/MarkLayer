@@ -123,6 +123,18 @@ export const pageFindingSchema = z.object({
 });
 export type PageFinding = z.infer<typeof pageFindingSchema>;
 
+/** What a page check answers with. */
+const pageCheckSchema = z.object({
+  findings: z.array(pageFindingSchema),
+  /** Everything found, `findings` being capped per rule. */
+  total: z.int(),
+  /** Time ran out before the end of the page. */
+  partial: z.boolean(),
+  /** Nothing on the page to check, so finding nothing says nothing about it. Defaulted: a page framed before a deploy still answers without it. */
+  blank: z._default(z.boolean(), false),
+});
+export type PageCheck = z.infer<typeof pageCheckSchema>;
+
 export const frameMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(FRAME_MESSAGE.navigate), url: z.string() }),
   z.object({
@@ -184,9 +196,7 @@ export const frameMessageSchema = z.discriminatedUnion('type', [
     type: z.literal(FRAME_MESSAGE.checked),
     req: z.number(),
     doc: z.string(),
-    findings: z.array(pageFindingSchema),
-    total: z.int(),
-    partial: z.boolean(),
+    ...pageCheckSchema.shape,
   }),
   // doc.html's pages in order, once they are laid out and again whenever that layout can move.
   z.object({ type: z.literal(FRAME_MESSAGE.docPages), doc: z.string(), pages: z.array(pageSpanSchema) }),

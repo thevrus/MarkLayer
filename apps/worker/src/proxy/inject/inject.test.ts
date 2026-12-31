@@ -192,6 +192,9 @@ describe('the injected block', () => {
       alt: '/not-a-url',
     });
 
+    img.setAttribute('srcset', 'data:image/avif;base64,AAAA 1x, /w_300,h_200/a.png 2x');
+    expect(img.attrs.srcset).toBe(`data:image/avif;base64,AAAA 1x, ${SELF}/px/example.com/w_300,h_200/a.png 2x`);
+
     const source = new fakeWindow.HTMLSourceElement();
     source.srcset = '/d.avif 360w';
     source.setAttribute('src', '/clip.mp4');

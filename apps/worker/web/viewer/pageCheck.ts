@@ -8,7 +8,7 @@ import type { CommentOp } from '@ext/lib/types';
 import { isClosed, type SelectionRect } from '@marklayer/types/ops';
 import { computed, effect, signal } from '@preact/signals';
 import { nanoid } from 'nanoid';
-import type { PageFinding } from '../../shared/frame-protocol';
+import type { PageCheck, PageFinding } from '../../shared/frame-protocol';
 import { anchorJob } from '../anchor-jobs';
 import { INFO_PANEL_WIDTH } from '../DockedPanel';
 import { frameViewport } from '../iframeOverlay';
@@ -53,7 +53,7 @@ export function findingLabel({ issue, target }: PageFinding): string {
 }
 
 type CheckState =
-  | { phase: 'idle' | 'running' | 'failed' }
+  | { phase: 'idle' | 'running' | 'failed' | 'blank' }
   | { phase: 'done'; findings: PageFinding[]; total: number; partial: boolean };
 
 /** Lives in this tab alone: nothing reaches the room until somebody pins it. */
@@ -65,6 +65,14 @@ export const findingClearance = computed(() => infoPanelOpen.value && shownFindi
 /** Whether the section is open. Shared, because ⌘K opens it too. */
 export const checkSectionOpen = signal(false);
 
+/** A page with nothing on it to read is not a page with nothing wrong. */
+export function checkState(result: PageCheck | null): CheckState {
+  if (!result) return { phase: 'failed' };
+  if (result.blank) return { phase: 'blank' };
+  const { findings, total, partial } = result;
+  return { phase: 'done', findings, total, partial };
+}
+
 let run = 0;
 
 export async function runPageCheck() {
@@ -74,8 +82,12 @@ export async function runPageCheck() {
   const result = await viewerLink.check();
   // The page or the width changed while it ran, so this describes something no longer on screen.
   if (mine !== run) return;
-  pageCheck.value = result ? { phase: 'done', ...result } : { phase: 'failed' };
-  track('page_checked', { found: result?.total ?? null, partial: result?.partial ?? null });
+  pageCheck.value = checkState(result);
+  track('page_checked', {
+    found: result?.total ?? null,
+    partial: result?.partial ?? null,
+    blank: result?.blank ?? null,
+  });
 }
 
 export function openPageCheck() {

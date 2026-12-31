@@ -4,7 +4,7 @@ import type { PageFinding } from '../../shared/frame-protocol';
 
 GlobalRegistrator.register({ url: 'https://marklayer.test/s/abc' });
 const { operations } = await import('@ext/lib/ops');
-const { findingText, pinFinding, pinOf } = await import('./pageCheck');
+const { checkState, findingText, pinFinding, pinOf } = await import('./pageCheck');
 
 afterAll(async () => {
   await GlobalRegistrator.unregister();
@@ -34,6 +34,12 @@ test('a pinned finding is a comment on its element, and reads as pinned until th
   expect(pinOf(finding)).toBeUndefined();
   operations.value = [];
   expect(pinOf(finding)).toBeUndefined();
+});
+
+test('a blank page is never reported as a clean one', () => {
+  const nothing = { findings: [], total: 0, partial: false };
+  expect(checkState({ ...nothing, blank: true })).toEqual({ phase: 'blank' });
+  expect(checkState({ ...nothing, blank: false })).toEqual({ phase: 'done', ...nothing });
 });
 
 test('the comment says how far off it is and how widespread', () => {
